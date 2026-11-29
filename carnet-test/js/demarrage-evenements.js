@@ -323,6 +323,17 @@
           renderGlobalReportView();
         });
       });
+      document.querySelectorAll('[data-qo-student-view]').forEach(button => {
+        button.addEventListener('click', () => {
+          const nextMode = button.getAttribute('data-qo-student-view') === 'grid' ? 'grid' : 'single';
+          prefs.obsStudentListMode = nextMode;
+          if (typeof quickObsUiState !== 'undefined') {
+            quickObsUiState.rosterOpen = nextMode === 'grid';
+          }
+          applyPrefs();
+          renderQuickObsView();
+        });
+      });
       document.querySelectorAll('[data-gr-student-sort]').forEach(button => {
         button.addEventListener('click', () => {
           prefs.summaryStudentSort = button.getAttribute('data-gr-student-sort') === 'firstName' ? 'firstName' : 'lastName';

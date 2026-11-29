@@ -781,3 +781,116 @@ test('Vague 4 : pastilles sauvegarde colorées, 12 couleurs, jauge de texte éla
   assert.doesNotMatch(html, /btnSummaryPresetParents/);
   assert.doesNotMatch(html, /data-outof-preset=/);
 });
+
+test('Correctifs ILSS forces/défis, note chiffrée, affichage tous les élèves et liste d’élèves', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const cssTest = fs.readFileSync(path.join(ROOT, 'carnet-test', 'css', 'test.css'), 'utf8');
+  const accueilSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'accueil.js'), 'utf8');
+  const uiElevesSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'ui-eleves.js'), 'utf8');
+  const uiObsSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'ui-observations.js'), 'utf8');
+
+  // 1) ILSS : changement de catégorie forces/défis fonctionnel dans #qoCategoryTabs
+  const byId = new Map();
+  ['qoSelectedTagsCount', 'qoCategoryTabs', 'qoQuickTags', 'qoActiveStudentTagsStrip', 'qoCommentInput'].forEach(id => {
+    byId.set(id, makeMockElement(id === 'qoCommentInput' ? 'textarea' : 'div', id));
+  });
+  const sideKicker = makeMockElement('span');
+  const sidePanelObs = makeMockElement('div');
+  const obsSource = makeMockElement('p');
+  sidePanelObs.before = node => { byId.set(node.id, node); };
+  const ilssCtx = vm.createContext({
+    console,
+    appState: {
+      activeGroupId: 'g1',
+      activeTerm: '1',
+      groups: [{ id: 'g1', level: 'accueil' }],
+      students: [{ id: 's1', name: 'Amine', gradeLevel: '4' }],
+      activeTagCategoryId: 'autonomie',
+      tagCategorySubjectId: 'maths_c1'
+    },
+    ALL_SUBJECTS_CONFIG: [],
+    ILSS_PALIERS: { oral: ['P1', 'P2', 'P3', 'P4', 'P5'] },
+    ILSS_COTES: [['A', 'Dépasse'], ['B', 'Satisfait'], ['C', 'Minimal'], ['D', 'En deçà']],
+    ILSS_OBSERVATION_PAIRS: { oral: [['Prend la parole spontanément', 'Prend peu la parole']] },
+    OBSERVATION_AREAS: [
+      { id: 'autonomie', label: 'Autonomie', items: [['S’engage rapidement', 'A besoin d’aide pour démarrer']] }
+    ],
+    ILSS_PROGRAM_URL: 'https://example.test/ilss',
+    escapeHtml: v => String(v ?? ''),
+    getBadgeColorClasses: c => `grade-badge-${c}`,
+    scheduleAppStateSave: () => {},
+    renderQuickObsView: () => {
+      ilssCtx.renderIlssObservationSidePanel(ilssSubject, ilssSession, ilssCtx.appState.students[0]);
+    },
+    document: {
+      createElement: tag => makeMockElement(tag),
+      createTextNode: text => ({ textContent: text }),
+      getElementById: id => byId.get(id) || null,
+      querySelector: sel => {
+        if (sel === '#qoSidePanel .qo-side-kicker') return sideKicker;
+        if (sel === '#qoSidePanel .qo-observation-source') return obsSource;
+        if (sel === '#qoSidePanel .qo-observations') return sidePanelObs;
+        return null;
+      },
+      querySelectorAll: () => []
+    }
+  });
+  vm.runInContext(accueilSrc, ilssCtx);
+  const ilssSubject = { id: 'ilss_oral', isIlss: true, ilssCompetency: 'oral' };
+  const ilssSession = {
+    isIlss: true,
+    evidenceType: 'observation',
+    studentDrafts: { s1: { criteria: {}, ilssPalier: '', ilssCote: '', quickComments: [], comment: '' } }
+  };
+  ilssCtx.renderIlssObservationSidePanel(ilssSubject, ilssSession, ilssCtx.appState.students[0]);
+  const tabsEl = byId.get('qoCategoryTabs');
+  assert.equal(tabsEl.classList.contains('hidden'), false);
+  assert.equal(tabsEl.children.length, 2);
+  assert.equal(tabsEl.children[0].getAttribute('aria-pressed'), 'true');
+  assert.match(tabsEl.children[0].innerHTML, /Repères ILSS/);
+  // Cliquer sur l'onglet Autonomie doit basculer l'onglet actif et mettre à jour #qoQuickTags
+  tabsEl.children[1].click();
+  assert.equal(ilssCtx.appState.activeTagCategoryId, 'autonomie');
+  assert.equal(tabsEl.children[1].getAttribute('aria-pressed'), 'true');
+  const tagsEl = byId.get('qoQuickTags');
+  const firstForceLabel = tagsEl.children[0].children[1];
+  assert.equal(firstForceLabel.children[1].textContent, 'S’engage rapidement');
+
+  // 2) Note chiffrée sans exemples (/20, /100…)
+  assert.doesNotMatch(html, /\(\/20,\s*\/100/);
+  assert.doesNotMatch(accueilSrc, /\(\/20,\s*\/100/);
+
+  // 3) Mode d'affichage des élèves : libellés intuitifs + grille permanente en mode 'grid'
+  assert.match(html, /data-gr-student-view="select"[^>]*>Un élève<\/button>/);
+  assert.match(html, /data-gr-student-view="grid"[^>]*>Tous les élèves<\/button>/);
+  assert.match(html, /data-qo-student-view="single"[^>]*>Un élève<\/button>/);
+  assert.match(html, /data-qo-student-view="grid"[^>]*>Tous les élèves<\/button>/);
+
+  const qoRosterBtn = makeMockElement('button', 'btnQoToggleRoster');
+  const qoStudentBox = makeMockElement('div', 'qoStudentBox');
+  const qoToggleSingle = makeMockElement('button');
+  qoToggleSingle.setAttribute('data-qo-student-view', 'single');
+  const qoToggleGrid = makeMockElement('button');
+  qoToggleGrid.setAttribute('data-qo-student-view', 'grid');
+  const obsCtx = vm.createContext({
+    prefs: { obsStudentListMode: 'grid' },
+    document: {
+      getElementById: id => ({ btnQoToggleRoster: qoRosterBtn, qoStudentBox })[id] || null,
+      querySelectorAll: sel => sel === '[data-qo-student-view]' ? [qoToggleSingle, qoToggleGrid] : []
+    }
+  });
+  vm.runInContext(uiObsSrc, obsCtx);
+  obsCtx.syncQuickObsRosterAndOptionsUi({ showOptions: false });
+  assert.equal(qoStudentBox.classList.contains('hidden'), false, 'En mode Tous les élèves, la grille reste visible');
+  assert.equal(qoRosterBtn.classList.contains('hidden'), true, 'Le bouton Changer d’élève est masqué quand la grille est déjà affichée');
+  assert.equal(qoToggleGrid.getAttribute('aria-pressed'), 'true');
+
+  // 4 & 5) PI/Modif subtil, panneau ergonomique, En savoir plus, titre avec groupe et sans compteur d'élèves
+  assert.match(uiElevesSrc, /' is-empty'/);
+  assert.match(uiElevesSrc, /infoBtn\.textContent = 'En savoir plus'/);
+  assert.doesNotMatch(uiElevesSrc, /PI, adaptation ou modification \?/);
+  assert.match(uiElevesSrc, /Liste d’élèves — \$\{formattedGroup\}/);
+  assert.match(cssTest, /\.student-pimod-btn\.is-empty/);
+  assert.match(cssTest, /\.student-pimod-panel\s*\{[\s\S]*width:\s*fit-content/);
+  assert.match(cssTest, /\.qo-category-tabs\.hidden\s*\{\s*display:\s*none;\s*\}/);
+});

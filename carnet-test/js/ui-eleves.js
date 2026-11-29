@@ -493,6 +493,16 @@
       const notice = document.getElementById('noGroupNotice');
       notice.classList.toggle('hidden', hasGroup);
       const activeGroup = appState.groups.find(g => g.id === appState.activeGroupId);
+      const headingEl = document.getElementById('studentPageHeading');
+      if (headingEl) {
+        const rawGroupName = activeGroup && activeGroup.name ? String(activeGroup.name).trim() : '';
+        const formattedGroup = rawGroupName
+          ? (/^(?:groupe|démo|classe)\b/i.test(rawGroupName) ? rawGroupName : `Groupe ${rawGroupName}`)
+          : '';
+        headingEl.textContent = hasGroup && formattedGroup
+          ? `Liste d’élèves — ${formattedGroup}`
+          : 'Liste d’élèves';
+      }
       notice.textContent = appState.students.length
         ? `Créez un groupe avant d’ajouter des élèves. Les élèves déjà présents seront conservés dans « ${activeGroup ? activeGroup.name : 'Mon groupe'} ».`
         : 'Pour ajouter des élèves, créez d’abord un groupe depuis « Groupe » dans le menu à gauche.';
@@ -503,17 +513,15 @@
 
       const statsSummaryEl = document.getElementById('studentStatsSummary');
       if (statsSummaryEl) {
-        if (!hasGroup || appState.students.length === 0) {
-          statsSummaryEl.innerHTML = '';
+        const missingLevelCount = hasGroup && appState.students.length > 0
+          ? appState.students.filter(s => !s.gradeLevel).length
+          : 0;
+        if (missingLevelCount > 0) {
+          statsSummaryEl.innerHTML = `<span class="student-missing-lvl-chip">${missingLevelCount} niveau${missingLevelCount > 1 ? 'x' : ''} à choisir</span>`;
+          statsSummaryEl.classList.remove('hidden');
         } else {
-          const totalCount = appState.students.length;
-          const piaCount = appState.students.filter(s => getStudentAdaptationSummary(s).hasPia).length;
-          const modCount = appState.students.filter(s => s.gradeLevel !== 'P' && Array.isArray(s.adaptations) && s.adaptations.includes('Bulletin modifié')).length;
-          const missingLevelCount = appState.students.filter(s => !s.gradeLevel).length;
-          const parts = [`${totalCount} élève${totalCount > 1 ? 's' : ''}`];
-          if (piaCount > 0) parts.push(`${piaCount} PI`);
-          if (modCount > 0) parts.push(`${modCount} bulletin${modCount > 1 ? 's' : ''} modifié${modCount > 1 ? 's' : ''}`);
-          statsSummaryEl.innerHTML = `<span>${escapeHtml(parts.join(' · '))}</span>${missingLevelCount > 0 ? ` <span class="student-missing-lvl-chip">${missingLevelCount} niveau${missingLevelCount > 1 ? 'x' : ''} à choisir</span>` : ''}`;
+          statsSummaryEl.innerHTML = '';
+          statsSummaryEl.classList.add('hidden');
         }
       }
       const sortGradeBtn = document.getElementById('btnSortGrade');
@@ -762,14 +770,14 @@
         const piModBtn = document.createElement('button');
         piModBtn.type = 'button';
         piModBtn.dataset.studentPimodId = st.id;
-        piModBtn.className = `student-pimod-btn no-print${hasModifiedBulletin ? ' has-modified' : hasPia ? ' has-active' : ''}`;
+        piModBtn.className = `student-pimod-btn no-print${hasModifiedBulletin ? ' has-modified' : hasPia ? ' has-active' : ' is-empty'}`;
         piModBtn.setAttribute('aria-expanded', String(isPiModOpen));
         piModBtn.setAttribute('aria-controls', `student-pimod-${st.id}`);
         piModBtn.title = 'Plan d’intervention ou bulletin modifié';
         const piModParts = [];
         if (hasPia) piModParts.push('PI');
         if (hasModifiedBulletin) piModParts.push(modCount > 0 ? `Modif. (${modCount})` : 'Modif.');
-        piModBtn.innerHTML = `<span>${piModParts.length ? piModParts.join(' · ') : 'PI / Modif.'}</span><span aria-hidden="true">${isPiModOpen ? '▴' : '▾'}</span>`;
+        piModBtn.innerHTML = `<span>${piModParts.length ? piModParts.join(' · ') : 'PI / Modif.'}</span><span class="student-pimod-caret" aria-hidden="true">${isPiModOpen ? '▴' : '▾'}</span>`;
         piModBtn.addEventListener('click', () => {
           if (isPiModOpen) {
             cleanupEmptyModifiedBulletin(st.id);
@@ -815,7 +823,7 @@
         if (isPiModOpen) {
           const piModPanel = document.createElement('div');
           piModPanel.id = `student-pimod-${st.id}`;
-          piModPanel.className = 'student-pimod-panel no-print';
+          piModPanel.className = `student-pimod-panel no-print${hasModifiedBulletin ? ' has-mod-grid' : ''}`;
 
           const topBar = document.createElement('div');
           topBar.className = 'student-pimod-top';
@@ -874,7 +882,7 @@
           infoBtn.type = 'button';
           infoBtn.className = 'student-pimod-info-btn';
           infoBtn.title = 'Comprendre la différence entre PI, adaptation et bulletin modifié';
-          infoBtn.innerHTML = '<span aria-hidden="true">?</span><span>PI, adaptation ou modification ?</span>';
+          infoBtn.textContent = 'En savoir plus';
           infoBtn.addEventListener('click', () => {
             document.getElementById('studentDiffHelpDialog')?.showModal();
           });

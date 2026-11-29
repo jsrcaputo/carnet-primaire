@@ -6,7 +6,7 @@
 
     function resetQuickObsUiDisclosures({ openOptions = false } = {}) {
       quickObsUiState.optionsOpen = Boolean(openOptions);
-      quickObsUiState.rosterOpen = false;
+      quickObsUiState.rosterOpen = typeof prefs !== 'undefined' && prefs && prefs.obsStudentListMode === 'grid';
       quickObsUiState.sidePanelManual = null;
     }
 
@@ -46,10 +46,23 @@
       }
       if (optSummary && optionsSummary) optSummary.textContent = optionsSummary;
 
+      const showAllGrid = typeof prefs !== 'undefined' && prefs && prefs.obsStudentListMode === 'grid';
+      const isRosterVisible = showAllGrid || Boolean(quickObsUiState.rosterOpen);
       const rosterBtn = document.getElementById('btnQoToggleRoster');
       const rosterBox = document.getElementById('qoStudentBox');
-      if (rosterBtn) rosterBtn.setAttribute('aria-expanded', String(Boolean(quickObsUiState.rosterOpen)));
-      if (rosterBox) rosterBox.classList.toggle('hidden', !quickObsUiState.rosterOpen);
+      if (rosterBtn) {
+        rosterBtn.classList.toggle('hidden', showAllGrid);
+        rosterBtn.setAttribute('aria-expanded', String(isRosterVisible));
+      }
+      if (rosterBox) rosterBox.classList.toggle('hidden', !isRosterVisible);
+      if (typeof document !== 'undefined' && document.querySelectorAll) {
+        document.querySelectorAll('[data-qo-student-view]').forEach(btn => {
+          const isActive = (showAllGrid && btn.getAttribute('data-qo-student-view') === 'grid')
+            || (!showAllGrid && btn.getAttribute('data-qo-student-view') === 'single');
+          btn.classList.toggle('is-active', isActive);
+          btn.setAttribute('aria-pressed', String(isActive));
+        });
+      }
     }
 
     function syncQuickObsSidePanelUi({ hasContent = false, summaryText = '', forceOpen = false, isIlss = false } = {}) {
@@ -640,7 +653,8 @@
         `;
         btn.addEventListener('click', () => {
           appState.selectedStudentId = student.id;
-          quickObsUiState.rosterOpen = false;
+          const keepGridOpen = typeof prefs !== 'undefined' && prefs && prefs.obsStudentListMode === 'grid';
+          if (!keepGridOpen) quickObsUiState.rosterOpen = false;
           quickObsUiState.sidePanelManual = null;
           renderQuickObsView();
         });

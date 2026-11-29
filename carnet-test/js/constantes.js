@@ -194,9 +194,12 @@
     }
 
     function groupObservationTags(tags) {
+      const ilssPairs = typeof ILSS_OBSERVATION_PAIRS !== 'undefined' && ILSS_OBSERVATION_PAIRS
+        ? Object.values(ILSS_OBSERVATION_PAIRS).flat()
+        : [];
       const allAreas = [...OBSERVATION_AREAS, ...PRESCHOOL_OBSERVATION_AREAS];
-      const strengths = new Set(allAreas.flatMap(area => area.items.map(item => item[0])));
-      const challenges = new Set(allAreas.flatMap(area => area.items.map(item => item[1])));
+      const strengths = new Set([...allAreas.flatMap(area => area.items.map(item => item[0])), ...ilssPairs.map(item => item[0])]);
+      const challenges = new Set([...allAreas.flatMap(area => area.items.map(item => item[1])), ...ilssPairs.map(item => item[1])]);
       const result = { strengths: [], challenges: [], previous: [] };
       (Array.isArray(tags) ? tags : []).forEach(tag => {
         if (strengths.has(tag)) result.strengths.push(tag);

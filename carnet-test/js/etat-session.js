@@ -220,7 +220,7 @@
       root.style.setProperty('--studio-shadow-sm', `0 2px 8px -2px color-mix(in srgb, ${brand} 9%, rgba(15, 23, 42, .05)), 0 1px 2px rgba(15, 23, 42, .04)`);
       root.style.setProperty('--studio-shadow-md', `0 14px 32px -12px color-mix(in srgb, ${brand} 14%, rgba(15, 23, 42, .08)), 0 4px 12px -4px rgba(15, 23, 42, .05)`);
     }
-    const prefs = { theme: 'light', palette: 'ocean', accentColor: DEFAULT_ACCENT_COLOR, perTermAccent: false, accentColorsByTerm: {}, textSize: 'md', backupReminder: true, coloredColumns: false, animations: true, summaryStudentListMode: 'auto', summaryStudentSort: 'lastName' };
+    const prefs = { theme: 'light', palette: 'ocean', accentColor: DEFAULT_ACCENT_COLOR, perTermAccent: false, accentColorsByTerm: {}, textSize: 'md', backupReminder: true, coloredColumns: false, animations: true, summaryStudentListMode: 'auto', summaryStudentSort: 'lastName', obsStudentListMode: 'single' };
     try {
       const savedPrefs = JSON.parse(window.localStorage.getItem('carnet_notes_prefs_2026_v1') || 'null');
       if (savedPrefs && typeof savedPrefs === 'object') {
@@ -239,6 +239,7 @@
         if (typeof savedPrefs.coloredColumns === 'boolean') prefs.coloredColumns = savedPrefs.coloredColumns;
         if (['select', 'grid', 'auto'].includes(savedPrefs.summaryStudentListMode)) prefs.summaryStudentListMode = savedPrefs.summaryStudentListMode;
         if (['firstName', 'lastName'].includes(savedPrefs.summaryStudentSort)) prefs.summaryStudentSort = savedPrefs.summaryStudentSort;
+        if (['single', 'grid'].includes(savedPrefs.obsStudentListMode)) prefs.obsStudentListMode = savedPrefs.obsStudentListMode;
       }
     } catch (_) {}
     function getActiveTermKeyForPrefs() {
@@ -343,6 +344,11 @@
         btn.classList.toggle('is-active', isActive);
         btn.setAttribute('aria-pressed', String(isActive));
       });
+      document.querySelectorAll('[data-qo-student-view]').forEach(btn => {
+        const isActive = btn.getAttribute('data-qo-student-view') === (prefs.obsStudentListMode || 'single');
+        btn.classList.toggle('is-active', isActive);
+        btn.setAttribute('aria-pressed', String(isActive));
+      });
       try {
         window.localStorage.setItem('carnet_notes_prefs_2026_v1', JSON.stringify(prefs));
       } catch (_) {}
@@ -385,7 +391,10 @@
           : (prefs.summaryStudentListMode || 'grid'),
         summaryStudentSort: ['firstName', 'lastName'].includes(value.summaryStudentSort)
           ? value.summaryStudentSort
-          : (prefs.summaryStudentSort || 'lastName')
+          : (prefs.summaryStudentSort || 'lastName'),
+        obsStudentListMode: ['single', 'grid'].includes(value.obsStudentListMode)
+          ? value.obsStudentListMode
+          : (prefs.obsStudentListMode || 'single')
       };
     }
 

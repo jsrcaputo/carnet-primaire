@@ -471,7 +471,7 @@ function setIlssGradebookChrome(isIlss) {
   const obsLabel = document.getElementById('btnAddVisualTraceLabel');
   const obsSub = document.getElementById('btnAddVisualTraceSub');
   if (addLabel) addLabel.textContent = isIlss ? 'Résultat direct (palier et cote)' : 'Note chiffrée';
-  if (addSub) addSub.textContent = isIlss ? 'Consigner P1–P5 et A–D directement au tableau' : 'Travail, dictée ou examen déjà corrigé (/20, /100…)';
+  if (addSub) addSub.textContent = isIlss ? 'Consigner P1–P5 et A–D directement au tableau' : 'Travail, dictée ou examen déjà corrigé';
   if (obsLabel) obsLabel.textContent = isIlss ? 'Grille d’observation ILSS' : 'Grille d’observation';
   if (obsSub) obsSub.textContent = isIlss ? 'Observer les paliers et la triangulation à l’écran' : 'Critères à cocher directement à l’écran';
   // Hors ILSS, le rendu régulier rétablit ces éléments selon weightMode et l’état des pondérations.
@@ -920,7 +920,7 @@ function clearIlssObservationDraft(draft) {
 
 const ILSS_HIDDEN_OBSERVATION_IDS = [
   'qoTargetLevelsBox', 'qoLinkedPartsBox', 'qoToolModeBar', 'qoWeightPresetBar',
-  'prescoRubricNotice', 'firstCycleExplorationNotice', 'qoCategoryTabs', 'qoPreviousWritten', 'btnQoResetOverride'
+  'prescoRubricNotice', 'firstCycleExplorationNotice', 'qoPreviousWritten', 'btnQoResetOverride'
 ];
 
 function restoreRegularObservationChrome() {
@@ -1044,7 +1044,8 @@ function renderIlssObservationWorkspace(subject) {
       appState.selectedStudentId = item.id;
       ilssEditorStudentId = item.id;
       if (typeof quickObsUiState !== 'undefined') {
-        quickObsUiState.rosterOpen = false;
+        const keepGridOpen = typeof prefs !== 'undefined' && prefs && prefs.obsStudentListMode === 'grid';
+        if (!keepGridOpen) quickObsUiState.rosterOpen = false;
         quickObsUiState.sidePanelManual = null;
       }
       renderQuickObsView();
@@ -1153,6 +1154,18 @@ function renderIlssObservationWorkspace(subject) {
   renderIlssObservationSidePanel(subject, session, student);
 }
 
+function getIlssObservationCategories(subject) {
+  const competency = subject && subject.ilssCompetency;
+  const ilssPairs = (typeof ILSS_OBSERVATION_PAIRS !== 'undefined' && ILSS_OBSERVATION_PAIRS[competency]) || [];
+  const transversal = typeof OBSERVATION_AREAS !== 'undefined' && Array.isArray(OBSERVATION_AREAS)
+    ? OBSERVATION_AREAS
+    : [];
+  return [
+    { id: `ilss_${competency || 'general'}`, label: 'Repères ILSS', items: ilssPairs },
+    ...transversal
+  ].filter(cat => Array.isArray(cat.items) && cat.items.length > 0);
+}
+
 function renderIlssObservationSidePanel(subject, session, student) {
   const competency = subject.ilssCompetency;
   const draft = student ? session.studentDrafts[student.id] : null;
@@ -1248,12 +1261,18 @@ function renderIlssObservationSidePanel(subject, session, student) {
   }
 
   const selectedCount = document.getElementById('qoSelectedTagsCount');
+  const catTabsEl = document.getElementById('qoCategoryTabs');
   const tagsContainer = document.getElementById('qoQuickTags');
   const activeStrip = document.getElementById('qoActiveStudentTagsStrip');
-  const pairs = ILSS_OBSERVATION_PAIRS[competency] || [];
+  const categories = getIlssObservationCategories(subject);
+  const allPairs = categories.flatMap(cat => cat.items);
   tagsContainer.innerHTML = '';
   activeStrip.innerHTML = '';
   if (!draft) {
+    if (catTabsEl) {
+      catTabsEl.innerHTML = '';
+      catTabsEl.classList.add('hidden');
+    }
     if (selectedCount) selectedCount.textContent = '0 sélectionné(s)';
     tagsContainer.innerHTML = '<div class="text-xs text-slate-500">Sélectionner un nom pour cocher des observations.</div>';
     const commentInput = document.getElementById('qoCommentInput');
@@ -1261,9 +1280,36 @@ function renderIlssObservationSidePanel(subject, session, student) {
     commentInput.disabled = true;
     return;
   }
-  const known = new Set(pairs.flat());
-  const strengths = draft.quickComments.filter(text => pairs.some(pair => pair[0] === text));
-  const supports = draft.quickComments.filter(text => pairs.some(pair => pair[1] === text));
+  if (appState.tagCategorySubjectId !== subject.id || !categories.some(cat => cat.id === appState.activeTagCategoryId)) {
+    appState.activeTagCategoryId = categories[0] ? categories[0].id : '';
+  }
+  appState.tagCategorySubjectId = subject.id;
+  const activeCat = categories.find(cat => cat.id === appState.activeTagCategoryId) || categories[0] || { id: '', label: 'Repères ILSS', items: [] };
+  if (catTabsEl) {
+    catTabsEl.classList.toggle('hidden', categories.length <= 1);
+    catTabsEl.innerHTML = '';
+    categories.forEach(cat => {
+      const countInCat = cat.items.flat().filter(tag => draft.quickComments.includes(tag)).length;
+      const isAct = cat.id === activeCat.id;
+      const cBtn = document.createElement('button');
+      cBtn.type = 'button';
+      cBtn.title = cat.label;
+      cBtn.className = `qo-category${isAct ? ' is-active' : ''}`;
+      cBtn.setAttribute('aria-pressed', String(isAct));
+      cBtn.innerHTML = `
+        <span>${escapeHtml(cat.label)}</span>
+        ${countInCat > 0 ? `<span class="qo-category-count">${countInCat}</span>` : ''}
+      `;
+      cBtn.addEventListener('click', () => {
+        appState.activeTagCategoryId = cat.id;
+        renderQuickObsView();
+      });
+      catTabsEl.appendChild(cBtn);
+    });
+  }
+  const known = new Set(allPairs.flat());
+  const strengths = draft.quickComments.filter(text => allPairs.some(pair => pair[0] === text));
+  const supports = draft.quickComments.filter(text => allPairs.some(pair => pair[1] === text));
   const previous = draft.quickComments.filter(text => !known.has(text));
   if (selectedCount) selectedCount.textContent = `${strengths.length} force(s) · ${supports.length} défi(s)`;
   ['Forces', 'Défis'].forEach((heading, side) => {
@@ -1272,7 +1318,7 @@ function renderIlssObservationSidePanel(subject, session, student) {
     const legend = document.createElement('legend');
     legend.textContent = heading;
     fieldset.appendChild(legend);
-    pairs.forEach(pair => {
+    activeCat.items.forEach(pair => {
       const text = pair[side];
       const isChecked = draft.quickComments.includes(text);
       const label = document.createElement('label');

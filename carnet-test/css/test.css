@@ -1309,6 +1309,7 @@
       .qo-observations-intro { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem 1rem; color: var(--studio-text-muted); font-size: .75rem; }
       .qo-observations-intro span { color: var(--brand-deep); font-weight: 700; }
       .qo-category-tabs { display: flex; flex-wrap: wrap; gap: .35rem; }
+      .qo-category-tabs.hidden { display: none; }
       .qo-category { display: inline-flex; align-items: center; gap: .4rem; padding: .45rem .65rem; border: 1px solid var(--studio-border); border-radius: 8px; background: var(--studio-surface-soft); color: var(--studio-text-muted); font-size: .74rem; font-weight: 650; cursor: pointer; transition: background-color .16s ease, border-color .16s ease, color .16s ease; }
       .qo-category:hover, .qo-category[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-deep); }
       .qo-category:focus-visible, .qo-choice:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
@@ -6877,6 +6878,16 @@ html.design-studio #viewQuickObs .qo-roster-toggle[aria-expanded="true"] {
   border-color: var(--brand);
   background: var(--brand-soft);
 }
+html.design-studio #viewQuickObs .qo-roster-toggle.hidden {
+  display: none !important;
+}
+html.design-studio #viewQuickObs .qo-student-view-toggle button {
+  height: auto;
+  padding: .22rem .56rem !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  white-space: nowrap;
+}
 html.design-studio #viewQuickObs .qo-roster-drawer {
   padding: .75rem .9rem .9rem;
   border-top: 1px solid var(--studio-border);
@@ -7504,6 +7515,9 @@ html.design-studio.theme-dark #viewBareme .bareme-apply-final-btn.is-applied:hov
   font-size: .76rem;
   font-weight: 650;
   color: var(--studio-text-muted);
+}
+.student-stats-summary.hidden {
+  display: none;
 }
 .student-missing-lvl-chip {
   padding: .1rem .5rem;
@@ -8787,8 +8801,8 @@ html.design-studio #viewGradebook #gradebookFrame {
 .student-pimod-btn {
   display: inline-flex;
   align-items: center;
-  gap: .3rem;
-  padding: .24rem .62rem;
+  gap: .28rem;
+  padding: .22rem .58rem;
   border: 1px solid var(--studio-border);
   border-radius: 8px;
   background: var(--studio-surface-soft);
@@ -8796,13 +8810,37 @@ html.design-studio #viewGradebook #gradebookFrame {
   font-size: .72rem;
   font-weight: 700;
   cursor: pointer;
-  transition: border-color .14s ease, background-color .14s ease, color .14s ease;
+  transition: border-color .14s ease, background-color .14s ease, color .14s ease, opacity .14s ease;
+}
+.student-pimod-btn.is-empty {
+  padding: .18rem .42rem;
+  border-color: transparent;
+  background: transparent;
+  color: color-mix(in srgb, var(--studio-text-muted) 68%, transparent);
+  font-weight: 500;
+}
+.student-pimod-btn .student-pimod-caret {
+  font-size: .64rem;
+  opacity: .75;
 }
 .student-pimod-btn:hover,
+.student-pimod-btn:focus-visible,
 .student-pimod-btn[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--brand) 55%, var(--studio-border));
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+}
+.student-pimod-btn.is-empty:hover,
+.student-pimod-btn.is-empty:focus-visible {
+  border-color: var(--studio-border-strong);
+  background: var(--studio-surface-soft);
+  color: var(--studio-text);
+}
+.student-pimod-btn.is-empty[aria-expanded="true"] {
   border-color: var(--brand);
   background: var(--brand-soft);
   color: var(--brand-deep);
+  font-weight: 650;
 }
 .student-pimod-btn.has-active {
   border-color: color-mix(in srgb, var(--brand) 48%, var(--studio-border));
@@ -8815,38 +8853,44 @@ html.design-studio #viewGradebook #gradebookFrame {
   color: #92400e;
 }
 .student-pimod-panel {
-  margin-top: .55rem;
-  padding: .75rem .85rem;
+  width: fit-content;
+  max-width: min(560px, 100%);
+  margin-top: .5rem;
+  padding: .6rem .78rem;
   border: 1px solid var(--studio-border-strong);
   border-radius: 12px;
   background: var(--studio-surface-soft);
   display: flex;
   flex-direction: column;
-  gap: .65rem;
+  gap: .55rem;
+}
+.student-pimod-panel.has-mod-grid {
+  width: min(640px, 100%);
+  max-width: 100%;
 }
 .student-pimod-top {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: .5rem;
+  gap: .45rem .9rem;
 }
 .student-pimod-toggles {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .45rem;
+  gap: .4rem;
 }
 .student-pimod-check {
   display: inline-flex;
   align-items: center;
-  gap: .4rem;
-  padding: .32rem .68rem;
+  gap: .38rem;
+  padding: .28rem .62rem;
   border: 1px solid var(--studio-border-strong);
   border-radius: 9px;
   background: var(--studio-surface);
   color: var(--studio-text);
-  font-size: .76rem;
+  font-size: .75rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -8873,19 +8917,27 @@ html.design-studio #viewGradebook #gradebookFrame {
 .student-pimod-info-btn {
   display: inline-flex;
   align-items: center;
-  gap: .3rem;
-  padding: .28rem .6rem;
-  border: 1px solid var(--studio-border-strong);
+  gap: .28rem;
+  padding: .24rem .55rem;
+  border: 1px solid var(--studio-border);
   border-radius: 999px;
   background: var(--studio-surface);
   color: var(--brand-deep);
   font-size: .72rem;
-  font-weight: 700;
+  font-weight: 650;
   cursor: pointer;
+  transition: border-color .14s ease, background-color .14s ease;
 }
 .student-pimod-info-btn:hover {
   border-color: var(--brand);
   background: var(--brand-soft);
+}
+.student-pimod-panel .mod-panel {
+  margin-top: 0;
+  padding: .62rem .72rem;
+}
+.student-pimod-panel .mod-subject-grid {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
 }
 
 /* Banque de commentaires : 2 colonnes Forces | Défis par catégorie */

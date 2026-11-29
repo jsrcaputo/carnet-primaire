@@ -539,12 +539,13 @@
                 if (typeof meta.strengths === 'string' && meta.strengths.trim()) radarEntry.strengthTotal += 1;
                 if (typeof meta.challenges === 'string' && meta.challenges.trim()) radarEntry.challengeTotal += 1;
               }
-              if (sub.isIlss && meta && Array.isArray(meta.quickComments) && typeof ILSS_OBSERVATION_PAIRS !== 'undefined') {
-                const pairs = ILSS_OBSERVATION_PAIRS[sub.ilssCompetency] || [];
+              if (sub.isIlss && meta && Array.isArray(meta.quickComments)) {
+                const pairs = (typeof ILSS_OBSERVATION_PAIRS !== 'undefined' && ILSS_OBSERVATION_PAIRS[sub.ilssCompetency]) || [];
+                const transversal = typeof groupObservationTags === 'function' ? groupObservationTags(meta.quickComments) : { strengths: [], challenges: [] };
                 meta.quickComments.forEach(txt => {
-                  if (pairs.some(pair => pair[0] === txt)) {
+                  if (pairs.some(pair => pair[0] === txt) || transversal.strengths.includes(txt)) {
                     radarEntry.strengthTotal += 1;
-                  } else if (pairs.some(pair => pair[1] === txt)) {
+                  } else if (pairs.some(pair => pair[1] === txt) || transversal.challenges.includes(txt)) {
                     radarEntry.challengeTotal += 1;
                     radarEntry.challengeCounts.set(txt, (radarEntry.challengeCounts.get(txt) || 0) + 1);
                   }

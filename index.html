@@ -535,7 +535,7 @@
           <div id="newEvaluationChoices" class="new-evaluation-choices hidden" role="group" aria-label="Type d’évaluation">
             <button id="btnOpenAddAssignment" type="button" class="new-eval-choice-btn">
               <strong id="btnOpenAddAssignmentLabel">Note chiffrée</strong>
-              <small id="btnOpenAddAssignmentSub">Travail, dictée ou examen déjà corrigé (/20, /100…)</small>
+              <small id="btnOpenAddAssignmentSub">Travail, dictée ou examen déjà corrigé</small>
             </button>
             <button id="btnAddVisualTraceFromGb" type="button" class="new-eval-choice-btn" title="Remplir une grille d’observation">
               <strong id="btnAddVisualTraceLabel">Grille d’observation</strong>
@@ -794,6 +794,10 @@
             <div class="qo-student-nav-meta-row">
               <span id="qoEvaluatedCounter" class="qo-progress-text">0/0 coté(s)</span>
               <div class="qo-progress-track" aria-hidden="true"><div id="qoProgressFill" class="qo-progress-fill" style="width:0%"></div></div>
+              <div class="gr-student-view-toggle qo-student-view-toggle" role="group" aria-label="Affichage des élèves">
+                <button type="button" data-qo-student-view="single" class="is-active" aria-pressed="true" aria-label="Afficher un élève à la fois" title="Afficher un élève à la fois">Un élève</button>
+                <button type="button" data-qo-student-view="grid" aria-pressed="false" aria-label="Afficher tous les élèves" title="Afficher tous les élèves en grille">Tous les élèves</button>
+              </div>
               <button id="btnQoToggleRoster" type="button" class="qo-roster-toggle" aria-expanded="false" aria-controls="qoStudentBox">
                 <span>Changer d’élève</span>
                 <span class="qo-chevron" aria-hidden="true">▾</span>
@@ -1187,9 +1191,9 @@
               <button type="button" data-gr-student-sort="firstName" aria-pressed="false" title="Trier par prénom (A à Z)"><svg class="sort-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></svg><span>Prénom</span></button>
               <button type="button" data-gr-student-sort="lastName" aria-pressed="true" title="Trier par nom de famille (A à Z)"><svg class="sort-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></svg><span>Nom de famille</span></button>
             </div>
-            <div class="gr-student-view-toggle" role="group" aria-label="Affichage de la liste des élèves">
-              <button type="button" data-gr-student-view="select" aria-label="Afficher un menu déroulant compact" title="Barre compacte">Menu</button>
-              <button type="button" data-gr-student-view="grid" aria-label="Afficher toute la classe" title="Voir toute la classe">Toute la classe</button>
+            <div class="gr-student-view-toggle" role="group" aria-label="Affichage des élèves">
+              <button type="button" data-gr-student-view="select" aria-label="Afficher un élève à la fois" title="Afficher un élève à la fois">Un élève</button>
+              <button type="button" data-gr-student-view="grid" aria-label="Afficher tous les élèves" title="Afficher tous les élèves en grille">Tous les élèves</button>
             </div>
             <button id="btnGrPrevStudent" type="button" class="gr-nav-btn" title="Élève précédent (Alt + ←)">← Préc.</button>
             <button id="btnGrNextStudent" type="button" class="gr-nav-btn" title="Élève suivant (Alt + →)">Suiv. →</button>
