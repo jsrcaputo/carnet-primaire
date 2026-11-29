@@ -77,7 +77,7 @@
     function onGradePickerKey(e) { if (e.key === 'Escape') closeGradePicker(); }
 
     // Bandeau de cotes cliquables près du curseur; se ferme par un clic dedans ou à l'extérieur.
-    function openGradePicker(x, y, { current, onPick }) {
+    function openGradePicker(x, y, { current, autoPct, onPick }) {
       closeGradePicker();
       closeMouseBar();
       closeCellFlagPicker();
@@ -85,7 +85,15 @@
       const el = document.createElement('div');
       el.className = 'grade-picker';
       el.setAttribute('role', 'dialog');
-      el.setAttribute('aria-label', 'Choisir une cote');
+      el.setAttribute('aria-label', 'Choisir une note finale');
+      const head = document.createElement('div');
+      head.className = 'grade-picker-head';
+      head.textContent = autoPct !== null && autoPct !== undefined
+        ? `Moyenne calculée : ${autoPct} % — Choisir une note finale`
+        : 'Choisir une note finale';
+      el.appendChild(head);
+      const grid = document.createElement('div');
+      grid.className = 'grade-picker-grid';
       GRADE_SCALE.forEach(g => {
         const isCurrent = current === g.code;
         const b = document.createElement('button');
@@ -97,12 +105,15 @@
           ? `${g.code} (${g.pct}%) — cliquer à nouveau pour revenir au calcul automatique`
           : `${g.code} (${g.pct}%)`;
         b.addEventListener('click', () => { closeGradePicker(); onPick(isCurrent ? null : g); });
-        el.appendChild(b);
+        grid.appendChild(b);
       });
+      el.appendChild(grid);
       const auto = document.createElement('button');
       auto.type = 'button';
       auto.className = 'grade-picker-auto';
-      auto.textContent = 'Auto';
+      auto.textContent = autoPct !== null && autoPct !== undefined
+        ? `Revenir au calcul automatique (${autoPct} %)`
+        : 'Revenir au calcul automatique';
       auto.title = 'Revenir au calcul automatique';
       auto.addEventListener('click', () => { closeGradePicker(); onPick(null); });
       el.appendChild(auto);
@@ -167,20 +178,23 @@
 
       const renderContent = () => {
         const activeFlags = getFlags();
+        const activeStatus = typeof getStatus === 'function' ? getStatus() : '';
+        const hasStatus = typeof onStatusChange === 'function';
         el.innerHTML = '';
 
         const head = document.createElement('div');
         head.className = 'flag-picker-title';
         const titleSpan = document.createElement('span');
-        titleSpan.textContent = 'Marqueurs d’adaptation / soutien';
+        titleSpan.textContent = 'Statut et soutien de la cellule';
         head.appendChild(titleSpan);
-        if (activeFlags.length > 0) {
+        if (activeFlags.length > 0 || (hasStatus && activeStatus)) {
           const clearBtn = document.createElement('button');
           clearBtn.type = 'button';
           clearBtn.className = 'text-[10px] font-semibold text-slate-500 hover:text-slate-800 underline cursor-pointer normal-case tracking-normal';
-          clearBtn.textContent = 'Effacer';
+          clearBtn.textContent = 'Tout effacer';
           clearBtn.addEventListener('click', () => {
-            onClear();
+            if (activeFlags.length > 0) onClear();
+            if (hasStatus && activeStatus) onStatusChange('');
             renderContent();
           });
           head.appendChild(clearBtn);
@@ -189,10 +203,6 @@
 
         const list = document.createElement('div');
         list.className = 'flag-picker-list';
-        const activeAdaptations = activeFlags.filter(code => {
-          const def = CELL_FLAGS.find(f => f.code === code);
-          return def && def.group === 'adaptation';
-        }).length;
         const leftColumn = document.createElement('div');
         const rightColumn = document.createElement('div');
         list.append(leftColumn, rightColumn);
@@ -202,32 +212,34 @@
           renderContent();
         });
 
-        leftColumn.appendChild(makeHeading(activeAdaptations > 1 ? 'Adaptations' : 'Adaptation'));
-        CELL_FLAGS.filter(f => f.group === 'adaptation' && isVisibleFlag(f)).forEach(f => leftColumn.appendChild(flagItem(f)));
+        // Colonne 1 : Statut de la note (exclu de la moyenne)
+        if (hasStatus) {
+          leftColumn.appendChild(makeHeading('Statut (exclu de la moyenne)'));
+          const statusItem = (code, label, badge, hint) => {
+            const isSel = activeStatus === code;
+            return makeItem(label, badge, hint + (isSel ? ' — cliquer pour retirer' : ''), isSel, () => {
+              onStatusChange(code);
+              closeCellFlagPicker();
+            });
+          };
+          leftColumn.appendChild(statusItem('NR', 'Non remis', 'NR', 'Travail non remis temporairement (exclu de la moyenne)'));
+          leftColumn.appendChild(statusItem('JUST', 'Absence justifiée', 'JUST', 'Absence motivée ou justifiée (exclue de la moyenne)'));
+          leftColumn.appendChild(statusItem('REP', 'En reprise', 'REP', 'Évaluation en reprise (exclue de la moyenne jusqu’au résultat)'));
+          leftColumn.appendChild(statusItem('-', 'Exempté', '—', 'Non évalué ou dispensé (exclu de la moyenne)'));
+          if (activeStatus) {
+            const removeStatusBtn = makeItem('Retirer le statut', '✕', 'Revenir à une case normale', false, () => {
+              onStatusChange('');
+              closeCellFlagPicker();
+            });
+            leftColumn.appendChild(removeStatusBtn);
+          }
+        }
 
-        rightColumn.appendChild(makeHeading('Modification'));
+        // Colonne 2 : Conditions, soutien et suivi (n'affecte pas le calcul)
+        rightColumn.appendChild(makeHeading('Conditions et soutien (sans effet sur la note)'));
+        CELL_FLAGS.filter(f => f.group === 'adaptation' && isVisibleFlag(f)).forEach(f => rightColumn.appendChild(flagItem(f)));
         CELL_FLAGS.filter(f => f.group === 'modification' && isVisibleFlag(f)).forEach(f => rightColumn.appendChild(flagItem(f)));
-
-        // Statut : NR, JUST et Exempté excluent le travail de la moyenne; « À reprendre » est un marqueur de suivi.
-        rightColumn.appendChild(makeHeading('Statut'));
-        const activeStatus = typeof getStatus === 'function' ? getStatus() : '';
-        const statusItem = (code, label, badge, hint) => {
-          const isSel = activeStatus === code;
-          return makeItem(label, badge, hint + (isSel ? ' — cliquer pour retirer ce statut' : ''), isSel, () => {
-            onStatusChange(code);
-            closeCellFlagPicker();
-          });
-        };
-        const hasStatus = typeof onStatusChange === 'function';
-        if (hasStatus) {
-          rightColumn.appendChild(statusItem('NR', 'Non remis', 'NR', 'Travail non remis temporairement (exclu de la moyenne)'));
-          rightColumn.appendChild(statusItem('JUST', 'Justifié', 'JUST', 'Absence motivée ou justifiée (exclue de la moyenne)'));
-        }
         CELL_FLAGS.filter(f => f.group === 'autre' && isVisibleFlag(f)).forEach(f => rightColumn.appendChild(flagItem(f)));
-        if (hasStatus) {
-          if (activeStatus === 'REP') rightColumn.appendChild(statusItem('REP', 'Reprise', 'REP', 'En attente de reprise (exclu de la moyenne)'));
-          rightColumn.appendChild(statusItem('-', 'Exempté', '—', 'Non évalué ou exempté (exclu de la moyenne)'));
-        }
         el.appendChild(list);
       };
 
@@ -250,6 +262,30 @@
 
     // Modale Banque & Assistant de commentaires
     let activeCommentBankContext = null;
+    let activeCommentBankCategoryId = '';
+
+    function syncCommentBankPronounControls(mode) {
+      const normalized = ['prenom', 'prenom_elle', 'il', 'elle'].includes(mode) ? mode : 'prenom';
+      const isFem = normalized === 'elle' || normalized === 'prenom_elle';
+      const useName = normalized === 'prenom' || normalized === 'prenom_elle';
+      const select = document.getElementById('cbPronounSelect');
+      if (select && select.value !== normalized) select.value = normalized;
+      document.querySelectorAll('#modalCommentBank [data-cb-gender]').forEach(btn => {
+        const active = btn.getAttribute('data-cb-gender') === (isFem ? 'elle' : 'il');
+        btn.setAttribute('aria-pressed', String(active));
+        btn.classList.toggle('is-active', active);
+      });
+      const firstNameCb = document.getElementById('cbUseFirstName');
+      if (firstNameCb) firstNameCb.checked = useName;
+    }
+
+    function hideCommentBankConfirmBar() {
+      const bar = document.getElementById('cbInlineConfirmBar');
+      if (bar) {
+        bar.classList.add('hidden');
+        bar.replaceChildren();
+      }
+    }
 
     function updateCommentBankCharCount() {
       const area = document.getElementById('cbTextarea');
@@ -259,6 +295,35 @@
       }
     }
 
+    function convertCommentBankTextForPronoun(prevMode, nextMode) {
+      if (!activeCommentBankContext || prevMode === nextMode) return;
+      const st = appState.students.find(s => s.id === activeCommentBankContext.studentId);
+      const area = document.getElementById('cbTextarea');
+      if (!st || !area || !area.value.trim()) return;
+      const firstName = extractStudentFirstName(st);
+      const nextFem = nextMode === 'elle' || nextMode === 'prenom_elle';
+      const nextPron = nextFem ? 'elle' : 'il';
+      const wantName = nextMode === 'prenom' || nextMode === 'prenom_elle';
+      const categories = getCommentBankCategories(st, activeCommentBankContext.subjectId);
+      let text = area.value;
+      let usedFirstName = false;
+      categories.flatMap(c => c.phrases).forEach(raw => {
+        const variants = [
+          personalizeSingleSentence(raw, firstName, 'il', true),
+          personalizeSingleSentence(raw, firstName, 'il', false),
+          personalizeSingleSentence(raw, firstName, 'elle', true),
+          personalizeSingleSentence(raw, firstName, 'elle', false)
+        ];
+        const matched = variants.find(v => v && text.includes(v));
+        if (!matched) return;
+        const target = personalizeSingleSentence(raw, firstName, nextPron, wantName && !usedFirstName);
+        if (wantName && !usedFirstName && target.includes(firstName)) usedFirstName = true;
+        text = text.replace(matched, target);
+      });
+      area.value = text;
+      updateCommentBankCharCount();
+    }
+
     function renderCommentBankPhrases() {
       if (!activeCommentBankContext) return;
       const st = appState.students.find(s => s.id === activeCommentBankContext.studentId);
@@ -266,6 +331,7 @@
       const modeSelect = document.getElementById('cbPronounSelect');
       const mode = (modeSelect && modeSelect.value) || st.pronoun || 'prenom';
       const listEl = document.getElementById('cbPhraseList');
+      const tabsEl = document.getElementById('cbCategoryTabs');
       const area = document.getElementById('cbTextarea');
       if (!listEl || !area) return;
       listEl.innerHTML = '';
@@ -273,7 +339,68 @@
       const isFem = mode === 'elle' || mode === 'prenom_elle';
       const pron = isFem ? 'elle' : 'il';
       const currentTextNow = area.value.trim();
-      const categories = getCommentBankCategories(st, activeCommentBankContext.subjectId);
+      const rawCategories = getCommentBankCategories(st, activeCommentBankContext.subjectId);
+      const isTransversalPhrase = raw => /^Pour (?:organiser son travail|communiquer|exercer son jugement critique|travailler en équipe)\b/i.test(String(raw || '').trim());
+      const forcesCat = rawCategories.find(c => c.id === 'forces');
+      const defisCat = rawCategories.find(c => c.id === 'defis');
+      const stratCat = rawCategories.find(c => c.id === 'strategies');
+      const bilanCat = rawCategories.find(c => c.id === 'bilan');
+
+      const tabGroups = [];
+      if (forcesCat || defisCat) {
+        const allForces = (forcesCat && Array.isArray(forcesCat.phrases)) ? forcesCat.phrases : [];
+        const allDefis = (defisCat && Array.isArray(defisCat.phrases)) ? defisCat.phrases : [];
+        const discForces = allForces.filter(p => !isTransversalPhrase(p));
+        const discDefis = allDefis.filter(p => !isTransversalPhrase(p));
+        const transForces = allForces.filter(isTransversalPhrase);
+        const transDefis = allDefis.filter(isTransversalPhrase);
+
+        if ((discForces.length || discDefis.length) && (transForces.length || transDefis.length)) {
+          tabGroups.push({
+            id: 'discipline',
+            label: 'Compétence de la matière',
+            columns: [
+              { id: 'disc_forces', label: forcesCat ? forcesCat.label.replace(/ & /g, ' et ') : 'Forces', phrases: discForces },
+              { id: 'disc_defis', label: defisCat ? defisCat.label.replace(/ & /g, ' et ') : 'Défis', phrases: discDefis }
+            ].filter(col => col.phrases.length > 0)
+          });
+          tabGroups.push({
+            id: 'transversal',
+            label: 'Compétences transversales',
+            columns: [
+              { id: 'trans_forces', label: 'Forces', phrases: transForces },
+              { id: 'trans_defis', label: 'Défis', phrases: transDefis }
+            ].filter(col => col.phrases.length > 0)
+          });
+        } else {
+          tabGroups.push({
+            id: 'forces_defis',
+            label: 'Forces et défis',
+            columns: [
+              { id: 'all_forces', label: forcesCat ? forcesCat.label.replace(/ & /g, ' et ') : 'Forces', phrases: allForces },
+              { id: 'all_defis', label: defisCat ? defisCat.label.replace(/ & /g, ' et ') : 'Défis', phrases: allDefis }
+            ].filter(col => col.phrases.length > 0)
+          });
+        }
+      }
+      if ((stratCat && stratCat.phrases.length) || (bilanCat && bilanCat.phrases.length)) {
+        tabGroups.push({
+          id: 'strategies_bilan',
+          label: 'Stratégies et bilan',
+          columns: [
+            { id: 'strat', label: stratCat ? stratCat.label.replace(/ & /g, ' et ') : 'Stratégies et soutien', phrases: stratCat ? stratCat.phrases : [] },
+            { id: 'bilan', label: bilanCat ? bilanCat.label.replace(/ & /g, ' et ') : 'Bilan', phrases: bilanCat ? bilanCat.phrases : [] }
+          ].filter(col => col.phrases.length > 0)
+        });
+      }
+      rawCategories.filter(c => !['forces', 'defis', 'strategies', 'bilan'].includes(c.id)).forEach(extra => {
+        if (!extra.phrases || !extra.phrases.length) return;
+        tabGroups.push({
+          id: extra.id,
+          label: extra.label.replace(/ & /g, ' et '),
+          columns: [{ id: extra.id, label: extra.label.replace(/ & /g, ' et '), phrases: extra.phrases }]
+        });
+      });
 
       const getPhraseVariants = (raw) => [
         personalizeSingleSentence(raw, firstName, 'il', true),
@@ -288,13 +415,51 @@
         return variants.find(v => v && text.includes(v)) || null;
       };
 
-      categories.forEach(category => {
+      if (!tabGroups.some(t => t.id === activeCommentBankCategoryId)) {
+        activeCommentBankCategoryId = tabGroups[0] ? tabGroups[0].id : '';
+      }
+
+      if (tabsEl) {
+        tabsEl.replaceChildren();
+        tabsEl.classList.toggle('hidden', tabGroups.length <= 1);
+        tabGroups.forEach(group => {
+          const allGroupPhrases = group.columns.flatMap(col => col.phrases);
+          const pickedCount = allGroupPhrases.filter(raw => Boolean(findMatchedVariant(currentTextNow, raw))).length;
+          const isActive = group.id === activeCommentBankCategoryId;
+          const tabBtn = document.createElement('button');
+          tabBtn.type = 'button';
+          tabBtn.role = 'tab';
+          tabBtn.className = `cb-category-tab${isActive ? ' is-active' : ''}`;
+          tabBtn.setAttribute('aria-selected', String(isActive));
+          const labelSpan = document.createElement('span');
+          labelSpan.textContent = group.label;
+          tabBtn.appendChild(labelSpan);
+          if (pickedCount > 0) {
+            const countBadge = document.createElement('span');
+            countBadge.className = 'cb-category-count';
+            countBadge.textContent = String(pickedCount);
+            tabBtn.appendChild(countBadge);
+          }
+          tabBtn.addEventListener('click', () => {
+            activeCommentBankCategoryId = group.id;
+            renderCommentBankPhrases();
+            listEl.scrollTop = 0;
+          });
+          tabsEl.appendChild(tabBtn);
+        });
+      }
+
+      const activeGroup = tabGroups.find(t => t.id === activeCommentBankCategoryId) || tabGroups[0];
+      const visibleColumns = activeGroup ? activeGroup.columns : [];
+      const allRawFlat = rawCategories.flatMap(c => c.phrases || []);
+
+      visibleColumns.forEach(col => {
         const column = document.createElement('fieldset');
         column.className = 'qo-choice-column';
         const legend = document.createElement('legend');
-        legend.textContent = category.label.replace(/ & /g, ' et ');
+        legend.textContent = col.label;
         column.appendChild(legend);
-        category.phrases.forEach((rawPhrase, index) => {
+        col.phrases.forEach((rawPhrase, index) => {
           const previewWithPronoun = personalizeSingleSentence(rawPhrase, firstName, pron, false);
           const previewWithName = personalizeSingleSentence(rawPhrase, firstName, pron, mode === 'prenom' || mode === 'prenom_elle');
           const matchedNow = findMatchedVariant(currentTextNow, rawPhrase);
@@ -304,24 +469,22 @@
           choice.className = 'qo-choice';
           const checkbox = document.createElement('input');
           checkbox.type = 'checkbox';
-          checkbox.id = `cb-${category.id}-${index}`;
+          checkbox.id = `cb-${col.id}-${index}`;
           checkbox.checked = isAlreadyInText;
           choice.appendChild(checkbox);
           choice.insertAdjacentHTML('beforeend', `
             <span>${escapeHtml(previewWithName)}</span>
           `);
           checkbox.addEventListener('change', () => {
+            hideCommentBankConfirmBar();
             const scrollTop = listEl.scrollTop;
             const checkboxId = checkbox.id;
             const textNow = area.value.trim();
             const existingMatch = findMatchedVariant(textNow, rawPhrase);
             if (existingMatch) {
-              // Bascule : retire l'énoncé sans jamais le dupliquer
               let nextText = textNow.replace(existingMatch, '').replace(/\s{2,}/g, ' ').trim();
-              // Rétablir le prénom si l'énoncé retiré était le seul à le porter.
               if (nextText && (mode === 'prenom' || mode === 'prenom_elle') && !nextText.toLowerCase().includes(firstName.toLowerCase())) {
-                const allRaw = categories.flatMap(c => c.phrases);
-                for (const candidateRaw of allRaw) {
+                for (const candidateRaw of allRawFlat) {
                   const pronVar = personalizeSingleSentence(candidateRaw, firstName, pron, false);
                   if (pronVar && nextText.startsWith(pronVar)) {
                     const nameVar = personalizeSingleSentence(candidateRaw, firstName, pron, true);
@@ -340,7 +503,7 @@
             updateCommentBankCharCount();
             renderCommentBankPhrases();
             listEl.scrollTop = scrollTop;
-            document.getElementById(checkboxId).focus({ preventScroll: true });
+            document.getElementById(checkboxId)?.focus({ preventScroll: true });
           });
           column.appendChild(choice);
         });
@@ -388,9 +551,15 @@
               ? 'Aucun résultat disciplinaire en science et technologie ni en univers social au 1er cycle. Seules les observations transversales sont proposées ici; aucune synthèse disciplinaire n’est produite.'
               : 'Formulations locales à adapter aux apprentissages travaillés. Les observations transversales et les éléments de rétroaction (stratégies, validation, retour réflexif) ne constituent pas des résultats distincts et ne modifient pas les notes.';
       }
+      const initMode = st.pronoun || 'prenom';
       if (modeSelect) {
-        modeSelect.value = st.pronoun || 'prenom';
+        modeSelect.value = initMode;
       }
+      syncCommentBankPronounControls(initMode);
+      activeCommentBankCategoryId = '';
+      hideCommentBankConfirmBar();
+      const guidanceDetails = modal.querySelector('.cb-guidance-details');
+      if (guidanceDetails) guidanceDetails.open = false;
       area.value = isIlss
         ? (st.ilssByTerm?.[tId]?.judgments?.[sub.ilssCompetency]?.comment || '')
         : ((rec && rec.comment) || '');
@@ -425,9 +594,11 @@
         return;
       }
 
-      if (btnWeight) btnWeight.classList.toggle('is-weight-error', !valid100);
+      const isEditingCalm = typeof weightMode !== 'undefined' && weightMode;
+      if (btnWeight) btnWeight.classList.toggle('is-weight-error', !valid100 && !isEditingCalm);
+      if (warnBanner) warnBanner.classList.toggle('is-weight-calm', isEditingCalm);
 
-      const fixBtnHtml = ' <button type="button" class="weight-fix-btn" data-rebalance-100="1">Rééquilibrer à 100 %</button>';
+      const fixBtnHtml = ' <button type="button" class="weight-fix-btn" data-rebalance-100="1">Ajuster à 100 %</button>';
       const bindFixBtn = () => {
         if (!warnBanner) return;
         const fixBtn = warnBanner.querySelector('[data-rebalance-100]');
@@ -436,7 +607,7 @@
           const targetData = subData || (getActiveTermData().subjectData[appState.activeSubjectId]);
           if (!targetData) return;
           rebalanceWeightsTo100(targetData, { forceAll: true });
-          notifyUpdate('Pondérations rééquilibrées automatiquement à 100 %');
+          notifyUpdate('Pondérations ajustées automatiquement à 100 %');
           renderAll();
         });
       };
@@ -452,7 +623,7 @@
         if (warnBanner) {
           if (!valid100) {
             warnBanner.classList.remove('hidden');
-            warnBanner.innerHTML = `<span>Pondération : ${levelBreakdown.map(b => `${escapeHtml(b.short)} : <strong>${b.tot} %</strong>${b.ok ? ' ✓' : ''}`).join(' · ')}</span>${fixBtnHtml}`;
+            warnBanner.innerHTML = `<span>Total actuel : ${levelBreakdown.map(b => `${escapeHtml(b.short)} : <strong>${b.tot} %</strong>${b.ok ? ' ✓' : ''}`).join(' · ')}</span>${fixBtnHtml}`;
             bindFixBtn();
           } else {
             warnBanner.classList.add('hidden');
@@ -462,7 +633,7 @@
       } else {
         if (warnBanner) {
           const dispTotal = Math.round(Number(totalW) || 0);
-          warnBanner.innerHTML = `<span>Total : <span id="weightTotalVal">${escapeHtml(String(dispTotal))}</span> % (doit donner 100 %)</span>${fixBtnHtml}`;
+          warnBanner.innerHTML = `<span>Total actuel : <span id="weightTotalVal">${escapeHtml(String(dispTotal))}</span> % / 100 %</span>${fixBtnHtml}`;
           if (!valid100) {
             warnBanner.classList.remove('hidden');
             bindFixBtn();
@@ -498,8 +669,14 @@
         const finalBadge = document.getElementById(`cell_final_badge_${st.id}`);
         if (finalBadge) {
           const recNow = appState.terms[appState.activeTerm].subjectData[sub.id].studentRecords[st.id];
-          finalBadge.className = `final-grade-btn px-1.5 py-0.5 rounded border text-[11px] font-extrabold whitespace-nowrap ${getBadgeColorClasses(summary.finalLetter)}`;
-          finalBadge.textContent = summary.finalPct !== null ? `${summary.finalLetter} (${summary.finalPct}%)${recNow.finalJudgmentOverride !== '' ? '*' : ''}` : '—';
+          const isAdj = recNow && recNow.finalJudgmentOverride !== '';
+          finalBadge.className = `final-grade-btn final-grade-btn--unified px-2.5 py-1 rounded-lg border text-xs font-extrabold whitespace-nowrap cursor-pointer ${getBadgeColorClasses(summary.finalLetter)}`;
+          finalBadge.textContent = summary.finalPct !== null
+            ? `${summary.finalLetter} · ${summary.finalPct} %${isAdj ? '*' : ''}`
+            : 'Choisir';
+          finalBadge.title = isAdj
+            ? `Note finale ajustée manuellement${summary.autoCombinedPct !== null ? ` (calcul auto : ${summary.autoCombinedPct} %)` : ''} — cliquer pour modifier`
+            : 'Cliquer pour ajuster la note finale';
         }
       });
       const kpiAvg = document.getElementById('kpiClassAverage');

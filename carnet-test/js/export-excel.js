@@ -117,9 +117,9 @@
           headers.push(sanitizeExcelCell(`${a.title}${getAssignmentOutOf(a) !== 100 ? ` [/${getAssignmentOutOf(a)}]` : ''} (${wLabel})`));
         });
         headers.push(
-          'Moy. Travaux (/100)',
           'Repères jugement (Cote)',
           'Repères jugement (%)',
+          'Moy. Travaux (/100)',
           'Jugement Final (%)',
           'Cote Finale',
           'Commentaires au bulletin'
@@ -146,9 +146,9 @@
             }
           });
           r.push(
-            sum.assignmentsAvg !== null ? sum.assignmentsAvg : '',
             sum.baremeRes.hasData ? sum.baremeRes.code : '',
             sum.baremeRes.hasData ? sum.baremeRes.pct : '',
+            sum.assignmentsAvg !== null ? sum.assignmentsAvg : '',
             sum.finalPct !== null ? sum.finalPct : '',
             sum.finalLetter !== '—' ? sum.finalLetter : '',
             sanitizeExcelCell(rec.comment || '')

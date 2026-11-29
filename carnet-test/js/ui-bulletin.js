@@ -39,19 +39,26 @@
       window.setTimeout(() => element.classList.remove('is-attention-flash'), 1700);
     }
 
+    let competencyShowAllCycles = {};
+
     function beginMissingModifiedCompetencyGuide(studentId, tabId, scaleId) {
       const student = appState.students.find(item => item.id === studentId);
       if (!student || !tabId || !scaleId) return;
       competencyGuideTarget = { tabId, scaleId, studentId: student.id };
-      const details = document.getElementById('competencyPositioning');
-      if (!details) return;
-      if (details.open) {
-        details.open = false;
-        competencyPanelOpen = false;
-      }
-      const summary = details.querySelector(':scope > summary');
-      flashCompetencyElement(summary);
-      scrollToCompetencyElement(summary);
+      competencyPanelOpen = true;
+      competencySubjectSelected = tabId;
+      competencyScaleSelected[tabId] = scaleId;
+      renderGlobalReportView();
+      window.setTimeout(() => {
+        const details = document.getElementById('competencyPositioning');
+        if (!details) return;
+        details.open = true;
+        const targetEl = details.querySelector(`[data-comp-scale-tab="${CSS.escape(scaleId)}"]`)
+          || details.querySelector('.comp-scale')
+          || details;
+        flashCompetencyElement(targetEl);
+        scrollToCompetencyElement(targetEl);
+      }, 40);
     }
 
     function resolveJumpSubjectId(rawSubId) {
@@ -127,10 +134,13 @@
 
     function getGlobalReportStudentStatus(student) {
       let hasAlert = false;
-      let hasFollowup = Boolean(student && Array.isArray(student.adaptations) && student.adaptations.includes('Bulletin modifié'));
+      let hasFollowup = false;
       if (!student) return { hasAlert, hasFollowup };
       SUBJECTS_CONFIG.forEach(sub => {
         if (!isSubjectApplicableForStudent(sub, student)) return;
+        if (isSubjectModifiedForStudent(student, sub) && getIncompleteModifiedCompetency(student, sub)) {
+          hasFollowup = true;
+        }
         if (sub.isIlss) {
           ['1', '2', '3'].forEach(tk => {
             if (typeof getIlssFinalJudgment === 'function') {
@@ -192,9 +202,19 @@
         }
       }
 
-      const useSelect = prefs.summaryStudentListMode === 'select';
+      const rawMode = (typeof prefs !== 'undefined' && prefs && prefs.summaryStudentListMode) || 'auto';
+      const useSelect = rawMode === 'select' || (rawMode === 'auto' && orderedStudents.length > 8);
+      if (document.querySelectorAll) {
+        document.querySelectorAll('[data-gr-student-view]').forEach(btn => {
+          const isActive = (useSelect && btn.getAttribute('data-gr-student-view') === 'select')
+            || (!useSelect && btn.getAttribute('data-gr-student-view') === 'grid');
+          btn.classList.toggle('is-active', isActive);
+          btn.setAttribute('aria-pressed', String(isActive));
+        });
+      }
       const searchWrap = document.getElementById('grStudentSearchWrap');
       const searchInput = document.getElementById('grStudentSearch');
+      const legendEl = document.getElementById('grStatusLegend');
       const showSearch = !useSelect && orderedStudents.length >= 6;
       if (searchWrap) searchWrap.classList.toggle('hidden', !showSearch);
       const query = showSearch && searchInput ? searchInput.value.trim() : '';
@@ -202,6 +222,7 @@
       band.innerHTML = '';
       if (!orderedStudents.length) {
         band.className = 'w-full';
+        if (legendEl) legendEl.classList.add('hidden');
         return { orderedStudents, st: null };
       }
 
@@ -210,6 +231,7 @@
         : 'gr-student-grid w-full';
 
       if (useSelect) {
+        if (legendEl) legendEl.classList.add('hidden');
         const select = document.createElement('select');
         select.className = 'gr-student-select';
         select.setAttribute('aria-label', 'Choisir un élève pour la synthèse');
@@ -239,6 +261,7 @@
         : orderedStudents;
 
       if (!filteredStudents.length) {
+        if (legendEl) legendEl.classList.add('hidden');
         const emptyMsg = document.createElement('p');
         emptyMsg.className = 'text-xs text-slate-500 py-1';
         emptyMsg.textContent = `Aucun élève ne correspond à « ${query} ».`;
@@ -246,6 +269,7 @@
         return { orderedStudents, st };
       }
 
+      let anyDotRendered = false;
       filteredStudents.forEach(student => {
         const isSel = Boolean(st && student.id === st.id);
         const status = getGlobalReportStudentStatus(student);
@@ -266,11 +290,12 @@
           metaWrap.appendChild(lvl);
         }
         if (status.hasAlert || status.hasFollowup) {
+          anyDotRendered = true;
           const dot = document.createElement('span');
           dot.className = `gr-student-dot ${status.hasAlert ? 'is-alert' : 'is-warn'}`;
           dot.title = status.hasAlert
-            ? 'Résultat sous le seuil ou cote D à suivre'
-            : 'Bulletin modifié ou travail en suivi (NR/REP)';
+            ? 'Résultat < 60 % ou cote D à suivre'
+            : 'Travail en suivi (NR/REP) ou échelle à compléter';
           dot.setAttribute('aria-hidden', 'true');
           metaWrap.appendChild(dot);
         }
@@ -281,6 +306,7 @@
         });
         band.appendChild(btn);
       });
+      if (legendEl) legendEl.classList.toggle('hidden', !anyDotRendered);
       return { orderedStudents, st };
     }
 
@@ -494,14 +520,7 @@
       SUBJECTS_CONFIG.forEach(sub => {
         if (!isSubjectApplicableForStudent(sub, st)) return;
         if (sub.isIlss) {
-          const ilssBulletins = [];
           ['1', '2', '3'].forEach(tKey => {
-            const j = st.ilssByTerm?.[tKey]?.judgments?.[sub.ilssCompetency];
-            if (j && j.comment && j.comment.trim()) {
-              const text = j.comment.trim();
-              recordedComments.push({ term: tKey, subject: sub.shortName, context: 'Jugement d’étape', text });
-              ilssBulletins.push({ term: tKey, sourceSubjectId: sub.id, partLabel: '', text });
-            }
             const sd = appState.terms?.[tKey]?.subjectData?.[sub.id];
             const rec = sd?.studentRecords?.[st.id];
             if (sd && rec) {
@@ -517,7 +536,6 @@
               });
             }
           });
-          if (ilssBulletins.length) bulletinCommentsBySubject[sub.id] = ilssBulletins;
           return;
         }
         sub = getSubjectDisplayConfig(sub, getEffectiveGradeLevel(st, sub) || st.gradeLevel);
@@ -800,22 +818,29 @@
               </div>
             </details>` : (meq && meq.unavailable
           ? '<p class="comp-meq-note">Aucune échelle MEQ à 5 niveaux n’est disponible dans le carnet pour cette discipline à ce cycle.</p>' : '');
-        const cycles = [...new Set(model.levels.map(level => level.cycle))];
+        const allCycles = [...new Set(model.levels.map(level => level.cycle))];
+        const effectiveCycle = typeof getCompetencyEffectiveCycle === 'function'
+          ? (getCompetencyEffectiveCycle(st, selectedTab.id) || studentCycle)
+          : studentCycle;
+        const canFilterCycle = Boolean(effectiveCycle && allCycles.length > 1 && allCycles.includes(effectiveCycle));
+        const showAllCycles = Boolean(competencyShowAllCycles[scale.id]);
+        const visibleCycles = (canFilterCycle && !showAllCycles) ? [effectiveCycle] : allCycles;
+        const hiddenPickedCount = (canFilterCycle && !showAllCycles)
+          ? Object.values(picked).filter(n => {
+              const lvlObj = model.levels.find(l => l.n === Number(n));
+              return lvlObj && lvlObj.cycle !== effectiveCycle;
+            }).length
+          : 0;
         const sentenceHtml = (sentence, level) => {
           const pickedLevel = picked[sentence.row];
           const isPicked = pickedLevel !== undefined && Number(pickedLevel) === level.n;
           const isLocked = pickedLevel !== undefined && !isPicked;
           const rowLevels = (model.rows[sentence.row] || { levels: [] }).levels;
-          const firstAligned = Math.min(...rowLevels);
-          const lastAligned = Math.max(...rowLevels);
-          const alignedLevels = new Set(rowLevels);
-          const unaligned = rowLevels.length > 1
-            ? Array.from({ length: lastAligned - firstAligned - 1 }, (_, index) => firstAligned + index + 1)
-              .filter(number => !alignedLevels.has(number))
-            : [];
-          const rowTitle = rowLevels.length > 1
-            ? `Rapprochement suggéré aux échelons ${rowLevels.join(', ')}${unaligned.length ? ` — aucun rapprochement suggéré aux échelons ${unaligned.join(', ')}` : ''}${isLocked ? ' — cliquer pour remplacer la phrase choisie' : ''}`
-            : 'Précision propre à cet échelon';
+          const rowTitle = isLocked
+            ? `Déjà sélectionné à l’échelon ${pickedLevel} — cliquer pour remplacer par l’échelon ${level.n}`
+            : (rowLevels.length > 1
+              ? `Même critère présent aux échelons ${rowLevels.join(', ')}`
+              : 'Constat propre à cet échelon');
           return `<span class="comp-sentence${isPicked ? ' is-picked' : ''}${isLocked ? ' is-locked' : ''}" title="${rowTitle}" role="button" tabindex="0" aria-pressed="${isPicked}" data-comp-scale="${scale.id}" data-comp-row="${sentence.row}" data-comp-level="${level.n}">${escapeHtml(sentence.text)}</span> `;
         };
         const meterHtml = model.levels.map(level => {
@@ -824,18 +849,27 @@
         }).join('');
         return `
           <section class="comp-scale${result ? ' has-picks' : ''}" aria-label="${escapeHtml(scale.label)}">
-            <div>
-              <h4 class="text-sm font-bold text-slate-900">${escapeHtml(scale.label)}</h4>
-              <p class="mt-0.5 text-[11px] text-slate-500">Chaque phrase peut être choisie séparément. Sélectionnez les constats qui décrivent précisément l’élève.</p>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900">${escapeHtml(scale.label)}</h4>
+                <p class="mt-0.5 text-[11px] text-slate-500">Cliquez sur les constats qui décrivent l’élève${canFilterCycle && !showAllCycles ? ` (${CYCLE_LABELS[effectiveCycle] || `Cycle ${effectiveCycle}`})` : ''}.</p>
+              </div>
+              ${canFilterCycle ? `
+                <button type="button" class="comp-cycle-toggle-btn" data-comp-toggle-cycles="${scale.id}">
+                  ${showAllCycles
+                    ? `Afficher uniquement le ${escapeHtml(CYCLE_LABELS[effectiveCycle] || `cycle ${effectiveCycle}`)}`
+                    : `Voir aussi les autres cycles (échelons 1 à ${scale.max})${hiddenPickedCount ? ` · ${hiddenPickedCount} déjà coché(s)` : ''}`}
+                </button>
+              ` : ''}
             </div>
-            ${cycles.map(cycle => {
+            ${visibleCycles.map(cycle => {
               const levels = model.levels.filter(level => level.cycle === cycle);
               const lastN = levels[levels.length - 1].n;
               return `
                 <div class="space-y-1.5">
                   ${cycle ? `<div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">
                     <span>${escapeHtml(CYCLE_LABELS[cycle] || `Cycle ${cycle}`)}</span>
-                    ${cycle === studentCycle ? '<span class="rounded-full bg-slate-100 px-2 py-0.5 normal-case text-[10px] text-slate-700">Cycle de l’élève</span>' : ''}
+                    ${cycle === effectiveCycle ? '<span class="rounded-full bg-slate-100 px-2 py-0.5 normal-case text-[10px] text-slate-700">Cycle de l’élève</span>' : ''}
                   </div>` : ''}
                   <div class="comp-grid">
                     ${levels.map(level => `
@@ -852,18 +886,18 @@
               `;
             }).join('')}
             <div class="comp-result">
+              ${meqHtml}
               <div class="comp-result-text">
                 ${result ? `
-                  <span class="comp-result-label">Niveau estimé</span>
+                  <span class="comp-result-label">Échelle détaillée</span>
                   <strong class="comp-result-level">${result.level}<small> / ${scale.max}</small></strong>
-                  <span class="comp-result-note">atteint par la majorité : ${result.atOrAbove} phrase${result.atOrAbove > 1 ? 's' : ''} sur ${result.count} à l’échelon ${result.level} ou plus${result.min !== result.max ? ` (échelons ${result.min} à ${result.max})` : ''}. Calcul par médiane pondérée; à égalité, l’échelon inférieur est retenu.</span>
+                  <span class="comp-result-note">Repère estimé d’après ${result.count} constat${result.count > 1 ? 's' : ''} coché${result.count > 1 ? 's' : ''} (majoritairement à l’échelon ${result.level}).</span>
                 ` : `
-                  <span class="comp-result-label">Aucune phrase choisie</span>
-                  <span class="comp-result-note">Le niveau apparaîtra ici au fil de vos clics.</span>
+                  <span class="comp-result-label">Aucun constat choisi</span>
+                  <span class="comp-result-note">Le repère MEQ apparaîtra ici dès que vous cliquerez sur des phrases.</span>
                 `}
               </div>
               <div class="comp-meter" aria-hidden="true">${meterHtml}</div>
-              ${meqHtml}
               <button type="button" class="comp-reset" data-comp-reset="${scale.id}" ${result ? '' : 'disabled'}>Réinitialiser</button>
             </div>
             ${meqDetailHtml}
@@ -873,7 +907,7 @@
               return `
             <div class="comp-comment">
               <div class="comp-comment-head">
-                <span>Commentaire de bulletin <span class="cc-tag">${comment.custom ? '· modifié manuellement' : '· généré à partir des phrases choisies'}</span></span>
+                <span>Commentaire de bulletin <span class="cc-tag">${comment.custom ? '· modifié manuellement' : '· généré à partir des constats choisis'}</span></span>
                 <span>
                   <select class="cc-btn" data-comp-pron aria-label="Formulation du commentaire">
                     <option value="prenom"${pron === 'prenom' ? ' selected' : ''}>Prénom + « il »</option>
@@ -881,6 +915,7 @@
                     <option value="il"${pron === 'il' ? ' selected' : ''}>Avec « il » seulement</option>
                     <option value="elle"${pron === 'elle' ? ' selected' : ''}>Avec « elle » seulement</option>
                   </select>
+                  <button type="button" class="cc-btn" data-comp-insert-general="${scale.id}" title="Ajouter ce texte au commentaire général de l’élève">＋ Insérer au commentaire général</button>
                   <button type="button" class="cc-btn" data-comp-regen="${scale.id}" ${comment.custom ? '' : 'disabled'} title="Remplacer mes modifications par le texte généré">Régénérer</button>
                   <button type="button" class="cc-btn" data-comp-copy="${scale.id}">Copier</button>
                 </span>
@@ -934,16 +969,13 @@
           </summary>
           <div class="p-4 border-t border-slate-200 space-y-3">
             <div class="comp-tabs" role="group" aria-label="Choisir une matière">
-              ${competencyTabs.map(tab => tab.disabled ? `
-                <button type="button" class="competency-subject-button comp-tab is-disabled" disabled aria-disabled="true">
-                  ${escapeHtml(tab.label)} <span class="comp-tab-note">Aucune échelle</span>
-                </button>
-              ` : `
+              ${competencyTabs.filter(tab => !tab.disabled).map(tab => `
                 <button type="button" class="competency-subject-button comp-tab${selectedTab && tab.id === selectedTab.id ? ' is-active' : ''}" data-competency-subject="${tab.id}" aria-pressed="${Boolean(selectedTab && tab.id === selectedTab.id)}">
                   ${escapeHtml(tab.label)}
                 </button>
               `).join('')}
             </div>
+            ${competencyTabs.some(tab => tab.disabled) ? `<p class="text-[11px] text-slate-500">Sans échelle officielle MEQ : ${competencyTabs.filter(tab => tab.disabled).map(t => escapeHtml(t.label)).join(', ')}.</p>` : ''}
             ${selectedTab ? `
             ${hasHistoricalCompetencies ? '<p class="comp-history-note">Pour chaque échelle, le dernier choix par étape a été repris; les anciens choix restent dans la sauvegarde.</p>' : ''}
             ${selectedTab.scales.length > 1 ? `
@@ -1052,11 +1084,11 @@
         };
       });
       const preschoolDomainsHtml = `
-        <div class="ps-list">${preschoolCards.map(card => card.html).join('')}</div>
         <div class="ps-legend" aria-label="Légende des constats">
           ${[4, 3, 2, 1].map(rank => `<span class="ps-k${rank}"><i></i>${PRESCHOOL_CONSTATS[rank].label}</span>`).join('')}
         </div>
-        <p class="ps-note">Constat déduit du résultat de chaque étape (A-B très bien · C adéquatement · D certaines difficultés · E difficultés importantes). À valider selon votre jugement professionnel.</p>`;
+        <div class="ps-list">${preschoolCards.map(card => card.html).join('')}</div>
+        <p class="ps-note">Portrait qualitatif établi selon les traces consignées à chaque étape — à valider selon votre jugement professionnel.</p>`;
 
       const adaptSummary = getStudentAdaptationSummary(st);
       const adaptationsHtml = (() => {
@@ -1141,18 +1173,25 @@
                   .map(tk => `Ét. ${tk} : ${evalSummary.byTerm[tk]}`)
                   .join(' · ');
                 const pct = r.annualAvg !== null ? r.annualAvg : 0;
+                const metaParts = [];
+                if (evalSummary.total > 0) metaParts.push(`${evalSummary.total} éval${evalSummary.total > 1 ? 's' : ''}`);
+                if (r.sub.officialWeight !== null) metaParts.push(`Poids bulletin ${r.sub.officialWeight} %`);
                 return `
                 <tr class="${i % 2 === 0 ? 'gr-row-even' : 'gr-row-odd'}">
                   <td class="gr-col-subject">
                     <div class="gr-subject-cell">
-                      ${evalDetailList.length > 0 ? `<button type="button" class="gr-drawer-toggle no-print" data-gr-drawer-toggle="${escapeHtml(r.sub.id)}" aria-expanded="false" title="Voir les ${evalDetailList.length} évaluation(s) consignée(s)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m7.5 5 5 5-5 5"/></svg></button>` : '<span class="gr-drawer-spacer no-print" aria-hidden="true"></span>'}
+                      ${evalDetailList.length > 0 ? `<button type="button" class="gr-drawer-toggle no-print" data-gr-drawer-toggle="${escapeHtml(r.sub.id)}" aria-expanded="false" title="Afficher ou masquer les ${evalDetailList.length} évaluation(s)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m7.5 5 5 5-5 5"/></svg></button>` : '<span class="gr-drawer-spacer no-print" aria-hidden="true"></span>'}
                       <div class="gr-subject-info">
                         <div class="gr-subject-line">
-                          <button type="button" class="gr-subject-jump" data-jump-subject="${escapeHtml(r.sub.id)}" data-jump-student="${escapeHtml(st.id)}" title="Ouvrir ${escapeHtml(r.sub.shortName)} dans le Carnet pour ${escapeHtml(st.name)}${r.sub.bulletinName && r.sub.bulletinName !== r.sub.shortName ? ` · Bulletin : ${escapeHtml(r.sub.bulletinName)}` : ''}"><span class="gr-subject-jump-label">${escapeHtml(r.sub.shortName)}</span><span class="gr-subject-jump-arrow" aria-hidden="true">→</span></button>
+                          ${evalDetailList.length > 0
+                            ? `<button type="button" class="gr-subject-title-toggle" data-gr-drawer-toggle="${escapeHtml(r.sub.id)}" aria-expanded="false" title="Cliquer pour voir le détail des évaluations de ${escapeHtml(r.sub.shortName)}">${escapeHtml(r.sub.shortName)}</button>`
+                            : `<span class="gr-subject-title-plain">${escapeHtml(r.sub.shortName)}</span>`}
                           ${commentIconHtml}
-                          ${r.sub.officialWeight !== null ? `<span class="gr-weight-chip">${r.sub.officialWeight} %</span>` : ''}
-                          ${evalSummary.total > 0 ? `<em class="gr-evaluation-count" title="${escapeHtml(evalBreakdown || 'Évaluations consignées sur l’année')}">${evalSummary.total} éval${evalSummary.total > 1 ? 's' : ''}</em>` : ''}
                           ${r.isModified ? `<span class="gr-mod-pill gr-mod-pill--compact" title="Attentes modifiées : ${GRADE_LEVEL_LABELS[r.effectiveLevel]}">MOD. · ${GRADE_LEVEL_LABELS[r.effectiveLevel]}</span>${competencyWarningHtml(r)}` : ''}
+                        </div>
+                        <div class="gr-subject-subline">
+                          ${metaParts.length ? `<span class="gr-subject-meta-text" title="${escapeHtml(evalBreakdown || 'Évaluations consignées sur l’année')}">${escapeHtml(metaParts.join(' · '))}</span>` : ''}
+                          <button type="button" class="gr-subject-carnet-link no-print" data-jump-subject="${escapeHtml(r.sub.id)}" data-jump-student="${escapeHtml(st.id)}" title="Ouvrir ${escapeHtml(r.sub.shortName)} dans le Carnet pour ${escapeHtml(st.name)}">Ouvrir dans le carnet →</button>
                         </div>
                       </div>
                     </div>
@@ -1189,10 +1228,23 @@
             </tbody>
           </table>
           </div>
+          ${subjectRows.some(r => r.termOverrides && ['1', '2', '3'].some(tk => r.termOverrides[tk]?.overridden)) ? '<p class="gr-adj-legend">* Jugement ajusté manuellement par l’enseignant(e).</p>' : ''}
         </div>
         ${st.gradeLevel === 'P' ? '</details>' : ''}` : '';
 
       const teacherCommentText = st.reportComment || '';
+      const pendingActionable = pendingStatuses.filter(p => p.code !== 'JUST');
+      const pendingJustified = pendingStatuses.filter(p => p.code === 'JUST');
+      const quickSummaryBadges = [];
+      if (populatedSubjects.length > 0) {
+        quickSummaryBadges.push(`<span class="gr-quick-stat">${populatedSubjects.length} matière${populatedSubjects.length > 1 ? 's' : ''} évaluée${populatedSubjects.length > 1 ? 's' : ''}</span>`);
+      }
+      if (pendingActionable.length > 0) {
+        quickSummaryBadges.push(`<span class="gr-quick-stat is-warn">${pendingActionable.length} travail${pendingActionable.length > 1 ? 'aux' : ''} à récupérer</span>`);
+      }
+      if (missingModifiedCount > 0) {
+        quickSummaryBadges.push(`<span class="gr-quick-stat is-warn">${missingModifiedCount} échelle${missingModifiedCount > 1 ? 's' : ''} modifiée${missingModifiedCount > 1 ? 's' : ''} à compléter</span>`);
+      }
 
       container.innerHTML = `
         <!-- En-tête de portrait -->
@@ -1204,12 +1256,12 @@
               <span class="gr-grade-meta">Niveau : <strong>${GRADE_LEVEL_LABELS[st.gradeLevel] || 'À choisir'}</strong>${studentCycle && studentCycle !== 'P' ? ` · ${escapeHtml(CYCLE_LABELS[studentCycle])}` : ''}</span>
               <button type="button" id="btnGrEditProfile" class="gr-inline-action no-print" title="Modifier le niveau, le plan d’intervention ou le bulletin modifié">Profil →</button>
             </div>
-            ${adaptationsHtml ? `<div class="gr-adaptations-row" aria-label="Plan d’intervention et bulletin modifié">${adaptationsHtml}</div>` : ''}
+            ${(adaptationsHtml || quickSummaryBadges.length) ? `<div class="gr-adaptations-row" aria-label="Repères rapides et profil">${adaptationsHtml}${quickSummaryBadges.join('')}</div>` : ''}
           </div>
           <div class="gr-identity-kpis">
-            <button type="button" id="btnGrPrintStudentSheet" class="gr-print-btn no-print" title="Imprimer la fiche synthèse individuelle de ${escapeHtml(st.name)}">
+            <button type="button" id="btnGrPrintStudentSheet" class="gr-print-btn no-print" title="Préparer et imprimer la fiche synthèse de ${escapeHtml(st.name)}">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><path d="M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/></svg>
-              <span>Imprimer cette fiche</span>
+              <span>Préparer la fiche à imprimer</span>
             </button>
           </div>
         </div>
@@ -1268,13 +1320,24 @@
                 <div class="gr-section-head">
                   <h4>Travaux en suivi (${pendingStatuses.length})</h4>
                 </div>
-                <div class="gr-pending-list">
-                  ${pendingStatuses.map(p => `
-                    <button type="button" class="gr-pending-item" data-jump-subject="${escapeHtml(p.subjectId)}" data-jump-student="${escapeHtml(st.id)}" data-jump-term="${escapeHtml(p.term)}" title="Ouvrir dans le Carnet (Étape ${escapeHtml(p.term)})">
-                      <span class="gr-pending-code is-${escapeHtml(p.code.toLowerCase())}">${escapeHtml(p.code)}</span>
-                      <span class="gr-pending-text"><strong>Ét. ${escapeHtml(p.term)} · ${escapeHtml(p.subject)}</strong> — ${escapeHtml(p.title)}</span>
-                    </button>`).join('')}
-                </div>
+                ${pendingActionable.length > 0 ? `
+                  <div class="gr-pending-subhead">À récupérer (${pendingActionable.length})</div>
+                  <div class="gr-pending-list">
+                    ${pendingActionable.map(p => `
+                      <button type="button" class="gr-pending-item" data-jump-subject="${escapeHtml(p.subjectId)}" data-jump-student="${escapeHtml(st.id)}" data-jump-term="${escapeHtml(p.term)}" title="Ouvrir dans le Carnet (Étape ${escapeHtml(p.term)})">
+                        <span class="gr-pending-code is-${escapeHtml(p.code.toLowerCase())}">${escapeHtml(p.label)}</span>
+                        <span class="gr-pending-text"><strong>Ét. ${escapeHtml(p.term)} · ${escapeHtml(p.subject)}</strong> — ${escapeHtml(p.title)}</span>
+                      </button>`).join('')}
+                  </div>` : ''}
+                ${pendingJustified.length > 0 ? `
+                  <div class="gr-pending-subhead">Absences justifiées (${pendingJustified.length})</div>
+                  <div class="gr-pending-list">
+                    ${pendingJustified.map(p => `
+                      <button type="button" class="gr-pending-item" data-jump-subject="${escapeHtml(p.subjectId)}" data-jump-student="${escapeHtml(st.id)}" data-jump-term="${escapeHtml(p.term)}" title="Ouvrir dans le Carnet (Étape ${escapeHtml(p.term)})">
+                        <span class="gr-pending-code is-just">${escapeHtml(p.label)}</span>
+                        <span class="gr-pending-text"><strong>Ét. ${escapeHtml(p.term)} · ${escapeHtml(p.subject)}</strong> — ${escapeHtml(p.title)}</span>
+                      </button>`).join('')}
+                  </div>` : ''}
               </div>` : ''}
 
             <div class="gr-card gr-signals-card">
@@ -1302,7 +1365,7 @@
                     <span class="gr-signal-label">Mesures d’appui</span>
                     <div class="gr-signal-chips">${sortedFlags.map(([fl, count]) => {
                       const def = CELL_FLAGS.find(f => f.code === fl);
-                      return `<span class="gr-chip is-flag" title="${escapeHtml(def ? def.label : fl)}">${escapeHtml(getCellFlagBadge(fl))} <b>${count}×</b></span>`;
+                      return `<span class="gr-chip is-flag" title="${escapeHtml(def ? def.hint || def.label : fl)}">${escapeHtml(def ? def.label : getCellFlagBadge(fl))} <b>${count}×</b></span>`;
                     }).join('')}</div>
                   </div>` : ''}
                 ${(!strengthTags.length && !challengeTags.length && !otherTags.length && !sortedFlags.length)
@@ -1334,7 +1397,8 @@
       });
       document.getElementById('btnGrEditProfile')?.addEventListener('click', () => navigateToView('viewStudents'));
       document.getElementById('btnGrPrintStudentSheet')?.addEventListener('click', () => {
-        if (typeof printStudentIndividualSheet === 'function') printStudentIndividualSheet(st);
+        if (typeof openSummaryPrintDialog === 'function') openSummaryPrintDialog(st.id);
+        else if (typeof printStudentIndividualSheet === 'function') printStudentIndividualSheet(st);
       });
       container.querySelectorAll('[data-gr-drawer-toggle]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1342,7 +1406,9 @@
           const row = container.querySelector(`[data-gr-drawer-row="${CSS.escape(id)}"]`);
           if (!row) return;
           const open = row.classList.toggle('hidden') === false;
-          btn.setAttribute('aria-expanded', String(open));
+          container.querySelectorAll(`[data-gr-drawer-toggle="${CSS.escape(id)}"]`).forEach(ctrl => {
+            ctrl.setAttribute('aria-expanded', String(open));
+          });
         });
       });
       container.querySelectorAll('[data-gr-comment-term]').forEach(btn => {
@@ -1588,6 +1654,28 @@
             getAnnualCompetencyPicks(st, true);
             setCompetencyComment(st, compTerm, regen.getAttribute('data-comp-regen'), '');
             commitCompetencyChange();
+            return;
+          }
+          const toggleCyclesBtn = event.target.closest('[data-comp-toggle-cycles]');
+          if (toggleCyclesBtn) {
+            const scaleId = toggleCyclesBtn.getAttribute('data-comp-toggle-cycles');
+            competencyShowAllCycles[scaleId] = !competencyShowAllCycles[scaleId];
+            renderGlobalReportView();
+            return;
+          }
+          const insertGenBtn = event.target.closest('[data-comp-insert-general]');
+          if (insertGenBtn) {
+            const area = competencyDetails.querySelector('[data-comp-comment]');
+            const snippet = area ? area.value.trim() : '';
+            if (!snippet || !commentArea) return;
+            const current = commentArea.value.trim();
+            commentArea.value = current ? `${current}\n${snippet}` : snippet;
+            st.reportComment = commentArea.value;
+            const printEl = document.getElementById('grTeacherCommentPrint');
+            if (printEl) printEl.textContent = commentArea.value;
+            if (commentCountEl) commentCountEl.textContent = `${commentArea.value.length} caract.`;
+            scheduleAppStateSave();
+            showToast('Ajouté au commentaire général');
             return;
           }
           const copy = event.target.closest('[data-comp-copy]');

@@ -2,17 +2,37 @@
       const unlink = document.getElementById('btnUnlinkJSON');
       if (unlink) {
         unlink.disabled = !activeFileHandle;
+        unlink.hidden = !activeFileHandle;
         unlink.textContent = activeFileHandle ? 'Délier le fichier' : 'Aucun fichier lié';
       }
       const notice = document.getElementById('backupEncryptionNotice');
       if (notice) notice.textContent = activeBackupEncryption
-        ? `Ce carnet utilise un mot de passe : ses copies JSON restent chiffrées avec le même mot de passe${activeFileHandle ? ', y compris après déliaison' : ', même sans fichier lié'}. Sauvegardez avant de fermer ou d’actualiser la page.`
-        : 'Le carnet reste en mémoire dans cet onglet : sauvegardez votre fichier JSON avant de fermer ou d’actualiser la page.';
+        ? 'Ce carnet est protégé par mot de passe. Pensez à sauvegarder avant de fermer la page.'
+        : 'Vos données restent sur votre appareil : cliquez sur Sauvegarder avant de fermer la page.';
       const indicator = document.getElementById('fileSyncStatus');
       if (indicator) {
+        const hasUnsaved = typeof getBackupSnapshot === 'function' && lastSavedFileSnapshot !== null
+          ? getBackupSnapshot() !== lastSavedFileSnapshot
+          : false;
+        let pillTone = 'warn';
+        let shortLabel = 'À sauvegarder';
+        if (status === 'saving') {
+          pillTone = 'saving';
+          shortLabel = 'Enregistrement…';
+        } else if (status === 'error') {
+          pillTone = 'error';
+          shortLabel = 'Sauvegarde requise';
+        } else if (status === 'saved' || (status === 'unlinked' && carnetIsSaved && !hasUnsaved)) {
+          pillTone = 'ok';
+          shortLabel = 'Sauvegardé';
+        } else {
+          pillTone = 'warn';
+          shortLabel = 'À sauvegarder';
+        }
         indicator.dataset.status = status;
-        indicator.textContent = message;
-        indicator.title = message;
+        indicator.dataset.pillTone = pillTone;
+        indicator.textContent = shortLabel;
+        indicator.title = message ? `${message} — cliquer pour sauvegarder` : `${shortLabel} — cliquer pour sauvegarder`;
       }
       if (typeof updateCloseCarnetButton === 'function') updateCloseCarnetButton();
       if (typeof renderHomeSaveCard === 'function') renderHomeSaveCard();
@@ -132,7 +152,7 @@
         renderStudentsView._state.modStudentId = null;
       }
       document.querySelectorAll(
-        '#compPrintSheet, #studentPrintSheet, #studentIndividualPrintSheet, #baremeBatchPrintSheet, #observablePrintSheet'
+        '#compPrintSheet, #studentPrintSheet, #studentIndividualPrintSheet, #baremeBatchPrintSheet, #observablePrintSheet, #gradebookPrintSheet'
       ).forEach(element => element.remove());
       [...document.body.classList].filter(className => className.startsWith('print-'))
         .forEach(className => document.body.classList.remove(className));
@@ -140,7 +160,7 @@
         'gradebookHeaderRow', 'gradebookBody', 'grStudentBand', 'grReportContent',
         'baremeStudentPills', 'baremeMatrixBody', 'sgMatrixBody', 'qoStudentGrid',
         'qoActiveStudentTagsStrip', 'cbPhraseList', 'customRubricEditor',
-        'observablePrintStudents', 'summaryPrintStudents', 'baremePrintStudents',
+        'observablePrintStudents', 'gradebookPrintStudents', 'summaryPrintStudents', 'baremePrintStudents',
         'studentSearchDropdown'
       ].forEach(id => {
         const el = document.getElementById(id);

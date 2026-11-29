@@ -198,9 +198,11 @@ function startIlssObservationSession(subject, assignmentId = '', focusStudentId 
     });
     session.savedDraftSnapshot = getCurrentObservationSessionSnapshot(session);
     subData.currentObsSession = session;
-    appState.selectedStudentId = focusStudentId || ilssEditorStudentId || appState.students[0]?.id || null;
+    const validEditorId = appState.students.some(item => item.id === ilssEditorStudentId) ? ilssEditorStudentId : '';
+    appState.selectedStudentId = focusStudentId || validEditorId || appState.students[0]?.id || null;
     ilssActiveAssignmentId = assignment ? assignment.id : '';
     ilssEditorStudentId = appState.selectedStudentId || '';
+    if (typeof resetQuickObsUiDisclosures === 'function') resetQuickObsUiDisclosures({ openOptions: false });
     appState.activeView = 'viewQuickObs';
     renderAll();
     observationDraftBaseline = session.savedDraftSnapshot;
@@ -248,12 +250,16 @@ function getIlssJudgmentRecord(student, termId, competency) {
 }
 
 // Sélecteur palier/cote près du curseur, construit sur le modèle du sélecteur de cotes régulier.
-function openIlssPicker(x, y, { current, suggestion, onPick, allowAuto, commentValue, onCommentSave }) {
+function openIlssPicker(x, y, { current, suggestion, onPick, allowAuto, commentValue, onCommentSave, notEvaluated, onAbsentToggle }) {
   closeGradePicker();
   closeMouseBar();
   closeCellFlagPicker();
   hideNewEvalChoicesPopover();
-  const state = { palier: current && current.palier || '', cote: current && current.cote || '' };
+  const state = {
+    palier: current && current.palier || '',
+    cote: current && current.cote || '',
+    notEvaluated: Boolean(notEvaluated)
+  };
   let activeHint = '';
   const el = document.createElement('div');
   el.className = 'grade-picker ilss-picker';
@@ -302,12 +308,13 @@ function openIlssPicker(x, y, { current, suggestion, onPick, allowAuto, commentV
       });
       button.addEventListener('click', () => {
         state.palier = state.palier === palier ? '' : palier;
+        if (state.palier) state.notEvaluated = false;
         if (allowAuto && !state.palier && !state.cote) {
           closeGradePicker();
           onPick(null);
           return;
         }
-        onPick({ palier: state.palier, cote: state.cote });
+        onPick({ palier: state.palier, cote: state.cote, notEvaluated: false });
         render();
       });
       paliersRow.appendChild(button);
@@ -336,12 +343,13 @@ function openIlssPicker(x, y, { current, suggestion, onPick, allowAuto, commentV
       });
       button.addEventListener('click', () => {
         state.cote = state.cote === cote ? '' : cote;
+        if (state.cote) state.notEvaluated = false;
         if (allowAuto && !state.palier && !state.cote) {
           closeGradePicker();
           onPick(null);
           return;
         }
-        onPick({ palier: state.palier, cote: state.cote });
+        onPick({ palier: state.palier, cote: state.cote, notEvaluated: false });
         render();
       });
       cotesRow.appendChild(button);
@@ -363,7 +371,10 @@ function openIlssPicker(x, y, { current, suggestion, onPick, allowAuto, commentV
       noteInput.placeholder = 'Note rapide d’observation…';
       noteInput.setAttribute('aria-label', 'Note rapide d’observation');
       noteInput.value = commentValue || '';
-      noteInput.addEventListener('input', () => onCommentSave(noteInput.value));
+      noteInput.addEventListener('input', () => {
+        commentValue = noteInput.value;
+        onCommentSave(noteInput.value);
+      });
       noteInput.addEventListener('keydown', event => {
         if (event.key === 'Enter') {
           event.preventDefault();
@@ -374,6 +385,8 @@ function openIlssPicker(x, y, { current, suggestion, onPick, allowAuto, commentV
       el.appendChild(noteWrap);
     }
 
+    const footer = document.createElement('div');
+    footer.className = 'ilss-picker-footer';
     if (allowAuto) {
       const auto = document.createElement('button');
       auto.type = 'button';
@@ -385,8 +398,31 @@ function openIlssPicker(x, y, { current, suggestion, onPick, allowAuto, commentV
         closeGradePicker();
         onPick(null);
       });
-      el.appendChild(auto);
+      footer.appendChild(auto);
+    } else if (typeof onAbsentToggle === 'function') {
+      const absBtn = document.createElement('button');
+      absBtn.type = 'button';
+      absBtn.className = `ilss-picker-absent-btn${state.notEvaluated ? ' is-active' : ''}`;
+      absBtn.setAttribute('aria-pressed', String(state.notEvaluated));
+      absBtn.textContent = state.notEvaluated ? 'Retirer « Absent / N.É. »' : 'Absent / Non évalué';
+      absBtn.addEventListener('click', () => {
+        state.notEvaluated = !state.notEvaluated;
+        if (state.notEvaluated) {
+          state.palier = '';
+          state.cote = '';
+        }
+        onAbsentToggle(state.notEvaluated);
+        closeGradePicker();
+      });
+      footer.appendChild(absBtn);
     }
+    const doneBtn = document.createElement('button');
+    doneBtn.type = 'button';
+    doneBtn.className = 'ilss-picker-done-btn';
+    doneBtn.textContent = 'Enregistrer';
+    doneBtn.addEventListener('click', () => closeGradePicker());
+    footer.appendChild(doneBtn);
+    el.appendChild(footer);
   };
   render();
   el.style.visibility = 'hidden';
@@ -423,7 +459,6 @@ function openIlssCommentBank(anchor, competency, onPick) {
 function setIlssGradebookChrome(isIlss) {
   if (isIlss && typeof weightMode !== 'undefined' && weightMode) {
     weightMode = false;
-    unlockedWeights.clear();
     weightLevel = '';
   }
   const weightButton = document.getElementById('btnWeightMode');
@@ -431,6 +466,14 @@ function setIlssGradebookChrome(isIlss) {
     weightButton.classList.toggle('hidden', isIlss);
     if (isIlss) weightButton.setAttribute('aria-expanded', 'false');
   }
+  const addLabel = document.getElementById('btnOpenAddAssignmentLabel');
+  const addSub = document.getElementById('btnOpenAddAssignmentSub');
+  const obsLabel = document.getElementById('btnAddVisualTraceLabel');
+  const obsSub = document.getElementById('btnAddVisualTraceSub');
+  if (addLabel) addLabel.textContent = isIlss ? 'Résultat direct (palier et cote)' : 'Note chiffrée';
+  if (addSub) addSub.textContent = isIlss ? 'Consigner P1–P5 et A–D directement au tableau' : 'Travail, dictée ou examen déjà corrigé (/20, /100…)';
+  if (obsLabel) obsLabel.textContent = isIlss ? 'Grille d’observation ILSS' : 'Grille d’observation';
+  if (obsSub) obsSub.textContent = isIlss ? 'Observer les paliers et la triangulation à l’écran' : 'Critères à cocher directement à l’écran';
   // Hors ILSS, le rendu régulier rétablit ces éléments selon weightMode et l’état des pondérations.
   ['weightControls', 'weightWarningBanner'].forEach(id => {
     const element = document.getElementById(id);
@@ -444,6 +487,13 @@ function setIlssGradebookChrome(isIlss) {
   if (averageMetric) averageMetric.classList.toggle('hidden', isIlss);
   const ilssMetric = document.getElementById('kpiIlssPositionedMetric');
   if (ilssMetric) ilssMetric.classList.toggle('hidden', !isIlss);
+  const ilssLegendBtn = document.getElementById('btnIlssLegendHelp');
+  const ilssLegendPopover = document.getElementById('ilssLegendPopover');
+  if (ilssLegendBtn) {
+    ilssLegendBtn.classList.toggle('hidden', !isIlss);
+    if (!isIlss) ilssLegendBtn.setAttribute('aria-expanded', 'false');
+  }
+  if (!isIlss && ilssLegendPopover) ilssLegendPopover.classList.add('hidden');
   const countMetric = document.getElementById('kpiAssignmentCount');
   const countLabel = countMetric && countMetric.previousElementSibling;
   if (countLabel) countLabel.textContent = isIlss ? 'Évaluations consignées' : 'Travaux et traces observables';
@@ -485,8 +535,8 @@ function renderIlssGradebookView(subject) {
   if (emptyBtn) emptyBtn.textContent = hasGroup ? 'Ajouter des élèves' : 'Créer un groupe';
 
   const extraHeaders = [
-    { label: 'Jugement d’étape', sub: 'Modifiable', minW: 'min-w-[145px]', width: 145 },
-    { label: 'Commentaires au bulletin', sub: 'Rédaction ou banque de choix', minW: '', width: 420 }
+    { label: 'Jugement d’étape', sub: 'Modifiable', minW: 'min-w-[145px]', width: 145, colClass: 'gb-col-final' },
+    { label: 'Commentaires au bulletin', sub: 'Rédaction ou banque de choix', minW: '', width: 420, colClass: 'gb-col-comment' }
   ];
   const extraColsWidth = extraHeaders.reduce((sum, header) => sum + header.width, 0);
   scrollContainerEl.querySelector('table').style.width =
@@ -540,9 +590,10 @@ function renderIlssGradebookView(subject) {
     th.className = 'p-2 font-semibold text-center min-w-[162px] border-l border-slate-800 gb-assignment-column-header';
     th.style.width = '162px';
     th.dataset.assignmentColumn = assignment.id;
+    const evidenceLabel = ILSS_EVIDENCE_LABELS[assignment.evidenceType];
     const modeLabel = assignment.isObservation
-      ? 'Observable'
-      : (ILSS_EVIDENCE_LABELS[assignment.evidenceType] || 'Déjà réalisée');
+      ? (assignment.evidenceType === 'observation' || !evidenceLabel ? 'Grille d’observation' : `Grille · ${evidenceLabel}`)
+      : (evidenceLabel || 'Saisie directe');
     const dateShort = formatIlssShortDate(assignment.date);
     th.innerHTML = `
       <div class="flex items-center justify-center gap-1 px-1">
@@ -557,7 +608,7 @@ function renderIlssGradebookView(subject) {
 
   extraHeaders.forEach(header => {
     const th = document.createElement('th');
-    th.className = `p-2 font-semibold text-center border-l border-slate-800 ${header.minW}`;
+    th.className = `p-2 font-semibold text-center border-l border-slate-800 ${header.minW} ${header.colClass || ''}`.trim();
     th.style.width = `${header.width}px`;
     th.innerHTML = `<div>${header.label}</div><div class="text-[10px] text-slate-400 font-normal">${header.sub}</div>`;
     headerRow.appendChild(th);
@@ -649,7 +700,8 @@ function renderIlssGradebookView(subject) {
       td.className = 'p-2 text-center border-r border-slate-100';
       td.dataset.assignmentColumn = assignment.id;
       const result = getIlssAssignmentResult(subject, termId, assignment, student);
-      const label = formatIlssResult(result);
+      const isAbsent = Boolean(result.meta && result.meta.notEvaluated === true && !result.palier && !result.cote);
+      const label = formatIlssResult(result) || (isAbsent ? 'Abs. / N.É.' : '');
       const cellWrap = document.createElement('div');
       cellWrap.className = 'score-cell-wrap';
       const cellTop = document.createElement('div');
@@ -657,12 +709,18 @@ function renderIlssGradebookView(subject) {
       const button = document.createElement('button');
       button.type = 'button';
       button.dataset.ilssCell = assignment.id;
-      button.className = `px-2.5 py-1.5 rounded-lg border text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${getIlssResultClasses(result)}`;
-      const hasNotes = Boolean(result.meta && ((result.meta.quickComments || []).length > 0 || String(result.meta.comment || '').trim()));
-      const noteIcon = hasNotes
-        ? '<svg class="ilss-cell-note-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'
+      button.className = `px-2.5 py-1.5 rounded-lg border text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${isAbsent ? 'ilss-badge-absent' : getIlssResultClasses(result)}`;
+      const gridIcon = assignment.isObservation
+        ? '<svg class="ilss-cell-grid-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>'
         : '';
-      button.innerHTML = `<span>${escapeHtml(label || '—')}</span>${noteIcon}`;
+      const renderCellButtonContent = (textVal, hasNoteFlag) => {
+        const noteSvg = hasNoteFlag
+          ? '<svg class="ilss-cell-note-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'
+          : '';
+        button.innerHTML = `${gridIcon}<span>${escapeHtml(textVal || '—')}</span>${noteSvg}`;
+      };
+      const hasNotes = Boolean(result.meta && ((result.meta.quickComments || []).length > 0 || String(result.meta.comment || '').trim()));
+      renderCellButtonContent(label, hasNotes);
       const noteText = result.meta && String(result.meta.comment || '').trim()
         ? `\nObservation : ${String(result.meta.comment).trim()}`
         : '';
@@ -675,20 +733,37 @@ function renderIlssGradebookView(subject) {
           startIlssObservationSession(subject, assignment.id, student.id);
           return;
         }
+        const liveRes = getIlssAssignmentResult(subject, termId, assignment, student);
         openIlssPicker(event.clientX || button.getBoundingClientRect().left, event.clientY || button.getBoundingClientRect().bottom, {
-          current: { palier: result.palier, cote: result.cote, competency },
-          commentValue: result.meta ? (result.meta.comment || '') : '',
+          current: { palier: liveRes.palier, cote: liveRes.cote, competency },
+          notEvaluated: Boolean(liveRes.meta && liveRes.meta.notEvaluated === true),
+          commentValue: liveRes.meta ? (liveRes.meta.comment || '') : '',
           onCommentSave: text => {
             const meta = getIlssAssignmentMeta(subject, termId, assignment.id, student, true);
             if (!meta) return;
             meta.comment = text;
+            const liveLabel = formatIlssResult({ palier: meta.ilssPalier, cote: meta.ilssCote }) || (meta.notEvaluated ? 'Abs. / N.É.' : '');
+            const nowHasNotes = Boolean(((meta.quickComments || []).length > 0) || String(text || '').trim());
+            renderCellButtonContent(liveLabel, nowHasNotes);
             scheduleAppStateSave();
+          },
+          onAbsentToggle: isNowAbsent => {
+            const meta = getIlssAssignmentMeta(subject, termId, assignment.id, student, true);
+            if (!meta) return;
+            meta.notEvaluated = Boolean(isNowAbsent);
+            if (isNowAbsent) {
+              meta.ilssPalier = '';
+              meta.ilssCote = '';
+            }
+            scheduleAppStateSave();
+            renderGradebookView();
           },
           onPick: value => {
             const meta = getIlssAssignmentMeta(subject, termId, assignment.id, student, true);
             if (!meta) return;
             meta.ilssPalier = value ? value.palier : '';
             meta.ilssCote = value ? value.cote : '';
+            if (meta.ilssPalier || meta.ilssCote) meta.notEvaluated = false;
             scheduleAppStateSave();
             renderGradebookView();
           }
@@ -702,7 +777,7 @@ function renderIlssGradebookView(subject) {
 
     const final = getIlssFinalJudgment(subject, termId, student);
     const tdFinal = document.createElement('td');
-    tdFinal.className = 'p-2 text-center border-r border-slate-100';
+    tdFinal.className = 'p-2 text-center border-r border-slate-100 gb-col-final';
     const finalButton = document.createElement('button');
     finalButton.type = 'button';
     finalButton.dataset.ilssFinal = student.id;
@@ -713,7 +788,7 @@ function renderIlssGradebookView(subject) {
     finalButton.title = final.overridden
       ? `Ajusté manuellement · proposition : ${suggestionLabel || 'aucune'}`
       : suggestionLabel
-        ? 'Proposé à partir des évaluations (médiane) · cliquer pour ajuster'
+        ? 'Proposé selon vos évaluations · cliquer pour ajuster'
         : (assignments.length ? 'Évaluations à compléter · cliquer pour établir' : 'Aucune évaluation consignée · cliquer pour établir');
     finalButton.addEventListener('click', event => {
       openIlssPicker(event.clientX || finalButton.getBoundingClientRect().left, event.clientY || finalButton.getBoundingClientRect().bottom, {
@@ -738,7 +813,7 @@ function renderIlssGradebookView(subject) {
     tr.appendChild(tdFinal);
 
     const tdComment = document.createElement('td');
-    tdComment.className = 'p-2';
+    tdComment.className = 'p-2 gb-col-comment';
     const commentWrap = document.createElement('div');
     commentWrap.className = 'comment-cell-wrap';
     const commentInput = document.createElement('input');
@@ -756,7 +831,7 @@ function renderIlssGradebookView(subject) {
     bankButton.className = 'btn-open-cb no-print';
     bankButton.title = 'Banque de commentaires ILSS';
     bankButton.setAttribute('aria-label', `Ouvrir la banque de commentaires pour ${student.name}`);
-    bankButton.innerHTML = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg>';
+    bankButton.innerHTML = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg><span>Banque</span>';
     bankButton.addEventListener('click', () => {
       if (typeof openCommentBankModal === 'function') {
         openCommentBankModal(student.id, subject.id, termId);
@@ -866,7 +941,7 @@ function restoreRegularObservationChrome() {
     delete titleInput.dataset.regularPlaceholder;
   }
   const sideKicker = document.querySelector('#qoSidePanel .qo-side-kicker');
-  if (sideKicker) sideKicker.textContent = 'Observations';
+  if (sideKicker) sideKicker.textContent = 'Observations et notes';
   document.getElementById('qoIlssResultBox')?.remove();
   const source = document.querySelector('#qoSidePanel .qo-observation-source');
   if (source && source.dataset.regularHtml) {
@@ -899,8 +974,16 @@ function renderIlssObservationWorkspace(subject) {
     if (!draft.criteria || typeof draft.criteria !== 'object' || Array.isArray(draft.criteria)) draft.criteria = {};
   });
   let student = appState.students.find(item => item.id === appState.selectedStudentId) || null;
+  if (!student && appState.students.length > 0) {
+    appState.selectedStudentId = appState.students[0].id;
+    ilssEditorStudentId = appState.selectedStudentId;
+    student = appState.students[0];
+  }
   const draft = student ? session.studentDrafts[student.id] : null;
   const cycle = student ? getStudentCycle(student.gradeLevel) : null;
+  if (typeof syncQuickObsRosterAndOptionsUi === 'function') {
+    syncQuickObsRosterAndOptionsUi({ showOptions: false });
+  }
 
   document.getElementById('qoSubjectBadge').textContent = `${subject.fullName} • Étape ${termId}`;
   document.getElementById('sgCurrentStudentName').textContent = student
@@ -922,19 +1005,26 @@ function renderIlssObservationWorkspace(subject) {
     if (document.activeElement !== titleInput) titleInput.value = session.title || '';
   }
   const clearButton = document.getElementById('btnClearCurrentStudentObs');
-  if (clearButton && !clearButton.dataset.regularLabel) {
-    clearButton.dataset.regularLabel = clearButton.textContent.trim();
-    clearButton.textContent = 'Effacer la grille de cet élève';
+  if (clearButton) {
+    clearButton.classList.toggle('hidden', !student);
+    if (!clearButton.dataset.regularLabel) {
+      clearButton.dataset.regularLabel = clearButton.textContent.trim();
+    }
+    clearButton.textContent = 'Effacer la grille';
   }
 
   const studentGrid = document.getElementById('qoStudentGrid');
   studentGrid.innerHTML = '';
   const totalGridCriteria = (ILSS_OBSERVABLE_GRIDS[competency] || []).length;
+  let ilssEvaluatedCount = 0;
+  let ilssPartialCount = 0;
   appState.students.forEach(item => {
     const itemDraft = session.studentDrafts[item.id] || {};
     const result = getIlssDraftResult(itemDraft);
     const label = formatIlssResult(result);
     const critDone = Object.keys(itemDraft.criteria || {}).length;
+    if (label) ilssEvaluatedCount += 1;
+    else if (critDone > 0) ilssPartialCount += 1;
     const hasObsOnly = !label && !critDone && ((itemDraft.quickComments || []).length > 0 || Boolean(String(itemDraft.comment || '').trim()));
     const isSelected = Boolean(student && student.id === item.id);
     const button = document.createElement('button');
@@ -953,10 +1043,28 @@ function renderIlssObservationWorkspace(subject) {
     button.addEventListener('click', () => {
       appState.selectedStudentId = item.id;
       ilssEditorStudentId = item.id;
+      if (typeof quickObsUiState !== 'undefined') {
+        quickObsUiState.rosterOpen = false;
+        quickObsUiState.sidePanelManual = null;
+      }
       renderQuickObsView();
     });
     studentGrid.appendChild(button);
   });
+  if (typeof syncQuickObsStudentNavBar === 'function') {
+    const activeResult = draft ? getIlssDraftResult(draft) : { palier: '', cote: '' };
+    const activeLabel = formatIlssResult(activeResult);
+    syncQuickObsStudentNavBar({
+      student,
+      students: appState.students,
+      evaluatedCount: ilssEvaluatedCount,
+      partialCount: ilssPartialCount,
+      statusHtml: activeLabel
+        ? `<span class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold ${getIlssResultClasses(activeResult)}">${escapeHtml(activeLabel)}</span>`
+        : '',
+      metaText: student ? [GRADE_LEVEL_LABELS[student.gradeLevel] || '', cycle ? CYCLE_LABELS[cycle] : ''].filter(Boolean).join(' · ') : ''
+    });
+  }
 
   const table = document.querySelector('#qoMatrixScrollWrap .rubric-matrix-table');
   table.classList.add('ilss-rubric');
@@ -1065,7 +1173,7 @@ function renderIlssObservationSidePanel(subject, session, student) {
   }
   resultBox.innerHTML = '';
   const computed = draft ? getIlssDraftResult({ criteria: draft.criteria }) : { palier: '', cote: '' };
-  const addSegment = (heading, values, currentValue, onPick, titles, getExtraClass) => {
+  const addSegment = (heading, values, currentValue, onPick, titles, getExtraClass, isDisabled = !draft) => {
     const wrap = document.createElement('div');
     const label = document.createElement('div');
     label.className = 'qo-ilss-label';
@@ -1077,10 +1185,11 @@ function renderIlssObservationSidePanel(subject, session, student) {
     values.forEach((value, index) => {
       const button = document.createElement('button');
       button.type = 'button';
-      const extra = typeof getExtraClass === 'function' ? getExtraClass(value, currentValue === value.id) : '';
-      button.className = `qo-category${extra ? ` ${extra}` : ''}`;
-      button.disabled = !draft;
-      button.setAttribute('aria-pressed', String(currentValue === value.id));
+      const isSelected = currentValue === value.id;
+      const extra = typeof getExtraClass === 'function' ? getExtraClass(value, isSelected) : '';
+      button.className = `qo-category${isSelected ? ' is-active' : ''}${extra ? ` ${extra}` : ''}`;
+      button.disabled = Boolean(isDisabled);
+      button.setAttribute('aria-pressed', String(isSelected));
       button.textContent = value.label;
       if (titles && titles[index]) button.title = titles[index];
       button.addEventListener('click', () => onPick(value.id));
@@ -1101,26 +1210,33 @@ function renderIlssObservationSidePanel(subject, session, student) {
       scheduleAppStateSave();
       renderQuickObsView();
     },
-    ['Observation directe en classe', 'Échange ou entretien avec l’élève', 'Trace écrite ou réalisation concrète']);
+    ['Observation directe en classe', 'Échange ou entretien avec l’élève', 'Trace écrite ou réalisation concrète'],
+    null,
+    false);
   addSegment('Palier de la tâche',
     [{ id: '', label: computed.palier ? `Auto (P${computed.palier})` : 'Auto' }, ...['1', '2', '3', '4', '5'].map(palier => ({ id: palier, label: `P${palier}` }))],
     draft ? draft.ilssPalier || '' : '',
     value => {
-      draft.ilssPalier = value;
+      if (!draft) return;
+      draft.ilssPalier = value && draft.ilssPalier === value ? '' : value;
       scheduleAppStateSave();
       renderQuickObsView();
     },
-    ['Palier calculé à partir des critères observés', ...(ILSS_PALIERS[competency] || [])]);
+    ['Palier calculé à partir des critères observés', ...(ILSS_PALIERS[competency] || [])],
+    null,
+    !draft);
   addSegment('Cote (exigences du palier)',
     ILSS_COTES.map(([cote]) => ({ id: cote, label: cote })),
     draft ? draft.ilssCote || '' : '',
     value => {
+      if (!draft) return;
       draft.ilssCote = draft.ilssCote === value ? '' : value;
       scheduleAppStateSave();
       renderQuickObsView();
     },
     ILSS_COTES.map(([, description]) => description),
-    (value, isCurrent) => `${getBadgeColorClasses(value.id)}${isCurrent ? ' is-current-cote' : ''}`);
+    (value, isCurrent) => `${getBadgeColorClasses(value.id)}${isCurrent ? ' is-current-cote' : ''}`,
+    !draft);
   const activeCoteDesc = draft && draft.ilssCote
     ? (ILSS_COTES.find(([c]) => c === draft.ilssCote) || [])[1]
     : '';
@@ -1158,12 +1274,13 @@ function renderIlssObservationSidePanel(subject, session, student) {
     fieldset.appendChild(legend);
     pairs.forEach(pair => {
       const text = pair[side];
+      const isChecked = draft.quickComments.includes(text);
       const label = document.createElement('label');
-      label.className = 'qo-choice';
+      label.className = `qo-choice${isChecked ? ' is-selected' : ''}`;
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
       checkbox.dataset.tag = text;
-      checkbox.checked = draft.quickComments.includes(text);
+      checkbox.checked = isChecked;
       checkbox.addEventListener('change', () => {
         draft.quickComments = draft.quickComments.filter(item => item !== text && item !== pair[1 - side]);
         if (checkbox.checked) draft.quickComments.push(text);
@@ -1203,10 +1320,23 @@ function renderIlssObservationSidePanel(subject, session, student) {
   const commentInput = document.getElementById('qoCommentInput');
   commentInput.disabled = false;
   if (document.activeElement !== commentInput) commentInput.value = draft.comment || '';
+  if (typeof syncQuickObsSidePanelUi === 'function') {
+    const ilssSummaryParts = [];
+    if (strengths.length) ilssSummaryParts.push(`${strengths.length} force${strengths.length > 1 ? 's' : ''}`);
+    if (supports.length) ilssSummaryParts.push(`${supports.length} défi${supports.length > 1 ? 's' : ''}`);
+    if (String(draft.comment || '').trim()) ilssSummaryParts.push('Note');
+    syncQuickObsSidePanelUi({
+      hasContent: Boolean(strengths.length || supports.length || String(draft.comment || '').trim()),
+      summaryText: ilssSummaryParts.join(' · '),
+      forceOpen: true,
+      isIlss: true
+    });
+  }
 }
 
-function renderIlssObservablePrintPage(subject, assignment, student, blank) {
-  const termData = getActiveTermData();
+function renderIlssObservablePrintPage(subject, assignment, student, blank, termId = appState.activeTerm) {
+  const effectiveTermId = String(termId || appState.activeTerm);
+  const termData = (appState.terms && appState.terms[effectiveTermId]) || getActiveTermData();
   const subData = termData.subjectData[subject.id];
   const session = subData.currentObsSession;
   const meta = blank
@@ -1229,14 +1359,17 @@ function renderIlssObservablePrintPage(subject, assignment, student, blank) {
   const date = assignment.date
     ? new Date(`${assignment.date}T12:00:00`).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' })
     : '';
+  const evidenceLabel = assignment.evidenceType && ILSS_EVIDENCE_LABELS[assignment.evidenceType]
+    ? ILSS_EVIDENCE_LABELS[assignment.evidenceType]
+    : '';
   const group = appState.groups.find(item => item.id === appState.activeGroupId);
   return `
     <article class="observable-print-page">
       <header class="observable-print-head">
         <div>
           <h1>${escapeHtml(student.name)}</h1>
-          <p><strong>${escapeHtml(assignment.title || 'Grille d’observation ILSS')}</strong> · ${escapeHtml(subject.fullName)}</p>
-          <p>${escapeHtml(group && !group.placeholder ? group.name : '')} · ${escapeHtml(GRADE_LEVEL_LABELS[student.gradeLevel] || '')} · Étape ${escapeHtml(appState.activeTerm)}${date ? ` · ${escapeHtml(date)}` : ''}</p>
+          <p><strong>${escapeHtml(assignment.title || 'Grille d’observation ILSS')}</strong>${evidenceLabel ? ` (${escapeHtml(evidenceLabel)})` : ''} · ${escapeHtml(subject.fullName)}</p>
+          <p>${escapeHtml(group && !group.placeholder ? group.name : '')} · ${escapeHtml(GRADE_LEVEL_LABELS[student.gradeLevel] || '')} · Étape ${escapeHtml(effectiveTermId)}${date ? ` · ${escapeHtml(date)}` : ''}</p>
         </div>
         <div class="observable-print-result"><strong>${blank ? 'Grille vierge' : escapeHtml(accueilLabel(result))}</strong></div>
       </header>
@@ -1286,13 +1419,9 @@ function getAccueilSummaryHtml(student) {
       const titleHtml = canJump && subject
         ? `<button type="button" class="gr-subject-jump" data-jump-subject="${escapeHtml(subject.id)}" data-jump-student="${escapeHtml(student.id || '')}" title="Ouvrir ${escapeHtml(comp.label)} dans le Carnet"><span class="gr-subject-jump-label">${escapeHtml(comp.label)}</span><span class="gr-subject-jump-arrow" aria-hidden="true">→</span></button>`
         : `<strong>${escapeHtml(comp.label)}</strong>`;
-      const ilssCommentsCount = termJudgments.filter(t => t.item && typeof t.item.comment === 'string' && t.item.comment.trim()).length;
-      const commentBtnHtml = (subject && ilssCommentsCount > 0)
-        ? `<button type="button" class="gr-comment-icon-btn no-print" data-gr-bulletin-comment="${escapeHtml(subject.id)}" aria-label="Lire le commentaire au bulletin pour ${escapeHtml(comp.label)}" title="Commentaire au bulletin (${ilssCommentsCount} étape${ilssCommentsCount > 1 ? 's' : ''}) — cliquer pour lire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>${ilssCommentsCount > 1 ? `<span class="gr-comment-icon-count">${ilssCommentsCount}</span>` : ''}</button>`
-        : '';
       return `<section class="ilss-comp-card rounded-lg border border-slate-200 p-2.5">
         <div class="ilss-comp-card-head">
-          <div class="ilss-comp-card-title">${titleHtml}${commentBtnHtml}${evalTotal ? `<em class="gr-evaluation-count">${evalTotal} éval${evalTotal > 1 ? 's' : ''}</em>` : ''}</div>
+          <div class="ilss-comp-card-title">${titleHtml}${evalTotal ? `<em class="gr-evaluation-count">${evalTotal} éval${evalTotal > 1 ? 's' : ''}</em>` : ''}</div>
           ${progressionChip}
         </div>
         <div class="mt-2 grid grid-cols-1 md:grid-cols-3 gap-2">${termJudgments.map(({ term, item, final }) => {

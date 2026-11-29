@@ -60,6 +60,7 @@
       const form = document.getElementById('backupPasswordForm');
       const password = document.getElementById('backupPassword');
       const confirmation = document.getElementById('backupPasswordConfirm');
+      const togglePwdBtn = document.getElementById('btnToggleBackupPwd');
       const error = document.getElementById('backupPasswordError');
       const match = document.getElementById('backupPasswordMatch');
       const confirmButton = document.getElementById('btnConfirmBackupPassword');
@@ -76,8 +77,23 @@
       confirmation.disabled = !creating;
       password.value = '';
       confirmation.value = '';
+      password.type = 'password';
+      confirmation.type = 'password';
+      if (togglePwdBtn) {
+        togglePwdBtn.setAttribute('aria-pressed', 'false');
+        togglePwdBtn.textContent = 'Afficher';
+      }
       error.textContent = errorMessage;
       return new Promise(resolve => {
+        const toggleVisibility = () => {
+          const showing = password.type === 'password';
+          password.type = showing ? 'text' : 'password';
+          confirmation.type = showing ? 'text' : 'password';
+          if (togglePwdBtn) {
+            togglePwdBtn.setAttribute('aria-pressed', String(showing));
+            togglePwdBtn.textContent = showing ? 'Masquer' : 'Afficher';
+          }
+        };
         const updateMatch = () => {
           const matches = password.value === confirmation.value;
           const hasConfirmation = confirmation.value.length > 0;
@@ -100,8 +116,11 @@
           document.getElementById('btnCancelBackupPassword').removeEventListener('click', cancel);
           password.removeEventListener('input', input);
           confirmation.removeEventListener('input', input);
+          if (togglePwdBtn) togglePwdBtn.removeEventListener('click', toggleVisibility);
           password.value = '';
           confirmation.value = '';
+          password.type = 'password';
+          confirmation.type = 'password';
           dialog.close();
           resolve(value);
         };
@@ -127,6 +146,7 @@
         document.getElementById('btnCancelBackupPassword').addEventListener('click', cancel);
         password.addEventListener('input', input);
         confirmation.addEventListener('input', input);
+        if (togglePwdBtn) togglePwdBtn.addEventListener('click', toggleVisibility);
         updateMatch();
         dialog.showModal();
         password.focus();

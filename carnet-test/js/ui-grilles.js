@@ -165,6 +165,8 @@
       customRubricEditorDraft.levels.forEach((level, levelIndex) => {
         const th = document.createElement('th');
         th.scope = 'col';
+        const inlineRow = document.createElement('div');
+        inlineRow.className = 'custom-rubric-level-inline';
         const name = document.createElement('input');
         name.type = 'text';
         name.maxLength = 100;
@@ -175,8 +177,10 @@
           updateCustomRubricEditorValidation();
         });
         const percentWrap = document.createElement('label');
+        percentWrap.className = 'custom-rubric-crit-weight-wrap';
         const percent = document.createElement('input');
         percent.type = 'number';
+        percent.className = 'custom-rubric-level-pct';
         percent.min = '0';
         percent.max = '100';
         percent.step = '1';
@@ -185,8 +189,9 @@
         percent.addEventListener('input', () => {
           level.percent = Math.max(0, Math.min(100, Number(percent.value) || 0));
         });
-        percentWrap.append(percent, document.createTextNode(' %'));
-        th.append(name, percentWrap);
+        percentWrap.append(percent, document.createTextNode('%'));
+        inlineRow.append(name, percentWrap);
+        th.appendChild(inlineRow);
         headerRow.appendChild(th);
       });
       thead.appendChild(headerRow);
@@ -196,6 +201,10 @@
         const row = document.createElement('tr');
         const criterionCell = document.createElement('th');
         criterionCell.scope = 'row';
+        const critRow = document.createElement('div');
+        critRow.className = 'custom-rubric-criterion-inline';
+        const titleWrap = document.createElement('div');
+        titleWrap.className = 'custom-rubric-crit-title-wrap';
         const criterionTitle = document.createElement('input');
         criterionTitle.type = 'text';
         criterionTitle.maxLength = 180;
@@ -205,7 +214,9 @@
           criterion.title = criterionTitle.value;
           updateCustomRubricEditorValidation();
         });
+        titleWrap.appendChild(criterionTitle);
         const weightLabel = document.createElement('label');
+        weightLabel.className = 'custom-rubric-crit-weight-wrap';
         const weight = document.createElement('input');
         weight.type = 'number';
         weight.min = '0';
@@ -217,8 +228,9 @@
           criterion.weight = Math.max(0, Math.min(100, Number(weight.value) || 0));
           updateCustomRubricEditorValidation();
         });
-        weightLabel.append(weight, document.createTextNode(' %'));
-        criterionCell.append(criterionTitle, weightLabel);
+        weightLabel.append(weight, document.createTextNode('%'));
+        critRow.append(titleWrap, weightLabel);
+        criterionCell.appendChild(critRow);
         row.appendChild(criterionCell);
         customRubricEditorDraft.levels.forEach(level => {
           const td = document.createElement('td');

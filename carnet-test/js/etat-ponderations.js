@@ -81,7 +81,11 @@
         session.savedDraftSnapshot = getCurrentObservationSessionSnapshot(session);
 
         subData.currentObsSession = session;
-        appState.selectedStudentId = focusStudentId || null;
+        const firstTargeted = appState.students.find(st => isAssignmentForStudent(session, st)) || appState.students[0] || null;
+        appState.selectedStudentId = focusStudentId || (firstTargeted ? firstTargeted.id : null);
+        if (typeof resetQuickObsUiDisclosures === 'function') {
+          resetQuickObsUiDisclosures({ openOptions: session.obsMode === 'weighted' || session.obsMode === 'custom' });
+        }
         appState.activeView = 'viewQuickObs';
         showToast(`Modification de "${asg.title}"`);
         renderAll();
@@ -111,7 +115,11 @@
           subData.currentObsSession.targetLevels = [];
         }
         subData.currentObsSession.savedDraftSnapshot = getCurrentObservationSessionSnapshot(subData.currentObsSession);
-        appState.selectedStudentId = null;
+        const firstTargeted = appState.students.find(st => isAssignmentForStudent(subData.currentObsSession, st)) || appState.students[0] || null;
+        appState.selectedStudentId = firstTargeted ? firstTargeted.id : null;
+        if (typeof resetQuickObsUiDisclosures === 'function') {
+          resetQuickObsUiDisclosures({ openOptions: false });
+        }
         appState.activeView = 'viewQuickObs';
         renderAll();
         observationDraftBaseline = subData.currentObsSession.savedDraftSnapshot;
@@ -308,8 +316,8 @@
       if (forceAll) {
         allAsgs.forEach(a => {
           lockedWeights.delete(a.id);
-          autoLockedWeights.delete(a.id);
         });
+        persistLockedWeightsToSubData(subObj);
       }
 
       const present = getPresentStudentLevels();
@@ -614,25 +622,48 @@
     let weightScope = '';
     let weightLevel = '';
     const lockedWeights = new Set();
-    const autoLockedWeights = new Set();
+    const getActiveWeightSubData = () => {
+      try {
+        if (typeof appState === 'undefined' || !appState || !appState.terms) return null;
+        const term = appState.terms[appState.activeTerm];
+        return term && term.subjectData ? (term.subjectData[appState.activeSubjectId] || null) : null;
+      } catch (_) {
+        return null;
+      }
+    };
+    function syncLockedWeightsFromSubData(subData) {
+      lockedWeights.clear();
+      if (!subData || !Array.isArray(subData.lockedWeightIds)) return;
+      const validIds = new Set((subData.assignments || []).map(a => a.id));
+      subData.lockedWeightIds = subData.lockedWeightIds.filter(id => validIds.has(id));
+      subData.lockedWeightIds.forEach(id => lockedWeights.add(id));
+    }
+    function persistLockedWeightsToSubData(subData) {
+      const target = subData || getActiveWeightSubData();
+      if (!target) return;
+      const validIds = new Set((target.assignments || []).map(a => a.id));
+      const kept = [...lockedWeights].filter(id => validIds.has(id));
+      if (kept.length) target.lockedWeightIds = kept;
+      else delete target.lockedWeightIds;
+    }
     const unlockedWeights = {
-      has: id => !lockedWeights.has(id) && !autoLockedWeights.has(id),
-      add: id => { lockedWeights.delete(id); autoLockedWeights.delete(id); },
-      delete: id => { lockedWeights.add(id); autoLockedWeights.delete(id); },
-      clear: () => { lockedWeights.clear(); autoLockedWeights.clear(); },
-      forEach: () => {},
-      get size() { return lockedWeights.size + autoLockedWeights.size; }
+      has: id => !lockedWeights.has(id),
+      add: id => { lockedWeights.delete(id); persistLockedWeightsToSubData(); },
+      delete: id => { lockedWeights.add(id); persistLockedWeightsToSubData(); },
+      clear: () => { lockedWeights.clear(); persistLockedWeightsToSubData(); },
+      forEach: fn => lockedWeights.forEach(fn),
+      get size() { return lockedWeights.size; }
     };
     function isWeightPinned(id) {
       return lockedWeights.has(id);
     }
-    function toggleWeightPin(id) {
+    function toggleWeightPin(id, subData) {
       if (isWeightPinned(id)) {
         lockedWeights.delete(id);
       } else {
         lockedWeights.add(id);
-        autoLockedWeights.delete(id);
       }
+      persistLockedWeightsToSubData(subData);
     }
     function normText(value) {
       return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -720,19 +751,10 @@
         const currentTotalWithNext = (sumAllNow - current) + next;
         let neededDelta = targetTotal - currentTotalWithNext;
 
-        // 1) Ajuster d'abord les colonnes libres qui n'ont pas été ajustées juste avant
-        const freePeers = allPeers.filter(asg => !lockedWeights.has(asg.id) && !autoLockedWeights.has(asg.id));
+        // Répartir l'écart équitablement sur toutes les colonnes libres (non fixées manuellement)
+        const freePeers = allPeers.filter(asg => !lockedWeights.has(asg.id));
         if (freePeers.length && neededDelta !== 0) {
           neededDelta = distributeDeltaAcross(freePeers, neededDelta, lvl);
-        }
-
-        // 2) S'il reste un écart (ex. une autre colonne était déjà ajustée mais reste déverrouillée),
-        //    répartir en entiers sur les autres colonnes dont le cadenas n'est pas figé manuellement
-        if (neededDelta !== 0) {
-          const nonManualPeers = allPeers.filter(asg => !lockedWeights.has(asg.id) && autoLockedWeights.has(asg.id));
-          if (nonManualPeers.length) {
-            neededDelta = distributeDeltaAcross(nonManualPeers, neededDelta, lvl);
-          }
         }
 
         if (neededDelta !== 0 && allPeers.some(asg => lockedWeights.has(asg.id))) {
@@ -741,14 +763,12 @@
       });
 
       if (!anyChanged) return true;
-      // Garder uniquement une priorité interne de non-recul sans jamais fermer le cadenas visuel
-      if (!lockedWeights.has(target.id)) autoLockedWeights.add(target.id);
       subData.equalWeights = false;
       const valid100 = isWeightSumValid100(subData);
       const totalW = getTotalAssignmentWeights(subData);
       updateWeightIndicatorsUI(totalW, valid100, subData.assignments.length > 0, subData);
       notifyUpdate(blockedByExplicitLocks
-        ? 'Ajusté : libérez une colonne figée ou cliquez sur « Répartir également » pour revenir à 100 %'
+        ? 'Ajusté : libérez une colonne fixée ou cliquez sur « Parts égales » pour revenir à 100 %'
         : 'Pondération ajustée');
       scheduleAppStateSave();
       if (render) renderGradebookView();

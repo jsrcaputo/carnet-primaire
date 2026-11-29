@@ -141,7 +141,6 @@
 
     function returnToLandingPortal() {
       requestObservationDraftExit(() => {
-        if (!window.confirm('Retourner à la page principale ?\n\nLe tableau de bord et les groupes ouverts resteront disponibles pendant cette session.')) return;
         landingPortalRequested = true;
         appState.selectedStudentId = null;
         appState.activeView = 'viewHome';
@@ -178,17 +177,22 @@
       });
     }
 
-    /** Met à jour le bandeau d'avertissement de sauvegarde du tableau de bord. */
+    /** Met à jour le bandeau d'avertissement de sauvegarde du tableau de bord et la mise en évidence du bouton Sauvegarder. */
     function renderHomeSaveCard() {
       const notice = document.getElementById('dashSaveNotice');
       const textEl = document.getElementById('dashSaveNoticeText');
-      if (!notice || !textEl) return;
-
+      const saveBtn = document.getElementById('btnExportJSON');
       const indicator = document.getElementById('fileSyncStatus');
       const indicatorStatus = indicator ? indicator.dataset.status : 'unlinked';
       const hasUnsaved = typeof getBackupSnapshot === 'function' && lastSavedFileSnapshot !== null
         ? getBackupSnapshot() !== lastSavedFileSnapshot
         : false;
+      const needsAttention = Boolean(fileWriteBlocked || indicatorStatus === 'error' || (activeFileHandle && !activeFileWritable) || hasUnsaved || indicatorStatus === 'pending');
+
+      if (saveBtn) {
+        saveBtn.dataset.unsaved = needsAttention ? 'true' : 'false';
+      }
+      if (!notice || !textEl) return;
 
       if (indicatorStatus === 'saving') {
         notice.classList.add('hidden');
@@ -196,19 +200,19 @@
       }
       if (fileWriteBlocked || indicatorStatus === 'error') {
         notice.dataset.status = 'error';
-        textEl.textContent = 'Sauvegarde interrompue — téléchargez une copie depuis « Sauvegarder » dans la barre du haut.';
+        textEl.textContent = 'Sauvegarde interrompue — enregistrez une copie de votre carnet.';
         notice.classList.remove('hidden');
         return;
       }
       if (activeFileHandle && !activeFileWritable) {
         notice.dataset.status = 'pending';
-        textEl.textContent = `Fichier « ${activeFileHandle.name} » en lecture seule — cliquez sur « Sauvegarder » dans la barre du haut pour autoriser l’écriture.`;
+        textEl.textContent = `Fichier « ${activeFileHandle.name} » en lecture seule — cliquez sur Sauvegarder pour autoriser l’écriture.`;
         notice.classList.remove('hidden');
         return;
       }
       if (hasUnsaved || indicatorStatus === 'pending') {
         notice.dataset.status = 'pending';
-        textEl.textContent = 'Modifications non sauvegardées — pensez à utiliser « Sauvegarder » dans la barre du haut avant de fermer cet onglet.';
+        textEl.textContent = 'Vous avez des modifications non sauvegardées — pensez à enregistrer votre carnet avant de fermer cet onglet.';
         notice.classList.remove('hidden');
         return;
       }
@@ -513,7 +517,7 @@
             if (sub.isIlss && typeof getIlssAssignmentResult === 'function') {
               const ilssRes = getIlssAssignmentResult(sub, termId, asg, st);
               const critCount = ilssRes.meta && ilssRes.meta.criteria ? Object.keys(ilssRes.meta.criteria).length : 0;
-              hasScore = Boolean(ilssRes.palier || ilssRes.cote);
+              hasScore = Boolean(ilssRes.palier || ilssRes.cote || (ilssRes.meta && ilssRes.meta.notEvaluated === true));
               isPartialTrace = Boolean(asg.isObservation && critCount > 0 && !hasScore);
               isLinkedPending = false;
             }
@@ -850,8 +854,8 @@
         }
       });
 
-      const AT_RISK_MIN_OBS = 4;
-      const AT_RISK_MIN_CHALLENGES = 3;
+      const AT_RISK_MIN_OBS = 10;
+      const AT_RISK_MIN_CHALLENGES = 6;
       const AT_RISK_MIN_RATIO = 0.6;
       const studentRadar = [...studentSignalsMap.values()].map(entry => {
         const hasPia = Boolean(entry.adaptSummary.hasPia);
@@ -950,6 +954,7 @@
         presentLevels,
         isMulti,
         isPrescoGroup,
+        isAccueilGroup: Boolean(activeGroup && activeGroup.level === 'accueil'),
         blockers,
         inProgress,
         followups,
@@ -965,7 +970,7 @@
     }
 
     /** Met à jour le libellé adaptatif et la pastille d'actions dans la barre latérale. */
-    function updateSidebarDashboardBadge() {
+    function updateSidebarDashboardBadge(todoCountOverride) {
       const labelEl = document.getElementById('sidebarDashboardLabel');
       const badgeEl = document.getElementById('sidebarDashboardBadge');
       if (!labelEl && !badgeEl) return;
@@ -979,10 +984,20 @@
         badgeEl.textContent = '';
         return;
       }
-      const urgent = countGroupUrgentActions(
-        realGroups.find(g => g.id === appState.activeGroupId),
-        appState.activeTerm
-      );
+      let urgent = 0;
+      if (typeof todoCountOverride === 'number' && Number.isFinite(todoCountOverride)) {
+        urgent = Math.max(0, Math.round(todoCountOverride));
+      } else {
+        try {
+          const dashData = collectActiveGroupDashboardData();
+          urgent = dashData ? dashData.todoCount : 0;
+        } catch (_) {
+          urgent = countGroupUrgentActions(
+            realGroups.find(g => g.id === appState.activeGroupId),
+            appState.activeTerm
+          );
+        }
+      }
       badgeEl.classList.toggle('hidden', urgent === 0);
       badgeEl.textContent = urgent > 99 ? '99+' : String(urgent);
     }
@@ -1185,6 +1200,20 @@
           : 'La barre répartit les élèves ayant un résultat final dans la compétence, par cote de A à E. Les élèves sans résultat sont exclus.';
       compList.appendChild(distributionHelp);
       const subjectGroups = new Map();
+      const subjectGroupStats = new Map();
+      if (!data.isPrescoGroup) {
+        data.competencies.forEach(comp => {
+          const subjectKey = comp.sub.group || comp.sub.id;
+          if (!subjectGroupStats.has(subjectKey)) {
+            subjectGroupStats.set(subjectKey, { evals: 0, maxEvaluated: 0, maxApplicable: 0, weightIssue: false });
+          }
+          const st = subjectGroupStats.get(subjectKey);
+          st.evals += comp.evalCount || 0;
+          if ((comp.evaluatedCount || 0) > st.maxEvaluated) st.maxEvaluated = comp.evaluatedCount || 0;
+          if ((comp.applicableCount || 0) > st.maxApplicable) st.maxApplicable = comp.applicableCount || 0;
+          if (!comp.isPresco && !comp.isIlss && comp.weightValid === false) st.weightIssue = true;
+        });
+      }
       data.competencies.forEach(comp => {
         let rowsContainer = compList;
         if (!data.isPrescoGroup) {
@@ -1198,6 +1227,20 @@
             const name = document.createElement('strong');
             name.textContent = comp.sub.groupLabel || comp.displaySub.shortName || comp.label;
             summary.append(name);
+            const gStat = subjectGroupStats.get(subjectKey);
+            if (gStat) {
+              const metaSpan = document.createElement('span');
+              metaSpan.className = `dash-subject-group-meta${gStat.weightIssue ? ' is-warn' : gStat.evals === 0 ? ' is-empty' : ''}`;
+              if (gStat.evals === 0) {
+                metaSpan.textContent = 'Aucune trace';
+              } else {
+                const evalText = `${gStat.evals} éval.`;
+                const covText = gStat.maxApplicable > 0 ? ` · ${gStat.maxEvaluated}/${gStat.maxApplicable} élèves` : '';
+                const warnText = gStat.weightIssue ? ' · ⚠ Pondération' : '';
+                metaSpan.textContent = `${evalText}${covText}${warnText}`;
+              }
+              summary.append(metaSpan);
+            }
             const rows = document.createElement('div');
             rows.className = 'dash-subject-competencies';
             group.append(summary, rows);
@@ -1351,10 +1394,15 @@
         ? data.studentRadar.filter(entry => String(entry.student.gradeLevel) === dashRadarLevel)
         : data.studentRadar;
 
+      const watchFilterTitle = data.isPrescoGroup
+        ? 'Constats de difficultés (Certaines difficultés ou Difficultés importantes) ou régression marquée'
+        : data.isAccueilGroup
+          ? 'Difficultés marquées : cote D (ILSS), résultat < 60 % ou baisse marquée'
+          : 'Difficultés marquées : résultat < 60 % ou baisse marquée par rapport à l’étape précédente';
       const filters = [
         { id: 'all', label: 'Toute la classe', count: baseRoster.length, title: 'Afficher l’ensemble des élèves du groupe' },
-        { id: 'watch', label: 'À surveiller', count: baseRoster.filter(e => e.isWatch).length, title: 'Difficultés marquées : résultat < 60 %, cote D, constat 1–2 ou baisse importante' },
-        { id: 'atRisk', label: 'À risque', count: baseRoster.filter(e => e.isAtRisk).length, title: 'Basé sur les observations (forces vs défis) : minimum 4 observations, au moins 3 défis et ≥ 60 % de défis' }
+        { id: 'watch', label: data.isPrescoGroup ? 'Domaines à soutenir' : 'Résultats à soutenir (< 60 %)', count: baseRoster.filter(e => e.isWatch).length, title: watchFilterTitle },
+        { id: 'atRisk', label: 'Défis récurrents (observations)', count: baseRoster.filter(e => e.isAtRisk).length, title: 'Basé sur vos observations (forces vs défis) : minimum 10 observations, dont au moins 6 défis et ≥ 60 % de défis' }
       ];
       if (!filters.some(f => f.id === dashRadarFilter)) dashRadarFilter = 'all';
 
@@ -1424,10 +1472,12 @@
         explain.className = `dash-radar-explain is-${dashRadarFilter === 'watch' ? 'watch' : 'risk'}`;
         if (dashRadarFilter === 'watch') {
           explain.innerHTML = data.isPrescoGroup
-            ? '<strong>Critère « À surveiller » :</strong> au moins un domaine au constat <em>Certaines difficultés</em> ou <em>Difficultés importantes</em> (ou une régression marquée).'
-            : '<strong>Critère « À surveiller » :</strong> difficulté scolaire marquée — au moins une matière <strong>sous 60 %</strong>, une <strong>cote D</strong> (ILSS) ou une <strong>baisse marquée</strong> par rapport à l’étape précédente.';
+            ? '<strong>Domaines à soutenir (préscolaire) :</strong> au moins un domaine au constat <em>Certaines difficultés</em> ou <em>Difficultés importantes</em>, ou une régression marquée par rapport à l’étape précédente.'
+            : data.isAccueilGroup
+              ? '<strong>Résultats à soutenir :</strong> au moins une compétence en <strong>cote D (ILSS)</strong>, une matière <strong>sous 60 %</strong> ou une <strong>baisse marquée</strong> par rapport à l’étape précédente.'
+              : '<strong>Résultats à soutenir :</strong> au moins une matière <strong>sous 60 %</strong> ou une <strong>baisse marquée</strong> par rapport à l’étape précédente.';
         } else {
-          explain.innerHTML = '<strong>Critère « À risque » :</strong> basé sur vos observations (forces vs défis) — minimum <strong>4 observations</strong> consignées, dont au moins <strong>3 défis</strong> et <strong>≥ 60 % de défis</strong>.';
+          explain.innerHTML = '<strong>Défis récurrents (observations) :</strong> basé sur vos observations (forces vs défis) — minimum <strong>10 observations</strong> consignées, dont au moins <strong>6 défis</strong> et <strong>≥ 60 % de défis</strong>.';
         }
         radarList.appendChild(explain);
       }
@@ -1436,9 +1486,13 @@
         const empty = document.createElement('p');
         empty.className = 'dash-calm-card';
         empty.textContent = dashRadarFilter === 'watch'
-          ? 'Aucune difficulté majeure détectée (< 60 %, baisse marquée ou cote D) dans cette sélection.'
+          ? (data.isPrescoGroup
+            ? 'Aucun domaine à soutenir détecté dans cette sélection.'
+            : data.isAccueilGroup
+              ? 'Aucun résultat à soutenir (cote D, < 60 % ou baisse marquée) dans cette sélection.'
+              : 'Aucun résultat à soutenir (< 60 % ou baisse marquée) dans cette sélection.')
           : dashRadarFilter === 'atRisk'
-            ? 'Aucun élève à risque détecté selon vos observations (forces vs défis).'
+            ? 'Aucun élève avec défis récurrents selon vos observations (minimum 10 observations, dont 6 défis).'
             : 'Aucun élève ne correspond à ce filtre.';
         radarList.appendChild(empty);
         return;
@@ -1467,7 +1521,7 @@
         }
         const label = document.createElement('span');
         label.className = 'dash-reason-kicker';
-        label.textContent = 'Pourquoi à surveiller';
+        label.textContent = 'Résultats à soutenir';
         const summary = document.createElement('strong');
         summary.className = 'dash-reason-summary';
         summary.textContent = titleParts.join(' · ') || 'Difficulté détectée';
@@ -1512,7 +1566,7 @@
         header.className = 'dash-reason-head';
         const label = document.createElement('span');
         label.className = 'dash-reason-kicker';
-        label.textContent = 'Pourquoi à risque';
+        label.textContent = 'Défis observés';
         const summary = document.createElement('strong');
         summary.className = 'dash-reason-summary';
         summary.textContent = `${entry.challengeTotal} défi${entry.challengeTotal > 1 ? 's' : ''} · ${entry.strengthTotal} force${entry.strengthTotal > 1 ? 's' : ''}`;
@@ -1572,13 +1626,13 @@
         if (entry.isWatch) {
           const watchTag = document.createElement('span');
           watchTag.className = 'dash-status-pill is-watch';
-          watchTag.textContent = 'À surveiller';
+          watchTag.textContent = 'À soutenir';
           identity.appendChild(watchTag);
         }
         if (entry.isAtRisk) {
           const riskTag = document.createElement('span');
           riskTag.className = 'dash-status-pill is-risk';
-          riskTag.textContent = 'À risque';
+          riskTag.textContent = 'Défis récurrents';
           identity.appendChild(riskTag);
         }
         if (data.isMulti && entry.student.gradeLevel) {
@@ -1682,6 +1736,7 @@
 
       if (todoCountEl) todoCountEl.textContent = String(data.todoCount);
       if (watchCountEl) watchCountEl.textContent = String(data.vigieAttentionCount);
+      updateSidebarDashboardBadge(data.todoCount);
 
       if (studentCount === 0) {
         if (tabsWrap) tabsWrap.classList.add('hidden');
@@ -1780,11 +1835,13 @@
       if (root) root.classList.remove('is-privacy-masked');
 
       const groups = appState.groups.filter(g => g && !g.placeholder);
-      const isMultiGroup = groups.length > 1;
+      const specialistProfile = appState.specialistProfile && appState.specialistProfile.active ? appState.specialistProfile : null;
+      const isMultiGroup = groups.length > 1 || Boolean(specialistProfile);
       if (dashTitle) dashTitle.textContent = isMultiGroup ? 'Tableau de bord' : 'Bilan de classe';
 
+      const overviewSection = document.getElementById('dashOverviewSection');
       const groupsSection = document.getElementById('dashGroupsSection');
-      if (groupsSection) groupsSection.hidden = groups.length <= 1;
+      if (groupsSection) groupsSection.hidden = groups.length <= 1 && !specialistProfile;
       const statsByGroupId = new Map();
       groups.forEach(g => {
         statsByGroupId.set(g.id, getGroupDashboardStats(g));
@@ -1793,9 +1850,46 @@
       countEl.textContent = String(groups.length);
       updateSidebarDashboardBadge();
       renderHomeSaveCard();
-      renderActiveGroupOverview(statsByGroupId.get(appState.activeGroupId));
+      if (overviewSection) {
+        if (!groups.length && specialistProfile) {
+          overviewSection.classList.add('hidden');
+        } else {
+          overviewSection.classList.remove('hidden');
+          renderActiveGroupOverview(statsByGroupId.get(appState.activeGroupId));
+        }
+      }
 
       grid.replaceChildren();
+      if (!groups.length && specialistProfile) {
+        const discLabels = (specialistProfile.disciplineKeys || []).map(k => {
+          const found = ALL_SUBJECTS_CONFIG.find(s => (s.group || s.id) === k);
+          return found ? (found.tabLabel || found.groupLabel || found.shortName) : k;
+        }).filter(Boolean);
+        const setupCard = document.createElement('div');
+        setupCard.className = 'dash-specialist-setup-card';
+        setupCard.style.gridColumn = '1 / -1';
+        const copy = document.createElement('div');
+        const h4 = document.createElement('h4');
+        h4.textContent = `Profil spécialiste${discLabels.length ? ` — ${discLabels.join(', ')}` : ''}`;
+        const p = document.createElement('p');
+        p.textContent = 'Créez maintenant vos groupes un par un : votre matière de spécialité sera automatiquement appliquée à chacun.';
+        copy.append(h4, p);
+        const actions = document.createElement('div');
+        actions.className = 'flex flex-wrap items-center gap-2';
+        const changeBtn = document.createElement('button');
+        changeBtn.type = 'button';
+        changeBtn.className = 'home-btn home-btn-secondary home-btn-sm';
+        changeBtn.textContent = 'Changer de matière';
+        changeBtn.addEventListener('click', () => openGroupModal('new', null, { editSpecialistProfile: true }));
+        const createFirstBtn = document.createElement('button');
+        createFirstBtn.type = 'button';
+        createFirstBtn.className = 'home-btn home-btn-primary home-btn-sm';
+        createFirstBtn.textContent = '＋ Créer mon premier groupe';
+        createFirstBtn.addEventListener('click', () => openGroupModal('new'));
+        actions.append(changeBtn, createFirstBtn);
+        setupCard.append(copy, actions);
+        grid.appendChild(setupCard);
+      }
       groups.forEach(group => {
         const isActive = group.id === appState.activeGroupId;
         const stats = statsByGroupId.get(group.id);
@@ -1896,19 +1990,20 @@
 
     function renderHomeView() {
       const hasGroup = hasActiveGroup();
-      const showPortal = landingPortalRequested || !hasGroup;
+      const hasSpecialistProfile = Boolean(appState.specialistProfile && appState.specialistProfile.active);
+      const showPortal = landingPortalRequested || (!hasGroup && !hasSpecialistProfile);
       const portal = document.getElementById('homePortal');
       const dashboard = document.getElementById('homeDashboard');
       const returnButton = document.getElementById('homeBtnReturnDashboard');
       if (portal) portal.hidden = !showPortal;
       if (dashboard) dashboard.hidden = showPortal;
-      if (returnButton) returnButton.hidden = !hasGroup || !landingPortalRequested;
+      if (returnButton) returnButton.hidden = (!hasGroup && !hasSpecialistProfile) || !landingPortalRequested;
 
-      if (!hasGroup && !carnetIsSaved) {
+      if (!hasGroup && !hasSpecialistProfile && !carnetIsSaved) {
         document.documentElement.setAttribute('data-palette', 'ocean');
         document.documentElement.classList.remove('theme-dark');
       }
-      if (hasGroup && !showPortal) renderHomeDashboard();
+      if ((hasGroup || hasSpecialistProfile) && !showPortal) renderHomeDashboard();
     }
 
     let lastGradebookStickyW = -1;

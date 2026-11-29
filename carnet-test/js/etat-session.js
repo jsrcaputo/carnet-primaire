@@ -220,19 +220,51 @@
       root.style.setProperty('--studio-shadow-sm', `0 2px 8px -2px color-mix(in srgb, ${brand} 9%, rgba(15, 23, 42, .05)), 0 1px 2px rgba(15, 23, 42, .04)`);
       root.style.setProperty('--studio-shadow-md', `0 14px 32px -12px color-mix(in srgb, ${brand} 14%, rgba(15, 23, 42, .08)), 0 4px 12px -4px rgba(15, 23, 42, .05)`);
     }
-    const prefs = { theme: 'light', palette: 'ocean', accentColor: DEFAULT_ACCENT_COLOR, textSize: 'md', backupReminder: true, coloredColumns: false, animations: true, summaryStudentListMode: 'grid', summaryStudentSort: 'lastName' };
+    const prefs = { theme: 'light', palette: 'ocean', accentColor: DEFAULT_ACCENT_COLOR, perTermAccent: false, accentColorsByTerm: {}, textSize: 'md', backupReminder: true, coloredColumns: false, animations: true, summaryStudentListMode: 'auto', summaryStudentSort: 'lastName' };
     try {
       const savedPrefs = JSON.parse(window.localStorage.getItem('carnet_notes_prefs_2026_v1') || 'null');
       if (savedPrefs && typeof savedPrefs === 'object') {
         if (isValidHexColor(savedPrefs.accentColor)) prefs.accentColor = savedPrefs.accentColor.toLowerCase();
         else if (savedPrefs.palette && LEGACY_PALETTE_COLORS[savedPrefs.palette]) prefs.accentColor = LEGACY_PALETTE_COLORS[savedPrefs.palette];
+        if (typeof savedPrefs.perTermAccent === 'boolean') prefs.perTermAccent = savedPrefs.perTermAccent;
+        if (savedPrefs.accentColorsByTerm && typeof savedPrefs.accentColorsByTerm === 'object') {
+          ['1', '2', '3'].forEach(tKey => {
+            if (isValidHexColor(savedPrefs.accentColorsByTerm[tKey])) {
+              prefs.accentColorsByTerm[tKey] = savedPrefs.accentColorsByTerm[tKey].toLowerCase();
+            }
+          });
+        }
         if (['xs', 'sm', 'md', 'lg', 'xl'].includes(savedPrefs.textSize)) prefs.textSize = savedPrefs.textSize;
         if (typeof savedPrefs.backupReminder === 'boolean') prefs.backupReminder = savedPrefs.backupReminder;
         if (typeof savedPrefs.coloredColumns === 'boolean') prefs.coloredColumns = savedPrefs.coloredColumns;
-        if (['select', 'grid'].includes(savedPrefs.summaryStudentListMode)) prefs.summaryStudentListMode = savedPrefs.summaryStudentListMode;
+        if (['select', 'grid', 'auto'].includes(savedPrefs.summaryStudentListMode)) prefs.summaryStudentListMode = savedPrefs.summaryStudentListMode;
         if (['firstName', 'lastName'].includes(savedPrefs.summaryStudentSort)) prefs.summaryStudentSort = savedPrefs.summaryStudentSort;
       }
     } catch (_) {}
+    function getActiveTermKeyForPrefs() {
+      try {
+        const t = typeof appState !== 'undefined' && appState && appState.activeTerm ? String(appState.activeTerm) : '1';
+        return ['1', '2', '3'].includes(t) ? t : '1';
+      } catch (_) {
+        return '1';
+      }
+    }
+    function getEffectiveAccentColor() {
+      const termKey = getActiveTermKeyForPrefs();
+      if (prefs.perTermAccent && prefs.accentColorsByTerm && isValidHexColor(prefs.accentColorsByTerm[termKey])) {
+        return prefs.accentColorsByTerm[termKey].toLowerCase();
+      }
+      return normalizeAccentHex(prefs.accentColor, prefs.palette);
+    }
+    function setEffectiveAccentColor(hex) {
+      const clean = normalizeAccentHex(hex, prefs.palette);
+      if (prefs.perTermAccent) {
+        prefs.accentColorsByTerm = (prefs.accentColorsByTerm && typeof prefs.accentColorsByTerm === 'object') ? prefs.accentColorsByTerm : {};
+        prefs.accentColorsByTerm[getActiveTermKeyForPrefs()] = clean;
+      } else {
+        prefs.accentColor = clean;
+      }
+    }
     const SUBJECT_STUDIO_ACCENTS = {
       maths: '#1d4ed8',
       francais: '#8f3f2b',
@@ -249,24 +281,32 @@
     function applyPrefs() {
       const root = document.documentElement;
       root.classList.add('design-studio');
-      const activeColor = normalizeAccentHex(prefs.accentColor, prefs.palette);
-      prefs.accentColor = activeColor;
+      prefs.accentColor = normalizeAccentHex(prefs.accentColor, prefs.palette);
+      const activeColor = getEffectiveAccentColor();
+      const termKey = getActiveTermKeyForPrefs();
       prefs.palette = 'ocean';
       root.setAttribute('data-palette', 'ocean');
       const isDark = prefs.theme === 'dark';
       root.classList.toggle('theme-dark', isDark);
       applyAccentColorVariables(root, activeColor, isDark);
+      const perTermHint = document.getElementById('spPerTermAccentHint');
+      if (perTermHint) {
+        perTermHint.textContent = prefs.perTermAccent
+          ? `Palette appliquée à l’étape ${termKey} seulement`
+          : 'Palette appliquée à tout le carnet';
+      }
       prefs.animations = true;
       root.classList.remove('reduce-motion');
       if (document.body) document.body.classList.remove('reduce-motion');
       ['xs', 'sm', 'lg', 'xl'].forEach(size => root.classList.toggle('ts-' + size, prefs.textSize === size));
-      const sizeIndex = ['xs', 'sm', 'md', 'lg', 'xl'].indexOf(prefs.textSize);
+      const textSizeLabels = ['Très petit', 'Petit', 'Normal', 'Grand', 'Très grand'];
+      const sizeIndex = Math.max(0, ['xs', 'sm', 'md', 'lg', 'xl'].indexOf(prefs.textSize));
       const sizeSlider = document.getElementById('spTextSize');
       const sizeValue = document.getElementById('spTextSizeValue');
       if (sizeSlider && sizeValue) {
         sizeSlider.value = String(sizeIndex);
-        sizeSlider.setAttribute('aria-valuetext', `${sizeIndex + 1} sur 5`);
-        sizeValue.textContent = `${sizeIndex + 1} / 5`;
+        sizeSlider.setAttribute('aria-valuetext', textSizeLabels[sizeIndex] || 'Normal');
+        sizeValue.textContent = textSizeLabels[sizeIndex] || 'Normal';
       }
       document.querySelectorAll('#settingsPanel .sp-seg').forEach(seg => {
         const key = seg.getAttribute('data-pref');
@@ -275,11 +315,21 @@
         }
       });
       const colorInput = document.getElementById('spAccentColor');
-      const colorHexEl = document.getElementById('spAccentHex');
       const colorResetBtn = document.getElementById('btnResetAccentColor');
       if (colorInput && colorInput.value.toLowerCase() !== activeColor) colorInput.value = activeColor;
-      if (colorHexEl) colorHexEl.textContent = activeColor.toUpperCase();
       if (colorResetBtn) colorResetBtn.disabled = activeColor === DEFAULT_ACCENT_COLOR;
+      let matchedPreset = false;
+      document.querySelectorAll('#spAccentSwatches [data-accent-preset]').forEach(btn => {
+        const isMatch = (btn.getAttribute('data-accent-preset') || '').toLowerCase() === activeColor;
+        if (isMatch) matchedPreset = true;
+        btn.classList.toggle('is-active', isMatch);
+        btn.setAttribute('aria-pressed', String(isMatch));
+      });
+      const customWrap = document.querySelector('#spAccentSwatches .sp-accent-custom-btn');
+      if (customWrap) {
+        customWrap.classList.toggle('is-active', !matchedPreset);
+        customWrap.style.setProperty('--custom-sw', activeColor);
+      }
       document.querySelectorAll('#settingsPanel [data-pref-check]').forEach(cb => {
         cb.checked = !!prefs[cb.getAttribute('data-pref-check')];
       });

@@ -267,8 +267,8 @@
       },
       {
         id: 'internes',
-        title: '3. Mobilisation des ressources internes',
-        subtitle: 'Savoirs, stratégies et transfert',
+        title: '3. Utilisation des savoirs et stratégies',
+        subtitle: 'Ressources internes et transfert',
         cells: {
           A: ['Choisit des stratégies variées et transfère ses acquis avec aisance'],
           B: ['Applique les stratégies enseignées et fait des liens justes'],
@@ -279,8 +279,8 @@
       },
       {
         id: 'metacognition',
-        title: '4. Retour réflexif et régulation',
-        subtitle: 'Métacognition et ajustements',
+        title: '4. Vérification et correction du travail',
+        subtitle: 'Retour réflexif, métacognition et régulation',
         cells: {
           A: ['S’autoévalue, s’ajuste spontanément et explique ses choix'],
           B: ['Vérifie son travail et corrige la plupart de ses erreurs'],
@@ -291,8 +291,8 @@
       },
       {
         id: 'externes',
-        title: '5. Mobilisation des ressources externes',
-        subtitle: 'Adulte, pairs, référentiels, outils',
+        title: '5. Utilisation des outils et de l’aide',
+        subtitle: 'Ressources externes : référentiels, pairs, adulte',
         cells: {
           A: ['Choisit et exploite avec pertinence les ressources disponibles'],
           B: ['Consulte à bon escient les ressources pour soutenir son travail'],

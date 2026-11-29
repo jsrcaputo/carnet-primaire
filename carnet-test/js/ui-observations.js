@@ -1,3 +1,112 @@
+    const quickObsUiState = {
+      optionsOpen: false,
+      rosterOpen: false,
+      sidePanelManual: null
+    };
+
+    function resetQuickObsUiDisclosures({ openOptions = false } = {}) {
+      quickObsUiState.optionsOpen = Boolean(openOptions);
+      quickObsUiState.rosterOpen = false;
+      quickObsUiState.sidePanelManual = null;
+    }
+
+    function getQuickObsNavigableStudents() {
+      const sub = getCurrentSubjectConfig();
+      if (!sub) return [];
+      const termData = getActiveTermData();
+      const subData = termData && termData.subjectData ? termData.subjectData[sub.id] : null;
+      if (!subData || !subData.currentObsSession) return appState.students || [];
+      if (sub.isIlss) return appState.students || [];
+      return (appState.students || []).filter(student => isAssignmentForStudent(subData.currentObsSession, student));
+    }
+
+    function stepQuickObsStudent(delta) {
+      const list = getQuickObsNavigableStudents();
+      if (!list.length) return;
+      const idx = list.findIndex(student => student.id === appState.selectedStudentId);
+      const nextIdx = idx < 0
+        ? (delta >= 0 ? 0 : list.length - 1)
+        : (idx + delta + list.length) % list.length;
+      appState.selectedStudentId = list[nextIdx].id;
+      if (typeof ilssEditorStudentId !== 'undefined') ilssEditorStudentId = appState.selectedStudentId;
+      quickObsUiState.sidePanelManual = null;
+      renderQuickObsView();
+    }
+
+    function syncQuickObsRosterAndOptionsUi({ showOptions = true, optionsSummary = '' } = {}) {
+      const optBtn = document.getElementById('btnQoToggleOptions');
+      const optDrawer = document.getElementById('qoOptionsDrawer');
+      const optSummary = document.getElementById('qoOptionsActiveSummary');
+      if (optBtn) {
+        optBtn.classList.toggle('hidden', !showOptions);
+        optBtn.setAttribute('aria-expanded', String(Boolean(showOptions && quickObsUiState.optionsOpen)));
+      }
+      if (optDrawer) {
+        optDrawer.classList.toggle('hidden', !showOptions);
+      }
+      if (optSummary && optionsSummary) optSummary.textContent = optionsSummary;
+
+      const rosterBtn = document.getElementById('btnQoToggleRoster');
+      const rosterBox = document.getElementById('qoStudentBox');
+      if (rosterBtn) rosterBtn.setAttribute('aria-expanded', String(Boolean(quickObsUiState.rosterOpen)));
+      if (rosterBox) rosterBox.classList.toggle('hidden', !quickObsUiState.rosterOpen);
+    }
+
+    function syncQuickObsSidePanelUi({ hasContent = false, summaryText = '', forceOpen = false, isIlss = false } = {}) {
+      const toggleBtn = document.getElementById('btnQoToggleSidePanel');
+      const body = document.getElementById('qoSidePanelBody');
+      const optionalHint = document.getElementById('qoSideOptionalHint');
+      const summaryPill = document.getElementById('qoSideSummaryPill');
+      const isOpen = forceOpen
+        ? (quickObsUiState.sidePanelManual === null ? true : quickObsUiState.sidePanelManual)
+        : (quickObsUiState.sidePanelManual !== null ? quickObsUiState.sidePanelManual : hasContent);
+      if (toggleBtn) toggleBtn.setAttribute('aria-expanded', String(Boolean(isOpen)));
+      if (body) body.classList.toggle('hidden', !isOpen);
+      if (optionalHint) optionalHint.classList.toggle('hidden', Boolean(isIlss || hasContent));
+      if (summaryPill) {
+        summaryPill.textContent = summaryText || '';
+        summaryPill.classList.toggle('hidden', !summaryText);
+      }
+    }
+
+    function syncQuickObsStudentNavBar({ student, students, evaluatedCount, partialCount = 0, statusHtml = '', metaText = '' }) {
+      const total = students.length;
+      const idx = student ? students.findIndex(item => item.id === student.id) : -1;
+      const nameEl = document.getElementById('qoNavStudentName');
+      const metaEl = document.getElementById('qoNavStudentMeta');
+      const statusEl = document.getElementById('qoNavStudentStatus');
+      const counterEl = document.getElementById('qoEvaluatedCounter');
+      const progressEl = document.getElementById('qoProgressFill');
+      const prevBtn = document.getElementById('btnQoPrevStudent');
+      const nextBtn = document.getElementById('btnQoNextStudent');
+      const saveLbl = document.getElementById('btnCommitTopLabel');
+      if (nameEl) nameEl.textContent = student ? student.name : (total ? 'Choisir un élève' : 'Aucun élève');
+      if (metaEl) {
+        const posStr = idx >= 0 && total > 0 ? `${idx + 1}/${total}` : '';
+        metaEl.textContent = [posStr, metaText].filter(Boolean).join(' · ');
+      }
+      if (statusEl) {
+        if (statusHtml) {
+          statusEl.innerHTML = statusHtml;
+          statusEl.classList.remove('hidden');
+        } else {
+          statusEl.innerHTML = '';
+          statusEl.classList.add('hidden');
+        }
+      }
+      if (counterEl) {
+        counterEl.textContent = `${evaluatedCount}/${total} coté${evaluatedCount > 1 ? 's' : ''}${partialCount ? ` · ${partialCount} en cours` : ''}`;
+      }
+      if (progressEl) {
+        progressEl.style.width = total > 0 ? `${Math.round((evaluatedCount / total) * 100)}%` : '0%';
+      }
+      if (prevBtn) prevBtn.disabled = total <= 1;
+      if (nextBtn) nextBtn.disabled = total <= 1;
+      if (saveLbl) {
+        saveLbl.textContent = evaluatedCount > 0 ? `Enregistrer au carnet (${evaluatedCount}/${total})` : 'Enregistrer au carnet';
+      }
+    }
+
     function renderQuickObsView() {
       const sub = getCurrentSubjectConfig();
       if (sub && sub.isIlss) {
@@ -84,6 +193,10 @@
         appState.selectedStudentId = null;
         st = null;
       }
+      if (!st && targetedStudents.length > 0) {
+        appState.selectedStudentId = targetedStudents[0].id;
+        st = targetedStudents[0];
+      }
       const draft = st ? session.studentDrafts[st.id] : null;
       if (st && draft) {
         draft.gradeLevel = getObservationDraftGradeLevel(draft, st, session);
@@ -148,13 +261,14 @@
           mBtn.setAttribute('aria-pressed', String(isAct));
           mBtn.title = opt.hint;
           mBtn.className = isAct
-            ? 'px-2.5 py-1 rounded-md text-xs font-bold bg-indigo-600 text-white shadow-2xs transition cursor-pointer'
+            ? 'is-active px-2.5 py-1 rounded-md text-xs font-bold bg-indigo-600 text-white shadow-2xs transition cursor-pointer'
             : 'qo-mode-choice px-2.5 py-1 rounded-md text-xs font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer';
           mBtn.textContent = opt.label;
           mBtn.addEventListener('click', () => {
             if (session.obsMode === opt.id) return;
             session.obsMode = opt.id;
             session.selectedCustomRubricId = null;
+            if (opt.id === 'weighted') quickObsUiState.optionsOpen = true;
             if (opt.id === 'weighted' && !session.criteriaWeights) {
               session.criteriaWeights = getEffectiveCriteriaWeights(sub.id, repCycle, repScoredCriteria, null);
               session.usingPersoPreset = false;
@@ -264,7 +378,7 @@
             pBtn.setAttribute('aria-pressed', String(isMatchingPreset));
             pBtn.title = preset.hint || preset.label;
             pBtn.className = isMatchingPreset
-              ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow-2xs cursor-pointer transition'
+              ? 'is-active px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow-2xs cursor-pointer transition'
               : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer transition';
             pBtn.textContent = preset.label;
             pBtn.addEventListener('click', () => {
@@ -288,7 +402,7 @@
             ? 'Appliquer votre variante personnelle sauvegardée ou ajuster vos pourcentages'
             : 'Entrer vos propres pourcentages pour cette compétence';
           persoBtn.className = isPersoActive
-            ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow-2xs cursor-pointer transition'
+            ? 'is-active px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow-2xs cursor-pointer transition'
             : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer transition';
           persoBtn.addEventListener('click', () => {
             session.usingPersoPreset = true;
@@ -454,6 +568,17 @@
         cb.checked = session.linkTargets.includes(s.id);
         cb.addEventListener('change', () => {
           session.linkTargets = cb.checked ? [...session.linkTargets, s.id] : session.linkTargets.filter(id => id !== s.id);
+          const nextLinked = session.linkTargets.filter(id => siblings.some(item => item.id === id)).length;
+          const optSummary = document.getElementById('qoOptionsActiveSummary');
+          if (optSummary) {
+            const baseMode = effectiveObsMode === 'weighted'
+              ? 'Grille pondérée'
+              : effectiveObsMode === 'custom'
+                ? (activeCustomRubric ? activeCustomRubric.title : 'Grille personnelle')
+                : 'Grille d’appréciation';
+            optSummary.textContent = nextLinked > 0 ? `${baseMode} · +${nextLinked} comp.` : baseMode;
+          }
+          scheduleAppStateSave();
         });
         label.append(cb, document.createTextNode(getSubjectContextDisplay(s).partLabel));
         linkList.appendChild(label);
@@ -461,6 +586,17 @@
       document.getElementById('qoLinkedHint').textContent = sub.singleResult
         ? 'Résultat unique au bulletin : cette évaluation compte une seule fois (pondération fixée ici).'
         : 'La cote est copiée dans l’autre compétence (pondération indépendante).';
+
+      const optionsModeLabel = effectiveObsMode === 'weighted'
+        ? 'Grille pondérée'
+        : effectiveObsMode === 'custom'
+          ? (activeCustomRubric ? activeCustomRubric.title : 'Grille personnelle')
+          : 'Grille d’appréciation';
+      const linkedCount = (session.linkTargets || []).filter(id => siblings.some(s => s.id === id)).length;
+      const optionsSummaryLabel = linkedCount > 0
+        ? `${optionsModeLabel} · +${linkedCount} comp.`
+        : optionsModeLabel;
+      syncQuickObsRosterAndOptionsUi({ showOptions: true, optionsSummary: optionsSummaryLabel });
 
       let evaluatedCount = 0;
       let partialCount = 0;
@@ -474,12 +610,8 @@
         else if (r.hasData) partialCount++;
         else if (r.hasEvidence || hasObservationFeedback(d)) feedbackCount++;
       });
-      const counterEl = document.getElementById('qoEvaluatedCounter');
-      if (counterEl) {
-        counterEl.textContent = `${evaluatedCount}/${targetedStudents.length} coté(s)${partialCount ? ` · ${partialCount} en cours` : ''}`;
-      }
 
-      // 1. Top Student Selector Pills
+      // 1. Roster Drawer Student Pills
       const stuGrid = document.getElementById('qoStudentGrid');
       stuGrid.innerHTML = '';
       targetedStudents.forEach(student => {
@@ -508,6 +640,8 @@
         `;
         btn.addEventListener('click', () => {
           appState.selectedStudentId = student.id;
+          quickObsUiState.rosterOpen = false;
+          quickObsUiState.sidePanelManual = null;
           renderQuickObsView();
         });
         stuGrid.appendChild(btn);
@@ -515,6 +649,7 @@
 
       const liveBadgeEmpty = document.getElementById('qoSideLiveBadge');
       const resetOverrideBtnEmpty = document.getElementById('btnQoResetOverride');
+      const clearStudentBtn = document.getElementById('btnClearCurrentStudentObs');
       if (liveBadgeEmpty) {
         liveBadgeEmpty.classList.add('hidden');
         liveBadgeEmpty.textContent = '';
@@ -522,15 +657,26 @@
       if (resetOverrideBtnEmpty) resetOverrideBtnEmpty.classList.add('hidden');
 
       if (!st) {
-        document.getElementById('sgMajorityExplanation').textContent = 'Sélectionner un nom ci-dessus pour remplir la grille d’évaluation.';
+        syncQuickObsStudentNavBar({
+          student: null,
+          students: targetedStudents,
+          evaluatedCount,
+          partialCount,
+          statusHtml: '',
+          metaText: ''
+        });
+        if (clearStudentBtn) clearStudentBtn.classList.add('hidden');
+        document.getElementById('sgMajorityExplanation').textContent = targetedStudents.length
+          ? 'Choisissez un élève dans la barre ci-dessus pour commencer.'
+          : 'Aucun élève ne correspond aux niveaux sélectionnés.';
         document.getElementById('sgMatrixBody').innerHTML =
-          `<tr><td colspan="${(activeCustomRubric ? activeCustomRubric.levels.length : 5) + 1}" class="p-6 text-center text-sm font-semibold text-slate-600 bg-slate-50">Sélectionner un nom ci-dessus pour afficher et remplir la grille d’évaluation de l’élève.</td></tr>`;
+          `<tr><td colspan="${(activeCustomRubric ? activeCustomRubric.levels.length : 5) + 1}" class="p-6 text-center text-sm font-semibold text-slate-600 bg-slate-50">${targetedStudents.length ? 'Choisissez un élève pour afficher sa grille d’évaluation.' : 'Aucun élève dans ce filtre de niveaux.'}</td></tr>`;
         const selCountElEmpty = document.getElementById('qoSelectedTagsCount');
         if (selCountElEmpty) selCountElEmpty.textContent = '0 sélectionné(s)';
         const catTabsEmpty = document.getElementById('qoCategoryTabs');
         if (catTabsEmpty) catTabsEmpty.innerHTML = '';
         document.getElementById('qoQuickTags').innerHTML =
-          '<div class="text-xs text-slate-500">Sélectionner un nom pour cocher des observations.</div>';
+          '<div class="text-xs text-slate-500">Aucun élève sélectionné.</div>';
         document.getElementById('qoActiveStudentTagsStrip').innerHTML = '';
         document.getElementById('qoPreviousWritten').classList.add('hidden');
         ['qoCommentInput', 'qoStrengthsInput', 'qoChallengesInput'].forEach(id => {
@@ -538,7 +684,13 @@
           input.value = '';
           input.disabled = true;
         });
+        syncQuickObsSidePanelUi({ hasContent: false, summaryText: '', forceOpen: false, isIlss: false });
         return;
+      }
+
+      if (clearStudentBtn) {
+        clearStudentBtn.classList.remove('hidden');
+        clearStudentBtn.textContent = draft && draft.notEvaluated ? 'Retirer « Non évalué »' : 'Absent / Non évalué';
       }
 
       // 2. Compute the current student's live mark from the selected rubric statements
@@ -552,6 +704,27 @@
           ? getEffectiveCriteriaWeights(sub.id, cycle || 2, scoredCriteria, session.criteriaWeights)
           : {};
       const expEl = document.getElementById('sgMajorityExplanation');
+
+      const navStatusHtml = res.isNotEvaluated
+        ? `<span class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold bg-slate-100 text-slate-600 border-slate-200">Non évalué</span>`
+        : res.hasFinalGrade
+          ? `<span class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold ${getBadgeColorClasses(res.code)}">${res.code} (${res.pct}%)${draft.overrideCode ? '*' : ''}</span>`
+          : res.hasData
+            ? `<span class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold ${getBadgeColorClasses(res.code)}">${res.total}/${scoredCriteriaCount} · ${res.code}</span>`
+            : '';
+      const navMetaText = [
+        GRADE_LEVEL_LABELS[draft.gradeLevel] || '',
+        cycle ? CYCLE_LABELS[cycle] : '',
+        isModSub ? 'Bulletin modifié' : ''
+      ].filter(Boolean).join(' · ');
+      syncQuickObsStudentNavBar({
+        student: st,
+        students: targetedStudents,
+        evaluatedCount,
+        partialCount,
+        statusHtml: navStatusHtml,
+        metaText: navMetaText
+      });
 
       if (liveBadgeEmpty) {
         if (res.isNotEvaluated) {
@@ -581,7 +754,7 @@
         expEl.textContent = 'N/A — élève non évalué pour cette trace. Vous pouvez encore sélectionner des critères.';
       } else if (res.hasData) {
         const weightedSummaryHtml = (['weighted', 'custom'].includes(effectiveObsMode) && res.isWeighted && res.rawWeightedPct !== null)
-          ? `<span class="mr-1.5 text-indigo-300">Score analytique${res.isComplete ? '' : ' provisoire'} : <strong>${formatScoreNumber(res.earnedPointsTotal)} / ${formatScoreNumber(res.evaluatedWeightSum)} pts</strong> (${res.rawWeightedPct} % des critères cotés) ·</span>`
+          ? `<span class="mr-1.5 text-indigo-300">Score analytique${res.isComplete ? '' : ' provisoire'} : <strong>${formatScoreNumber(res.earnedPointsTotal)} / ${formatScoreNumber(res.evaluatedWeightSum)} pts</strong> ·</span>`
           : '';
         expEl.innerHTML = `
           ${weightedSummaryHtml}<strong>${res.total} / ${scoredCriteriaCount} critère(s) coté(s)</strong>
@@ -732,7 +905,7 @@
           const cBtn = document.createElement('button');
           cBtn.type = 'button';
           cBtn.title = cat.label;
-          cBtn.className = 'qo-category';
+          cBtn.className = `qo-category${isAct ? ' is-active' : ''}`;
           cBtn.setAttribute('aria-pressed', String(isAct));
           cBtn.innerHTML = `
             <span>${escapeHtml(cat.label)}</span>
@@ -760,11 +933,12 @@
         fieldset.appendChild(legend);
         activeCat.items.forEach(pair => {
           const tag = pair[side];
+          const isChecked = draft.tags.includes(tag);
           const label = document.createElement('label');
-          label.className = 'qo-choice';
+          label.className = `qo-choice${isChecked ? ' is-selected' : ''}`;
           const checkbox = document.createElement('input');
           checkbox.type = 'checkbox';
-          checkbox.checked = draft.tags.includes(tag);
+          checkbox.checked = isChecked;
           checkbox.addEventListener('change', () => {
             if (checkbox.checked) {
               draft.tags = draft.tags.filter(value => value !== pair[1 - side]);
@@ -817,6 +991,23 @@
         const input = document.getElementById(id);
         input.disabled = false;
         if (document.activeElement !== input) input.value = draft[field] || '';
+      });
+
+      const hasNoteText = Boolean(
+        (typeof draft.comment === 'string' && draft.comment.trim()) ||
+        (typeof draft.strengths === 'string' && draft.strengths.trim()) ||
+        (typeof draft.challenges === 'string' && draft.challenges.trim())
+      );
+      const summaryParts = [];
+      if (groups.strengths.length) summaryParts.push(`${groups.strengths.length} force${groups.strengths.length > 1 ? 's' : ''}`);
+      if (groups.challenges.length) summaryParts.push(`${groups.challenges.length} défi${groups.challenges.length > 1 ? 's' : ''}`);
+      if (groups.previous.length) summaryParts.push(`${groups.previous.length} obs.`);
+      if (hasNoteText) summaryParts.push('Note');
+      syncQuickObsSidePanelUi({
+        hasContent: hasObservationFeedback(draft),
+        summaryText: summaryParts.join(' · '),
+        forceOpen: false,
+        isIlss: false
       });
 
     }

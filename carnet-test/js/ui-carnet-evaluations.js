@@ -57,25 +57,25 @@
       const showGradeGroupLabels = isMulti && activeLvlFilter === 'ALL' && !isAccueilGroup();
       const currentWeightScope = [appState.activeGroupId, appState.activeTerm, sub.id].join('|');
       if (weightScope !== currentWeightScope) {
-        unlockedWeights.clear();
+        if (typeof syncLockedWeightsFromSubData === 'function') syncLockedWeightsFromSubData(subData);
         weightLevel = '';
         weightScope = currentWeightScope;
       }
       if (weightLevel && weightLevel !== 'ALL' && !presentLevels.includes(weightLevel)) {
-        unlockedWeights.clear();
         weightLevel = '';
       }
-      unlockedWeights.forEach(id => {
-        const asg = subData.assignments.find(item => item.id === id);
-        if (!asg || (weightLevel && weightLevel !== 'ALL' && !isAssignmentForLevel(asg, weightLevel))) {
-          unlockedWeights.delete(id);
-        }
-      });
-      if (!unlockedWeights.size) weightLevel = '';
-      document.getElementById('btnWeightMode').setAttribute('aria-expanded', String(weightMode));
+      const canUseWeightMode = subData.assignments.length > 1;
+      if (!canUseWeightMode && weightMode) weightMode = false;
+      const btnWeightModeEl = document.getElementById('btnWeightMode');
+      if (btnWeightModeEl) {
+        btnWeightModeEl.classList.toggle('hidden', !canUseWeightMode);
+        btnWeightModeEl.setAttribute('aria-expanded', String(weightMode));
+      }
       const weightControls = document.getElementById('weightControls');
-      if (weightMode) weightControls.classList.remove('is-closing');
-      weightControls.classList.toggle('hidden', !weightMode);
+      if (weightControls) {
+        if (weightMode) weightControls.classList.remove('is-closing');
+        weightControls.classList.toggle('hidden', !weightMode || !canUseWeightMode);
+      }
       const filterButton = document.getElementById('btnClearStudentFilter');
       filterButton.classList.toggle('hidden', !gbFilter);
       filterButton.textContent = gbFilter ? `Recherche : ${gbFilter} ✕` : '';
@@ -84,10 +84,10 @@
         ? subData.assignments.filter(a => isAssignmentForLevel(a, activeLvlFilter))
         : subData.assignments;
       const extraHeaders = [
-        { label: 'Moy. Travaux', sub: 'Pondérée /100', minW: 'min-w-[115px]', width: 115 },
-        { label: 'Jugement professionnel', sub: 'Barème et repères', minW: 'min-w-[145px]', width: 145 },
-        { label: 'Note finale', sub: 'Modifiable', minW: 'min-w-[135px]', width: 135 },
-        { label: 'Commentaires au bulletin', sub: 'Rédaction ou banque de choix', minW: '', width: 420 }
+        { label: 'Jugement professionnel', sub: 'Barème et repères', minW: 'min-w-[145px]', width: 145, colClass: 'gb-col-bareme' },
+        { label: 'Moy. Travaux', sub: 'Pondérée /100', minW: 'min-w-[115px]', width: 115, colClass: 'gb-col-avg' },
+        { label: 'Note finale', sub: 'Modifiable', minW: 'min-w-[135px]', width: 135, colClass: 'gb-col-final' },
+        { label: 'Commentaires au bulletin', sub: 'Rédaction ou banque de choix', minW: '', width: 420, colClass: 'gb-col-comment' }
       ];
       const extraColsWidth = extraHeaders.reduce((sum, eh) => sum + eh.width, 0);
       const gradebookTable = scrollContainerEl.querySelector('table');
@@ -172,18 +172,20 @@
         const boxValid = isAssignmentWeightBoxValid(subData, asg);
         const weightBoxClasses = boxValid
           ? 'bg-slate-800 border-slate-700 text-indigo-200 focus-within:ring-1 focus-within:ring-indigo-400'
-          : 'bg-red-950 border-red-500 text-red-200 ring-2 ring-red-500';
+          : (weightMode
+            ? 'bg-amber-950/75 border-amber-400 text-amber-100 ring-1 ring-amber-400'
+            : 'bg-red-950 border-red-500 text-red-200 ring-2 ring-red-500');
         const displayedWeight = getAssignmentWeightForLevel(asg, activeLvlFilter !== 'ALL' ? activeLvlFilter : '');
         const targets = getAssignmentTargetLevels(asg);
         const linkedReadonly = asg.linkId && asg.linkOrigin === false && activeSub.singleResult;
         const isPinned = isWeightPinned(asg.id);
         const canEditWeight = !linkedReadonly;
         const lockTitle = linkedReadonly ? 'Pondération définie dans la compétence d’origine'
-          : isPinned ? 'Pondération figée (ne bouge pas automatiquement) — cliquer pour libérer'
-          : 'Pondération libre (s’ajuste automatiquement) — cliquer pour figer';
+          : isPinned ? 'Pondération fixée (conservée même en quittant) — cliquer pour libérer'
+          : 'Pondération libre (s’ajuste automatiquement) — cliquer pour fixer';
         const weightTools = weightMode ? `
           <span class="weight-tools no-print">
-            <button type="button" class="weight-lock${isPinned ? ' is-pinned' : ''}" data-weight-lock="${escapeHtml(asg.id)}" aria-label="${escapeHtml(lockTitle + ' : ' + asg.title)}" aria-pressed="${isPinned}" title="${escapeHtml(lockTitle)}" ${linkedReadonly ? 'disabled' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="${isPinned ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.7-1.5'}"/><path d="M12 15v2"/></svg><span>${isPinned ? 'Figé' : 'Libre'}</span></button>
+            <button type="button" class="weight-lock${isPinned ? ' is-pinned' : ''}" data-weight-lock="${escapeHtml(asg.id)}" aria-label="${escapeHtml(lockTitle + ' : ' + asg.title)}" aria-pressed="${isPinned}" title="${escapeHtml(lockTitle)}" ${linkedReadonly ? 'disabled' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="${isPinned ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.7-1.5'}"/><path d="M12 15v2"/></svg><span>${isPinned ? 'Fixé' : 'Libre'}</span></button>
             ${canEditWeight ? `<button type="button" data-weight-step="-1" data-weight-id="${escapeHtml(asg.id)}" aria-label="Diminuer la pondération de ${escapeHtml(asg.title)}" title="Diminuer de 1 %">▼</button><button type="button" data-weight-step="1" data-weight-id="${escapeHtml(asg.id)}" aria-label="Augmenter la pondération de ${escapeHtml(asg.title)}" title="Augmenter de 1 %">▲</button>` : ''}
           </span>` : '';
         const targetBadgeHtml = isMulti
@@ -201,7 +203,7 @@
         }
         th.innerHTML = `
           <div class="flex items-center justify-center gap-1 px-1">
-            <button type="button" data-title-view="${escapeHtml(asg.id)}" class="asg-title-view" title="${asg.isObservation ? 'Modifier cette évaluation observable, sa grille et ses données' : 'Modifier cette évaluation et ses paramètres'}"><span class="asg-title-text">${escapeHtml(asg.title || 'Évaluation sans titre')}</span></button>
+            <button type="button" data-title-view="${escapeHtml(asg.id)}" class="asg-title-view" title="${asg.isObservation ? 'Modifier cette évaluation observable, sa grille et ses données' : 'Modifier le nom, le /sur ou la date'}"><span class="asg-title-text">${escapeHtml(asg.title || 'Évaluation sans titre')}</span><svg class="asg-title-edit-ico no-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
             ${prefs.coloredColumns ? `
               <button type="button" class="column-color-trigger no-print" data-column-color-trigger="${escapeHtml(asg.id)}" aria-label="Choisir la couleur de la colonne ${escapeHtml(asg.title || 'sans titre')}" title="Choisir une couleur de colonne" aria-expanded="false">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5 4 4L9 19H5v-4Z"/><path d="m12.5 7.5 4 4M5 21h3"/><path d="M19 3l2 2-2.5 2.5-2-2Z"/></svg>
@@ -222,11 +224,28 @@
           ${multiWeightSubHtml}
           ${prefs.coloredColumns ? `
             <div class="column-color-popover hidden no-print" data-column-color-popover="${escapeHtml(asg.id)}" role="group" aria-label="Couleur de la colonne ${escapeHtml(asg.title || 'sans titre')}">
-              <label>
-                <span>Couleur de colonne</span>
-                <input type="color" data-column-color-picker="${escapeHtml(asg.id)}" value="${escapeHtml(isValidColumnColor(asg.columnColor) ? asg.columnColor : '#93b7ef')}" aria-label="Couleur de la colonne ${escapeHtml(asg.title || 'sans titre')}">
-              </label>
-              <button type="button" data-column-color-reset="${escapeHtml(asg.id)}" ${isValidColumnColor(asg.columnColor) ? '' : 'disabled'}>Réinitialiser</button>
+              <div class="col-color-title">Teinte de la colonne</div>
+              <div class="col-color-swatches">
+                ${[
+                  ['#93c5fd', 'Bleu ciel'],
+                  ['#a5b4fc', 'Lavande'],
+                  ['#c4b5fd', 'Mauve'],
+                  ['#f0abfc', 'Orchidée'],
+                  ['#fda4af', 'Rose'],
+                  ['#fdba74', 'Pêche'],
+                  ['#fcd34d', 'Soleil'],
+                  ['#bef264', 'Lime'],
+                  ['#86efac', 'Menthe'],
+                  ['#5eead4', 'Turquoise'],
+                  ['#67e8f9', 'Lagon'],
+                  ['#cbd5e1', 'Gris doux']
+                ].map(([hex, label]) => `<button type="button" class="col-color-swatch${asg.columnColor === hex ? ' is-active' : ''}" data-column-color-swatch="${escapeHtml(asg.id)}" data-color-hex="${hex}" style="--col-sw:${hex}" title="${label}" aria-label="${label}"></button>`).join('')}
+                <label class="col-color-custom" title="Autre couleur personnalisée">
+                  <span aria-hidden="true">＋</span>
+                  <input type="color" data-column-color-picker="${escapeHtml(asg.id)}" value="${escapeHtml(isValidColumnColor(asg.columnColor) ? asg.columnColor : '#93c5fd')}" aria-label="Autre couleur pour ${escapeHtml(asg.title || 'sans titre')}">
+                </label>
+              </div>
+              <button type="button" data-column-color-reset="${escapeHtml(asg.id)}" ${isValidColumnColor(asg.columnColor) ? '' : 'disabled'}>Aucune couleur</button>
             </div>
           ` : ''}
         `;
@@ -235,7 +254,7 @@
 
       extraHeaders.forEach(eh => {
         const th = document.createElement('th');
-        th.className = `p-2 font-semibold text-center border-l border-slate-800 ${eh.minW}`;
+        th.className = `p-2 font-semibold text-center border-l border-slate-800 ${eh.minW} ${eh.colClass || ''}`.trim();
         th.style.width = `${eh.width}px`;
         th.innerHTML = `<div>${eh.label}</div><div class="text-[10px] text-slate-400 font-normal">${eh.sub}</div>`;
         headerRow.appendChild(th);
@@ -272,13 +291,39 @@
           trigger.setAttribute('aria-expanded', String(willOpen));
         });
       });
+      headerRow.querySelectorAll('[data-column-color-swatch]').forEach(swatch => {
+        swatch.addEventListener('click', () => {
+          const assignmentId = swatch.getAttribute('data-column-color-swatch');
+          const hex = (swatch.getAttribute('data-color-hex') || '').toLowerCase();
+          const assignment = subData.assignments.find(item => item.id === assignmentId);
+          if (!assignment || !hex) return;
+          assignment.columnColor = hex;
+          const popover = headerRow.querySelector(`[data-column-color-popover="${assignment.id}"]`);
+          const reset = headerRow.querySelector(`[data-column-color-reset="${assignment.id}"]`);
+          const input = headerRow.querySelector(`[data-column-color-picker="${assignment.id}"]`);
+          if (input) input.value = hex;
+          if (reset) reset.disabled = false;
+          if (popover) {
+            popover.querySelectorAll('[data-column-color-swatch]').forEach(btn => {
+              btn.classList.toggle('is-active', btn === swatch);
+            });
+            popover.classList.add('hidden');
+          }
+          headerRow.querySelector(`[data-column-color-trigger="${assignment.id}"]`)?.setAttribute('aria-expanded', 'false');
+          refreshColumnTint(assignment);
+          scheduleAppStateSave();
+          notifyUpdate(`Couleur appliquée à « ${assignment.title} »`);
+        });
+      });
       headerRow.querySelectorAll('[data-column-color-picker]').forEach(input => {
         const assignment = subData.assignments.find(item => item.id === input.getAttribute('data-column-color-picker'));
         if (!assignment) return;
         const reset = headerRow.querySelector(`[data-column-color-reset="${assignment.id}"]`);
+        const popover = headerRow.querySelector(`[data-column-color-popover="${assignment.id}"]`);
         input.addEventListener('input', () => {
           assignment.columnColor = input.value.toLowerCase();
           if (reset) reset.disabled = false;
+          if (popover) popover.querySelectorAll('[data-column-color-swatch]').forEach(btn => btn.classList.remove('is-active'));
           refreshColumnTint(assignment);
           scheduleAppStateSave();
         });
@@ -290,11 +335,13 @@
           if (!assignment) return;
           delete assignment.columnColor;
           const input = headerRow.querySelector(`[data-column-color-picker="${assignment.id}"]`);
-          if (input) {
-            input.value = '#93b7ef';
+          const popover = headerRow.querySelector(`[data-column-color-popover="${assignment.id}"]`);
+          if (input) input.value = '#93c5fd';
+          if (popover) {
+            popover.querySelectorAll('[data-column-color-swatch]').forEach(btn => btn.classList.remove('is-active'));
+            popover.classList.add('hidden');
           }
           button.disabled = true;
-          headerRow.querySelector(`[data-column-color-popover="${assignment.id}"]`)?.classList.add('hidden');
           headerRow.querySelector(`[data-column-color-trigger="${assignment.id}"]`)?.setAttribute('aria-expanded', 'false');
           refreshColumnTint(assignment);
           scheduleAppStateSave();
@@ -362,16 +409,33 @@
             renderAll();
           };
           if (!linked.length) {
-            if (btn.getAttribute('data-confirm') !== 'yes') {
-              btn.setAttribute('data-confirm', 'yes');
-              btn.textContent = 'Confirmer ?';
-              btn.setAttribute('aria-label', `Confirmer la suppression de ${delTarget.title}`);
-              window.setTimeout(() => {
-                if (!btn.isConnected) return;
-                btn.removeAttribute('data-confirm');
-                btn.textContent = '✕';
-                btn.setAttribute('aria-label', `Supprimer l’évaluation ${delTarget.title}`);
-              }, 3000);
+            const gradedCount = Object.values(subData.studentRecords || {}).filter(rec => {
+              if (!isRecord(rec) || !isRecord(rec.scores)) return false;
+              const raw = rec.scores[asgId];
+              return raw !== undefined && raw !== null && String(raw).trim() !== '';
+            }).length;
+            const confirmModal = document.getElementById('modalDeleteAssignmentConfirm');
+            if (confirmModal) {
+              const titleEl = document.getElementById('delAsgConfirmTitle');
+              const msgEl = document.getElementById('delAsgConfirmMessage');
+              if (titleEl) titleEl.textContent = `Supprimer « ${delTarget.title || 'cette évaluation'} » ?`;
+              if (msgEl) {
+                msgEl.textContent = gradedCount > 0
+                  ? `${gradedCount} résultat${gradedCount > 1 ? 's' : ''} déjà saisi${gradedCount > 1 ? 's' : ''} dans cette colonne seront supprimés.`
+                  : 'Aucune note n’est encore saisie dans cette colonne.';
+              }
+              const closeConfirm = () => {
+                confirmModal.classList.add('hidden');
+                confirmModal.classList.remove('flex');
+              };
+              const okBtn = document.getElementById('btnDelAsgConfirmOk');
+              const cancelBtn = document.getElementById('btnDelAsgConfirmCancel');
+              const closeBtn = document.getElementById('btnDelAsgConfirmClose');
+              if (okBtn) okBtn.onclick = () => { closeConfirm(); doDelete(false); };
+              if (cancelBtn) cancelBtn.onclick = closeConfirm;
+              if (closeBtn) closeBtn.onclick = closeConfirm;
+              confirmModal.classList.remove('hidden');
+              confirmModal.classList.add('flex');
               return;
             }
             doDelete(false);
@@ -776,14 +840,14 @@
                 : isStatusREP
                   ? `<span>REP · En reprise</span>`
                   : hasNotEvaluatedTrace
-                    ? `<span>N/A (coté)</span>`
+                    ? `<span>Exempté</span>`
                     : hasScore
                       ? `<span>${escapeHtml(codeStr)} (${escapeHtml(rawScore)}%)${meta && meta.overrideCode ? '<span class="adj-star" title="Note ajustée manuellement par l’enseignant">*</span>' : ''}</span>`
                       : hasPartialTrace
                         ? `<span>En cours (${traceObsRes.total}/${scoredTraceCriteriaCount})</span>`
                         : hasFormativeOnlyTrace
-                          ? `<span>Rétroaction (*)</span>`
-                          : `<span>- (Modifier)</span>`;
+                          ? `<span>Rétroaction</span>`
+                          : `<span>À remplir</span>`;
             if (meta && meta.linkedCopy && hasScore) {
               btnTrace.insertAdjacentHTML('beforeend', '<span class="linked-grade-warning" aria-hidden="true">!</span>');
             }
@@ -903,16 +967,9 @@
           tr.appendChild(td);
         });
 
-        // 3. Moyenne Travaux
-        const tdAvg = document.createElement('td');
-        tdAvg.className = 'p-2 text-center font-bold text-slate-800 border-r border-slate-100 whitespace-nowrap';
-        tdAvg.id = `cell_avg_${st.id}`;
-        tdAvg.innerHTML = renderAssignmentAverage(summary);
-        tr.appendChild(tdAvg);
-
-        // 4. Barème button
+        // 3. Barème button
         const tdBareme = document.createElement('td');
-        tdBareme.className = 'p-2 text-center border-r border-slate-100';
+        tdBareme.className = 'p-2 text-center border-r border-slate-100 gb-col-bareme';
         const btnBareme = document.createElement('button');
         btnBareme.type = 'button';
         const barBadgeClass = summary.baremeRes.hasFinalGrade
@@ -933,55 +990,55 @@
         tdBareme.appendChild(btnBareme);
         tr.appendChild(tdBareme);
 
-        // 5. Final Judgment (% input + Letter badge)
-        const tdFinal = document.createElement('td');
-        tdFinal.className = 'p-2 text-center border-r border-slate-100';
-        const finalWrap = document.createElement('div');
-        finalWrap.className = 'flex items-center justify-center gap-1';
+        // 4. Moyenne Travaux
+        const tdAvg = document.createElement('td');
+        tdAvg.className = 'p-2 text-center font-bold text-slate-800 border-r border-slate-100 whitespace-nowrap gb-col-avg';
+        tdAvg.id = `cell_avg_${st.id}`;
+        tdAvg.innerHTML = renderAssignmentAverage(summary);
+        tr.appendChild(tdAvg);
 
-        const inputFinal = document.createElement('input');
-        inputFinal.type = 'text';
-        inputFinal.readOnly = true;
-        inputFinal.setAttribute('aria-label', 'Jugement final (cliquer pour ajuster)');
-        inputFinal.placeholder = summary.autoCombinedPct !== null ? String(summary.autoCombinedPct) : 'Auto';
-        inputFinal.value = rec.finalJudgmentOverride !== '' ? rec.finalJudgmentOverride : '';
-        inputFinal.title = 'Cliquer pour choisir une note finale';
-        inputFinal.className = 'final-grade-trigger px-1 py-1 text-center rounded border border-slate-300 text-xs font-bold cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500';
-        const openFinalPicker = (ev) => {
-          const r = inputFinal.getBoundingClientRect();
-          const x = ev && ev.clientX ? ev.clientX : r.left;
-          const y = ev && ev.clientY ? ev.clientY : r.bottom;
-          const cur = computeStudentSubjectSummary(appState.activeTerm, sub.id, st.id).finalLetter;
-          openGradePicker(x, y, {
-            current: rec.finalJudgmentOverride !== '' ? cur : null,
-            onPick: (g) => {
-              rec.finalJudgmentOverride = g ? g.pct : '';
-              inputFinal.value = g ? String(g.pct) : '';
-              updateGradebookRowSummaryOnly();
-              notifyUpdate(g ? `Note finale de ${st.name} : ${g.code} (${g.pct}%)` : `Note finale de ${st.name} : automatique`);
-            }
-          });
-        };
-        inputFinal.addEventListener('click', openFinalPicker);
-        inputFinal.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openFinalPicker(null); } });
+        // 5. Note finale : bouton unique et clair (sans faux champ texte lecture seule)
+        const tdFinal = document.createElement('td');
+        tdFinal.className = 'p-2 text-center border-r border-slate-100 gb-col-final';
+        const finalWrap = document.createElement('div');
+        finalWrap.className = 'flex items-center justify-center';
 
         const badgeFinal = document.createElement('button');
         badgeFinal.type = 'button';
         badgeFinal.id = `cell_final_badge_${st.id}`;
-        badgeFinal.title = 'Cliquer pour modifier la note finale';
+        const isFinalAdjusted = rec.finalJudgmentOverride !== '';
+        badgeFinal.title = isFinalAdjusted
+          ? `Note finale ajustée manuellement${summary.autoCombinedPct !== null ? ` (calcul auto : ${summary.autoCombinedPct} %)` : ''} — cliquer pour modifier`
+          : 'Cliquer pour ajuster la note finale';
         badgeFinal.setAttribute('aria-label', `Modifier la note finale de ${st.name}`);
-        badgeFinal.className = `final-grade-btn px-1.5 py-0.5 rounded border text-[11px] font-extrabold whitespace-nowrap ${getBadgeColorClasses(summary.finalLetter)}`;
-        badgeFinal.textContent = summary.finalPct !== null ? `${summary.finalLetter} (${summary.finalPct}%)${rec.finalJudgmentOverride !== '' ? '*' : ''}` : '—';
+        badgeFinal.className = `final-grade-btn final-grade-btn--unified px-2.5 py-1 rounded-lg border text-xs font-extrabold whitespace-nowrap cursor-pointer ${getBadgeColorClasses(summary.finalLetter)}`;
+        badgeFinal.textContent = summary.finalPct !== null
+          ? `${summary.finalLetter} · ${summary.finalPct} %${isFinalAdjusted ? '*' : ''}`
+          : 'Choisir';
+        const openFinalPicker = (ev) => {
+          const r = badgeFinal.getBoundingClientRect();
+          const x = ev && ev.clientX ? ev.clientX : r.left;
+          const y = ev && ev.clientY ? ev.clientY : r.bottom;
+          const liveSummary = computeStudentSubjectSummary(appState.activeTerm, sub.id, st.id);
+          openGradePicker(x, y, {
+            current: rec.finalJudgmentOverride !== '' ? liveSummary.finalLetter : null,
+            autoPct: liveSummary.autoCombinedPct,
+            onPick: (g) => {
+              rec.finalJudgmentOverride = g ? g.pct : '';
+              updateGradebookRowSummaryOnly();
+              notifyUpdate(g ? `Note finale de ${st.name} : ${g.code} (${g.pct}%)` : `Note finale de ${st.name} : calcul automatique`);
+            }
+          });
+        };
         badgeFinal.addEventListener('click', openFinalPicker);
 
-        finalWrap.appendChild(inputFinal);
         finalWrap.appendChild(badgeFinal);
         tdFinal.appendChild(finalWrap);
         tr.appendChild(tdFinal);
 
         // 6. Comment input + Banque de commentaires button
         const tdComm = document.createElement('td');
-        tdComm.className = 'p-2';
+        tdComm.className = 'p-2 gb-col-comment';
         const commWrap = document.createElement('div');
         commWrap.className = 'comment-cell-wrap';
         const inputComm = document.createElement('input');
@@ -997,9 +1054,9 @@
         const btnCb = document.createElement('button');
         btnCb.type = 'button';
         btnCb.className = 'btn-open-cb no-print';
-        btnCb.title = 'Banque et synthèse de commentaires (sans répétition du prénom)';
+        btnCb.title = 'Ouvrir la banque et l’assistant de commentaires';
         btnCb.setAttribute('aria-label', `Ouvrir la banque de commentaires pour ${st.name}`);
-        btnCb.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg>`;
+        btnCb.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg><span>Banque</span>`;
         btnCb.addEventListener('click', () => {
           openCommentBankModal(st.id, sub.id, appState.activeTerm);
         });

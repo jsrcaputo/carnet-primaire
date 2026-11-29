@@ -93,8 +93,8 @@
           fallbackTarget: '#dashOverviewSection',
           title: 'Vos deux vues utiles',
           body: () => isCurrentGroupDemo()
-            ? 'Voici une classe fictive pour tester librement. Passez d’ici entre « À faire » pour vos suivis en cours et « Vigie élèves » pour voir tout le groupe d’un coup d’œil.'
-            : 'Passez d’ici entre « À faire » pour vos corrections et reprises en cours, et « Vigie élèves » pour repérer en 10 secondes les élèves à soutenir.',
+            ? 'Voici une classe fictive pour tester librement. Passez d’ici entre « À faire » pour vos suivis en cours et « Suivi des élèves » pour voir tout le groupe d’un coup d’œil.'
+            : 'Passez d’ici entre « À faire » pour vos corrections et reprises en cours, et « Suivi des élèves » pour repérer en 10 secondes les élèves à soutenir.',
           placement: 'bottom',
           padding: 8,
           when: () => typeof appState !== 'undefined' && Array.isArray(appState.students) && appState.students.length > 0
@@ -106,13 +106,13 @@
           title: () => isCurrentGroupPreschool() ? 'Les 5 domaines du préscolaire' : 'Suivi par compétence',
           body: () => {
             if (typeof appState !== 'undefined' && (!appState.students || appState.students.length === 0)) {
-              return 'Ajoutez d’abord vos élèves pour activer vos suivis de correction et votre vigie de classe.';
+              return 'Ajoutez d’abord vos élèves pour activer vos suivis de correction et votre suivi de classe.';
             }
             return isCurrentGroupPreschool()
-              ? 'Chaque ligne suit un domaine du préscolaire, sans pourcentage. Cliquez dessus pour observer la classe ou utilisez « + » pour lancer une trace.'
+              ? 'Chaque ligne suit un domaine du préscolaire, sans pourcentage. Cliquez sur un domaine pour ouvrir le carnet et lancer une observation.'
               : isCurrentGroupAccueil()
-                ? 'Chaque ligne suit une compétence. En ILSS, les résultats s’expriment en paliers et en cotes, sans pourcentage; la mathématique garde sa pondération. Cliquez sur une ligne pour l’ouvrir.'
-                : 'Chaque ligne suit une compétence du bulletin avec son avancement et sa pondération. Cliquez dessus pour l’ouvrir ou utilisez « + » pour ajouter un travail.';
+                ? 'Chaque ligne suit une compétence. En ILSS, les résultats s’expriment en paliers et en cotes, sans pourcentage; la mathématique garde sa pondération. Cliquez sur une matière pour l’ouvrir.'
+                : 'Chaque matière regroupe ses compétences avec son avancement. Cliquez sur une matière pour dérouler ses compétences et ouvrir le carnet.';
           },
           placement: 'top',
           padding: 8,
@@ -149,10 +149,10 @@
         {
           id: 'students-row',
           target: '#studentManagerList > [data-student-id]:first-child',
-          title: () => isCurrentGroupAccueil() ? 'L’année réelle de chaque élève' : 'Niveau, adaptations et bulletin modifié',
+          title: () => isCurrentGroupAccueil() ? 'L’année réelle de chaque élève' : 'Niveau, plan d’intervention et bulletin modifié',
           body: () => isCurrentGroupAccueil()
-            ? 'En classe d’accueil, choisissez l’année scolaire de chaque élève : les grilles de mathématique et les repères ILSS s’ajustent à son cycle. Vous pouvez aussi noter des adaptations.'
-            : 'Le niveau choisi ici règle automatiquement les grilles du bon cycle. Juste à côté, vous pouvez aussi noter des adaptations ou activer un bulletin modifié.',
+            ? 'En classe d’accueil, choisissez l’année scolaire de chaque élève : les grilles de mathématique et les repères ILSS s’ajustent à son cycle. Vous pouvez aussi indiquer un plan d’intervention.'
+            : 'Le niveau choisi ici règle automatiquement les grilles du bon cycle. Juste à côté, vous pouvez aussi indiquer un plan d’intervention ou activer un bulletin modifié.',
           placement: 'bottom',
           padding: 8,
           when: () => typeof appState !== 'undefined' && Array.isArray(appState.students) && appState.students.length > 0
@@ -246,23 +246,23 @@
     },
 
     quickObs: {
-      label: 'Trace observable',
+      label: 'Évaluation observable',
       autoOffer: true,
       steps: [
         {
           id: 'qo-title',
           target: '.test-trace-save-bar',
           title: 'Nommer et enregistrer',
-          body: 'Donnez un nom à votre activité observée ici. Quand vous avez fini, cliquez sur « Enregistrer au carnet » pour créer la colonne.',
+          body: 'Donnez un nom à votre activité observée ici. Quand vous avez fini, cliquez sur « Enregistrer au carnet » en haut à droite pour créer la colonne.',
           placement: 'bottom',
           padding: 8
         },
         {
           id: 'qo-modes',
-          target: '#qoModeSegment',
-          fallbackTarget: '#qoToolModeBar',
-          title: 'Trois modes de grille',
-          body: 'Passez ici d’une grille rapide à une grille pondérée ou créez votre propre grille sur mesure selon l’activité observée.',
+          target: '#btnQoToggleOptions',
+          fallbackTarget: '#qoOptionsDrawer',
+          title: 'Options de la grille',
+          body: 'Cliquez sur « Options » pour passer d’une grille d’appréciation à une grille pondérée, créer votre propre grille ou lier une autre compétence.',
           placement: 'bottom',
           padding: 8,
           when: () => !isCurrentSubjectIlss()
@@ -270,22 +270,22 @@
         {
           id: 'qo-grid',
           target: '#observationPrintGrid',
-          fallbackTarget: '#qoStudentBox',
+          fallbackTarget: '#qoStudentNavCard',
           title: 'Observer en un clic',
           body: () => isCurrentSubjectIlss()
-            ? 'Choisissez un élève en haut, puis cochez dans chaque rangée la manifestation observée, du palier 1 au palier 5 : le palier se propose tout seul et reste modifiable à droite.'
-            : 'Choisissez un élève en haut, puis cliquez une case par rangée : la cote se calcule toute seule. Vous pouvez aussi passer en grille pondérée ou créer la vôtre.',
+            ? 'Le premier élève est déjà prêt : cochez une manifestation par rangée, du palier 1 au palier 5, puis passez à l’élève suivant avec les flèches.'
+            : 'Le premier élève est déjà sélectionné : cliquez une case par rangée et la cote se calcule toute seule. Passez ensuite à l’élève suivant en un clic.',
           placement: 'top',
           padding: 8
         },
         {
           id: 'qo-side',
           target: '#qoSidePanel',
-          title: () => isCurrentSubjectIlss() ? 'Palier, cote, forces et défis' : 'Forces, défis et notes rapides',
+          title: () => isCurrentSubjectIlss() ? 'Palier, cote, forces et défis' : 'Observations et notes (optionnel)',
           body: () => isCurrentSubjectIlss()
             ? 'Ici, confirmez ou ajustez le palier et la cote, cochez des forces ou des défis et ajoutez une note. Tout se regroupe ensuite pour rédiger vos commentaires plus vite.'
-            : 'Cochez ici des forces ou des défis et ajoutez une note rapide. Tout se regroupe ensuite pour rédiger vos commentaires de bulletin plus vite.',
-          placement: 'left',
+            : 'Ouvrez cette section au besoin pour cocher des forces ou des défis et ajouter une note rapide qui vous aidera à rédiger vos commentaires de bulletin.',
+          placement: 'top',
           padding: 8
         }
       ]

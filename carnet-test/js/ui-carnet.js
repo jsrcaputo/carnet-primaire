@@ -60,8 +60,9 @@
       }
       document.querySelectorAll('.term-btn').forEach(btn => {
         const t = btn.getAttribute('data-term');
-        btn.setAttribute('aria-pressed', String(!isGlobal && !isHome && t === appState.activeTerm));
-        if (!isGlobal && !isHome && t === appState.activeTerm) {
+        const isCurrentTerm = !isGlobal && t === appState.activeTerm;
+        btn.setAttribute('aria-pressed', String(isCurrentTerm));
+        if (isCurrentTerm) {
           btn.className = 'term-btn px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-indigo-600 text-white shadow-xs';
         } else {
           btn.className = 'term-btn px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-300 hover:text-white';
@@ -75,6 +76,9 @@
         } else {
           grBtn.className = 'px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-amber-300 hover:bg-amber-500/20 flex items-center gap-1';
         }
+      }
+      if (typeof applyPrefs === 'function' && typeof prefs !== 'undefined' && prefs.perTermAccent) {
+        applyPrefs();
       }
     }
 
@@ -154,7 +158,11 @@
             ? sub.partLabel
             : (sub.tabLabel || (sub.group ? sub.groupLabel : sub.shortName));
         if (sub.id === 'ccq_global') btn.setAttribute('aria-label', sub.shortName);
-        btn.innerHTML = `<svg class="subject-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg><span class="truncate">${escapeHtml(label)}</span>`;
+        const hasMultiParts = Boolean(sub.group && sub.group !== 'presco');
+        const chevronHtml = hasMultiParts
+          ? `<span class="subject-group-chevron" aria-hidden="true">${expandedSubjectGroup === sub.group ? '▾' : '▸'}</span>`
+          : '';
+        btn.innerHTML = `<svg class="subject-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg><span class="truncate">${escapeHtml(label)}</span>${chevronHtml}`;
         btn.addEventListener('click', () => {
           if (sub.group && sub.group !== 'presco') {
             expandedSubjectGroup = expandedSubjectGroup === sub.group ? null : sub.group;
@@ -213,8 +221,9 @@
 
     function renderNavTabs() {
       const hasGroup = hasActiveGroup();
+      const hasSpecialistProfile = Boolean(appState.specialistProfile && appState.specialistProfile.active);
       const isLandingPortal = Boolean(landingPortalRequested);
-      document.documentElement.classList.toggle('no-active-group', !hasGroup || isLandingPortal);
+      document.documentElement.classList.toggle('no-active-group', (!hasGroup && !hasSpecialistProfile) || isLandingPortal);
       const views = ['viewHome', 'viewGradebook', 'viewBareme', 'viewQuickObs', 'viewStudents', 'viewGlobalReport'];
       const activeView = hasGroup ? appState.activeView : 'viewHome';
       views.forEach(v => {

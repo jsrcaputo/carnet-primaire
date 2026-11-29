@@ -127,7 +127,8 @@
       bindClick('homeLoadBtn', openJsonFileSmart);
       bindClick('homeCreateBtn', () => openGroupModal('new'));
       bindClick('btnSidebarDashboard', openHomeDashboard);
-      bindClick('btnSidebarBrandHome', returnToLandingPortal);
+      bindClick('btnSidebarBrandHome', openHomeDashboard);
+      bindClick('btnSidebarWelcomePortal', returnToLandingPortal);
       bindClick('homeBtnReturnDashboard', openHomeDashboard);
       bindClick('homeBtnErikaGuide', () => {
         if (typeof window !== 'undefined' && window.ErikaTour) {
@@ -160,6 +161,8 @@
           competencyTermSelected = null;
           document.querySelectorAll('[data-dash-term]').forEach(other =>
             other.setAttribute('aria-pressed', String(other.dataset.dashTerm === appState.activeTerm)));
+          if (typeof applyPrefs === 'function' && typeof prefs !== 'undefined' && prefs.perTermAccent) applyPrefs();
+          renderTermSwitcher();
           renderHomeDashboard();
         });
       });
@@ -247,9 +250,7 @@
           const nextTerm = btn.getAttribute('data-term');
           const nextView = appState.activeView === 'viewGlobalReport'
             ? viewBeforeGlobalReport
-            : appState.activeView === 'viewHome'
-              ? 'viewGradebook'
-              : appState.activeView;
+            : appState.activeView;
           navigateToView(nextView, () => {
             appState.activeTerm = nextTerm;
             competencyTermSelected = null;
@@ -333,17 +334,71 @@
       // Banque & Assistant de commentaires (Modale)
       const modalCb = document.getElementById('modalCommentBank');
       if (modalCb) {
+        const applyCbPronounMode = (nextMode) => {
+          const sel = document.getElementById('cbPronounSelect');
+          const prevMode = sel ? sel.value : 'prenom';
+          if (sel) sel.value = nextMode;
+          if (typeof syncCommentBankPronounControls === 'function') syncCommentBankPronounControls(nextMode);
+          if (activeCommentBankContext) {
+            const st = appState.students.find(s => s.id === activeCommentBankContext.studentId);
+            if (st) st.pronoun = nextMode;
+          }
+          if (typeof convertCommentBankTextForPronoun === 'function') {
+            convertCommentBankTextForPronoun(prevMode, nextMode);
+          }
+          renderCommentBankPhrases();
+        };
+        const computeCbPronounMode = (genderOverride, useNameOverride) => {
+          const sel = document.getElementById('cbPronounSelect');
+          const cur = sel ? sel.value : 'prenom';
+          const isFem = genderOverride !== undefined
+            ? genderOverride === 'elle'
+            : (cur === 'elle' || cur === 'prenom_elle');
+          const useName = useNameOverride !== undefined
+            ? Boolean(useNameOverride)
+            : (cur === 'prenom' || cur === 'prenom_elle');
+          if (useName) return isFem ? 'prenom_elle' : 'prenom';
+          return isFem ? 'elle' : 'il';
+        };
+        const showCbInlineConfirm = (message, actions) => {
+          const bar = document.getElementById('cbInlineConfirmBar');
+          if (!bar) return false;
+          bar.replaceChildren();
+          const msgSpan = document.createElement('span');
+          msgSpan.className = 'cb-inline-confirm-msg';
+          msgSpan.textContent = message;
+          const btnGroup = document.createElement('div');
+          btnGroup.className = 'cb-inline-confirm-actions';
+          actions.forEach(action => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `cb-inline-btn${action.tone ? ` is-${action.tone}` : ''}`;
+            btn.textContent = action.label;
+            btn.addEventListener('click', () => {
+              if (typeof hideCommentBankConfirmBar === 'function') hideCommentBankConfirmBar();
+              if (typeof action.onClick === 'function') action.onClick();
+            });
+            btnGroup.appendChild(btn);
+          });
+          bar.append(msgSpan, btnGroup);
+          bar.classList.remove('hidden');
+          return true;
+        };
         document.getElementById('btnCbClose').addEventListener('click', closeCommentBankModal);
         document.getElementById('btnCbCancel').addEventListener('click', closeCommentBankModal);
         modalCb.addEventListener('click', (ev) => {
           if (ev.target === modalCb) closeCommentBankModal();
         });
+        modalCb.querySelectorAll('[data-cb-gender]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            applyCbPronounMode(computeCbPronounMode(btn.getAttribute('data-cb-gender'), undefined));
+          });
+        });
+        document.getElementById('cbUseFirstName')?.addEventListener('change', (ev) => {
+          applyCbPronounMode(computeCbPronounMode(undefined, ev.target.checked));
+        });
         document.getElementById('cbPronounSelect').addEventListener('change', (ev) => {
-          if (activeCommentBankContext) {
-            const st = appState.students.find(s => s.id === activeCommentBankContext.studentId);
-            if (st) st.pronoun = ev.target.value;
-          }
-          renderCommentBankPhrases();
+          applyCbPronounMode(ev.target.value);
         });
         document.getElementById('btnCbAutoSynthesize').addEventListener('click', () => {
           if (!activeCommentBankContext) return;
@@ -355,25 +410,47 @@
             mode
           );
           if (!synth) {
-            showToast('Aucune trace qualitative exploitable pour la synthèse. Choisissez des formulations selon vos observations.');
+            showToast('Aucune trace qualitative exploitable pour proposer une ébauche. Cochez des formulations selon vos observations.');
             return;
           }
           const area = document.getElementById('cbTextarea');
-          area.value = synth;
-          updateCommentBankCharCount();
-          renderCommentBankPhrases();
-          area.focus();
+          const applySynth = (append) => {
+            area.value = append && area.value.trim() ? `${area.value.trim()} ${synth}` : synth;
+            updateCommentBankCharCount();
+            renderCommentBankPhrases();
+            area.focus();
+          };
+          if (area.value.trim()) {
+            showCbInlineConfirm('Le commentaire contient déjà du texte :', [
+              { label: 'Remplacer', tone: 'primary', onClick: () => applySynth(false) },
+              { label: 'Ajouter à la suite', onClick: () => applySynth(true) },
+              { label: 'Annuler' }
+            ]);
+            return;
+          }
+          applySynth(false);
         });
         document.getElementById('cbTextarea').addEventListener('input', () => {
+          if (typeof hideCommentBankConfirmBar === 'function') hideCommentBankConfirmBar();
           updateCommentBankCharCount();
           renderCommentBankPhrases();
         });
         document.getElementById('btnCbClear').addEventListener('click', () => {
           const area = document.getElementById('cbTextarea');
-          area.value = '';
-          updateCommentBankCharCount();
-          renderCommentBankPhrases();
-          area.focus();
+          if (!area.value.trim()) return;
+          showCbInlineConfirm('Effacer tout le commentaire rédigé ?', [
+            {
+              label: 'Effacer',
+              tone: 'danger',
+              onClick: () => {
+                area.value = '';
+                updateCommentBankCharCount();
+                renderCommentBankPhrases();
+                area.focus();
+              }
+            },
+            { label: 'Annuler' }
+          ]);
         });
         document.getElementById('btnCbCopy').addEventListener('click', () => {
           const area = document.getElementById('cbTextarea');
@@ -476,6 +553,13 @@
             button.addEventListener('click', () => { closeGroupChoice(); action(); });
             groupChoiceMenu.appendChild(button);
           };
+          if (hasActiveGroup()) {
+            const sep = document.createElement('div');
+            sep.className = 'sidebar-choice-sep';
+            sep.setAttribute('role', 'separator');
+            groupChoiceMenu.appendChild(sep);
+            addAction('Modifier ce groupe', () => openGroupModal('edit', appState.activeGroupId));
+          }
           addAction('＋ Nouveau groupe', startNewGroup);
           groupChoiceMenu.classList.remove('hidden');
           groupChoiceButton.setAttribute('aria-expanded', 'true');
@@ -681,7 +765,15 @@
             groupSpan.className = 'student-search-group';
             groupSpan.textContent = entry.groupName;
 
-            btn.append(nameSpan, groupSpan);
+            const destSpan = document.createElement('span');
+            destSpan.className = 'student-search-dest';
+            destSpan.textContent = '→ Synthèse';
+
+            const rightWrap = document.createElement('span');
+            rightWrap.className = 'student-search-meta';
+            rightWrap.append(groupSpan, destSpan);
+
+            btn.append(nameSpan, rightWrap);
             btn.addEventListener('mousedown', event => {
               event.preventDefault();
             });
@@ -832,11 +924,10 @@
         startNewVisualTraceSession();
       });
 
-      // Equal Weights Button
+      // Mode pondération : conserve les cadenas fixés en quittant et propose un bouton Terminer explicite
       const closeWeightMode = () => {
         const controls = document.getElementById('weightControls');
         weightMode = false;
-        unlockedWeights.clear();
         weightLevel = '';
         document.getElementById('btnWeightMode').setAttribute('aria-expanded', 'false');
         controls.classList.add('is-closing');
@@ -854,11 +945,8 @@
           renderGradebookView();
         }
       });
-      document.addEventListener('pointerdown', event => {
-        if (!weightMode || event.target.closest('#btnWeightMode, #weightControls, [data-weight-box], [data-weight-lock], [data-weight-step], [data-weight-input]')) return;
-        setTimeout(() => {
-          if (weightMode) closeWeightMode();
-        }, 0);
+      document.getElementById('btnFinishWeightMode')?.addEventListener('click', () => {
+        if (weightMode) closeWeightMode();
       });
       document.getElementById('btnResetEqualWeights').addEventListener('click', () => {
         const termData = getActiveTermData();
@@ -867,7 +955,7 @@
         recalculateEqualWeights(subData);
         unlockedWeights.clear();
         weightLevel = '';
-        notifyUpdate('Pondération répartie équitablement (100%)');
+        notifyUpdate('Pondération répartie en parts égales (100 %)');
         renderAll();
       });
       const btnUnlockAll = document.getElementById('btnUnlockAllWeights');
@@ -988,6 +1076,23 @@
         });
       };
 
+      document.querySelectorAll('[data-outof-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const outOfIn = document.getElementById('inputAssignmentOutOf');
+          if (!outOfIn) return;
+          outOfIn.value = btn.getAttribute('data-outof-preset') || '100';
+          document.querySelectorAll('[data-outof-preset]').forEach(other => {
+            other.classList.toggle('is-active', other === btn);
+          });
+        });
+      });
+      document.getElementById('inputAssignmentOutOf')?.addEventListener('input', e => {
+        const val = String(e.target.value || '').trim();
+        document.querySelectorAll('[data-outof-preset]').forEach(btn => {
+          btn.classList.toggle('is-active', btn.getAttribute('data-outof-preset') === val);
+        });
+      });
+
       document.getElementById('btnOpenAddAssignment').addEventListener('click', () => {
         modalEditingAssignmentId = null;
         document.getElementById('modalAddAssignmentTitle').textContent = 'Ajout d’une évaluation';
@@ -995,6 +1100,11 @@
         const titleIn = document.getElementById('inputAssignmentTitle');
         titleIn.value = '';
         document.getElementById('inputAssignmentOutOf').value = '100';
+        document.querySelectorAll('[data-outof-preset]').forEach(btn => {
+          btn.classList.toggle('is-active', btn.getAttribute('data-outof-preset') === '100');
+        });
+        const advDetails = document.getElementById('asgAdvancedOptions');
+        if (advDetails) advDetails.open = false;
         modalAddAsgTargetLevels = (isMultiLevelGroup() && gbLevelFilter !== 'ALL') ? [gbLevelFilter] : [];
         renderModalAddAsgTargetLevels();
         const linkBox = document.getElementById('asgLinkedPartsBox');
@@ -1029,7 +1139,13 @@
         document.getElementById('modalAddAssignmentTitle').textContent = 'Modifier l’évaluation';
         document.getElementById('btnConfirmAddAssignment').textContent = 'Enregistrer les modifications';
         document.getElementById('inputAssignmentTitle').value = assignment.title || '';
-        document.getElementById('inputAssignmentOutOf').value = String(getAssignmentOutOf(assignment));
+        const outOfVal = String(getAssignmentOutOf(assignment));
+        document.getElementById('inputAssignmentOutOf').value = outOfVal;
+        document.querySelectorAll('[data-outof-preset]').forEach(btn => {
+          btn.classList.toggle('is-active', btn.getAttribute('data-outof-preset') === outOfVal);
+        });
+        const advDetails = document.getElementById('asgAdvancedOptions');
+        if (advDetails) advDetails.open = true;
         document.getElementById('inputAssignmentDate').value = assignment.date || new Date().toISOString().slice(0, 10);
         modalAddAsgTargetLevels = getAssignmentTargetLevels(assignment).slice();
         renderModalAddAsgTargetLevels();
@@ -1239,9 +1355,30 @@
         const termData = getActiveTermData();
         const rec = termData.subjectData[appState.activeSubjectId].studentRecords[appState.selectedStudentId];
         if (!rec) return;
+        const btn = document.getElementById('btnClearStudentBareme');
+        const hasAny = (rec.baremeChecked && rec.baremeChecked.length > 0) || Boolean(rec.baremeOverrideCode);
+        if (!hasAny) {
+          showToast('Aucun repère à réinitialiser pour cet élève.');
+          return;
+        }
+        if (btn && btn.dataset.confirm !== 'yes') {
+          btn.dataset.confirm = 'yes';
+          btn.textContent = 'Cliquer encore pour confirmer';
+          setTimeout(() => {
+            if (btn.isConnected && btn.dataset.confirm === 'yes') {
+              delete btn.dataset.confirm;
+              btn.textContent = 'Réinitialiser l’élève';
+            }
+          }, 4000);
+          return;
+        }
+        if (btn) {
+          delete btn.dataset.confirm;
+          btn.textContent = 'Réinitialiser l’élève';
+        }
         rec.baremeChecked = [];
         rec.baremeOverrideCode = null;
-        notifyUpdate('Repères de jugement réinitialisés');
+        notifyUpdate('Repères de jugement réinitialisés (annulable avec Ctrl+Z)');
         renderAll();
       });
 
@@ -1258,6 +1395,13 @@
           renderQuickObsView();
           return;
         }
+        const existingDraft = session.studentDrafts[appState.selectedStudentId];
+        if (existingDraft && existingDraft.notEvaluated) {
+          existingDraft.notEvaluated = false;
+          notifyUpdate('Statut « Non évalué » retiré');
+          renderQuickObsView();
+          return;
+        }
         session.studentDrafts[appState.selectedStudentId] = {
           checked: [],
           overrideCode: null,
@@ -1267,8 +1411,44 @@
           challenges: '',
           notEvaluated: true
         };
-        notifyUpdate('Élève remis à N/A (« - ») pour cette trace');
+        notifyUpdate('Élève marqué absent / non évalué pour cette activité');
         renderQuickObsView();
+      });
+
+      document.getElementById('btnQoPrevStudent')?.addEventListener('click', () => {
+        if (typeof stepQuickObsStudent === 'function') stepQuickObsStudent(-1);
+      });
+      document.getElementById('btnQoNextStudent')?.addEventListener('click', () => {
+        if (typeof stepQuickObsStudent === 'function') stepQuickObsStudent(1);
+      });
+      document.getElementById('btnQoToggleRoster')?.addEventListener('click', () => {
+        if (typeof quickObsUiState === 'undefined') return;
+        quickObsUiState.rosterOpen = !quickObsUiState.rosterOpen;
+        renderQuickObsView();
+      });
+      document.getElementById('btnQoToggleOptions')?.addEventListener('click', () => {
+        if (typeof quickObsUiState === 'undefined') return;
+        quickObsUiState.optionsOpen = !quickObsUiState.optionsOpen;
+        renderQuickObsView();
+      });
+      document.getElementById('btnQoToggleSidePanel')?.addEventListener('click', () => {
+        if (typeof quickObsUiState === 'undefined') return;
+        const body = document.getElementById('qoSidePanelBody');
+        const currentlyOpen = Boolean(body && !body.classList.contains('hidden'));
+        quickObsUiState.sidePanelManual = !currentlyOpen;
+        renderQuickObsView();
+      });
+      document.addEventListener('keydown', event => {
+        if (appState.activeView !== 'viewQuickObs' || !event.altKey || event.ctrlKey || event.metaKey) return;
+        const target = event.target;
+        if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
+        if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          if (typeof stepQuickObsStudent === 'function') stepQuickObsStudent(-1);
+        } else if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          if (typeof stepQuickObsStudent === 'function') stepQuickObsStudent(1);
+        }
       });
 
       // Session Title Input & Student Comment Input in Traces observables
@@ -1423,33 +1603,25 @@
         }
       });
 
-      // Add Student
-      document.getElementById('btnCancelAddStudent').addEventListener('click', () => {
-        document.getElementById('addStudentDialog').close();
-      });
-      document.getElementById('addStudentForm').addEventListener('submit', event => {
-        event.preventDefault();
-        if (!hasActiveGroup()) {
-          showToast('Créez d’abord un groupe pour ajouter des élèves.');
-          return;
-        }
-        const nameIn = document.getElementById('newStudentName');
-        const lastNameIn = document.getElementById('newStudentLastName');
-        const firstName = nameIn.value.trim();
-        const lastName = lastNameIn.value.trim();
-        if (!firstName) {
-          showToast('Veuillez entrer le prénom de l’élève');
-          return;
-        }
-        const name = [firstName, lastName].filter(Boolean).join(' ');
-        const newId = 'stu_' + Date.now();
+      // Add Student (un élève + ajout en lot)
+      const createStudentEntry = (firstName, lastName, explicitGradeLevel, suffix = '') => {
+        const cleanFirst = String(firstName || '').trim();
+        const cleanLast = String(lastName || '').trim();
+        const name = [cleanFirst, cleanLast].filter(Boolean).join(' ');
+        const newId = 'stu_' + Date.now() + (suffix ? '_' + suffix : '') + '_' + Math.random().toString(36).slice(2, 6);
         const groupLevel = (appState.groups.find(g => g.id === appState.activeGroupId) || {}).level || '';
+        const chosenGrade = explicitGradeLevel !== undefined && explicitGradeLevel !== null
+          ? String(explicitGradeLevel)
+          : '';
+        const resolvedGrade = GRADE_LEVEL_LABELS[chosenGrade]
+          ? chosenGrade
+          : (GRADE_LEVEL_LABELS[groupLevel] ? groupLevel : '');
         appState.students.push({
           id: newId,
           name,
-          firstName,
-          lastName,
-          gradeLevel: GRADE_LEVEL_LABELS[groupLevel] ? groupLevel : '',
+          firstName: cleanFirst,
+          lastName: cleanLast,
+          gradeLevel: resolvedGrade,
           adaptations: [],
           customAdapt: '',
           competencyLevelsByCycle: {},
@@ -1479,12 +1651,103 @@
             }
           });
         });
+        return name;
+      };
+
+      const parseBulkStudentLines = raw => String(raw || '')
+        .split(/\r?\n/)
+        .map(line => line.replace(/^\s*(?:\d+[\.\)\-]\s*|[\-\•\*]\s*)/, '').trim())
+        .filter(Boolean)
+        .map(line => {
+          if (line.includes(',')) {
+            const [last, ...rest] = line.split(',');
+            const first = rest.join(' ').trim();
+            if (first) return { firstName: first, lastName: last.trim() };
+          }
+          const parts = line.split(/\s+/);
+          return { firstName: parts[0] || '', lastName: parts.slice(1).join(' ') };
+        })
+        .filter(item => item.firstName);
+
+      const submitSingleStudent = (keepOpen = false) => {
+        if (!hasActiveGroup()) {
+          showToast('Créez d’abord un groupe pour ajouter des élèves.');
+          return;
+        }
+        const nameIn = document.getElementById('newStudentName');
+        const lastNameIn = document.getElementById('newStudentLastName');
+        const gradeSel = document.getElementById('newStudentGrade');
+        const firstName = nameIn.value.trim();
+        const lastName = lastNameIn.value.trim();
+        if (!firstName) {
+          showToast('Veuillez entrer le prénom de l’élève.');
+          nameIn.focus();
+          return;
+        }
+        const name = createStudentEntry(firstName, lastName, gradeSel ? gradeSel.value : '');
+        appState.selectedStudentId = null;
+        appState.activeView = 'viewStudents';
+        notifyUpdate(`Élève ${name} ajouté(e)`);
+        renderAll();
+        if (keepOpen) {
+          nameIn.value = '';
+          lastNameIn.value = '';
+          nameIn.focus();
+        } else {
+          document.getElementById('addStudentDialog').close();
+          document.getElementById('btnOpenAddStudent')?.focus();
+        }
+      };
+
+      document.getElementById('btnCancelAddStudent').addEventListener('click', () => {
+        document.getElementById('addStudentDialog').close();
+      });
+      document.getElementById('btnCancelAddStudentBulk')?.addEventListener('click', () => {
+        document.getElementById('addStudentDialog').close();
+      });
+      document.getElementById('tabAddStudentSingle')?.addEventListener('click', () => {
+        if (typeof setAddStudentDialogTab === 'function') setAddStudentDialogTab('single');
+      });
+      document.getElementById('tabAddStudentBulk')?.addEventListener('click', () => {
+        if (typeof setAddStudentDialogTab === 'function') setAddStudentDialogTab('bulk');
+      });
+      document.getElementById('btnAddStudentNext')?.addEventListener('click', () => submitSingleStudent(true));
+      document.getElementById('addStudentForm').addEventListener('submit', event => {
+        event.preventDefault();
+        const bulkPanel = document.getElementById('addStudentBulkPanel');
+        if (bulkPanel && !bulkPanel.classList.contains('hidden')) {
+          document.getElementById('btnAddBulkStudents')?.click();
+          return;
+        }
+        submitSingleStudent(false);
+      });
+      const bulkStudentsInput = document.getElementById('bulkStudentsInput');
+      const bulkStudentsCount = document.getElementById('bulkStudentsCount');
+      if (bulkStudentsInput && bulkStudentsCount) {
+        bulkStudentsInput.addEventListener('input', () => {
+          const parsed = parseBulkStudentLines(bulkStudentsInput.value);
+          bulkStudentsCount.textContent = `${parsed.length} élève${parsed.length > 1 ? 's' : ''} prêt${parsed.length > 1 ? 's' : ''} à ajouter`;
+        });
+      }
+      document.getElementById('btnAddBulkStudents')?.addEventListener('click', () => {
+        if (!hasActiveGroup()) {
+          showToast('Créez d’abord un groupe pour ajouter des élèves.');
+          return;
+        }
+        const parsed = parseBulkStudentLines(bulkStudentsInput ? bulkStudentsInput.value : '');
+        if (!parsed.length) {
+          showToast('Collez ou écrivez au moins un nom d’élève (un par ligne).');
+          bulkStudentsInput?.focus();
+          return;
+        }
+        const gradeSel = document.getElementById('bulkStudentsGrade');
+        const chosenGrade = gradeSel ? gradeSel.value : '';
+        parsed.forEach((entry, idx) => createStudentEntry(entry.firstName, entry.lastName, chosenGrade, String(idx)));
         appState.selectedStudentId = null;
         appState.activeView = 'viewStudents';
         document.getElementById('addStudentDialog').close();
-        notifyUpdate(`Élève ${name} ajouté(e)`);
+        notifyUpdate(`${parsed.length} élève${parsed.length > 1 ? 's' : ''} ajouté${parsed.length > 1 ? 's' : ''}`);
         renderAll();
-        document.getElementById('btnOpenAddStudent').focus();
       });
 
       // Excel Export
@@ -1515,27 +1778,35 @@
       const saveBackupDialog = document.getElementById('saveBackupDialog');
       const closeSaveBackup = () => saveBackupDialog.close();
       document.getElementById('btnExportJSON').addEventListener('click', () => {
+        // Sauvegarde immédiate en 1 clic si un fichier est déjà lié et accessible en écriture
+        if (activeFileHandle && activeFileWritable && !fileWriteBlocked) {
+          if (activeBackupEncryption) saveEncryptedJsonFileSmart();
+          else saveJsonFileSmart();
+          return;
+        }
         const normalTitle = document.querySelector('#btnSaveJSONNormal strong');
         const normalDescription = document.querySelector('#btnSaveJSONNormal span');
         const encryptedTitle = document.querySelector('#btnSaveJSONEncrypted strong');
         const encryptedDescription = document.querySelector('#btnSaveJSONEncrypted span');
+        const encryptedDetails = document.getElementById('saveBackupEncryptedDetails');
         if (activeBackupEncryption) {
-          normalTitle.textContent = 'Copie normale non chiffrée';
-          normalDescription.textContent = 'Crée une copie de sauvegarde (.json) sans mot de passe. Le fichier chiffré lié reste inchangé.';
+          normalTitle.textContent = 'Enregistrer une copie sans mot de passe';
+          normalDescription.textContent = 'Crée une copie de sauvegarde sans mot de passe. Votre fichier protégé reste inchangé.';
         } else if (activeFileHandle) {
-          normalTitle.textContent = 'Mettre à jour le fichier lié';
-          normalDescription.textContent = 'Enregistre immédiatement les dernières modifications dans le fichier (.json) déjà lié.';
+          normalTitle.textContent = 'Enregistrer dans le fichier lié';
+          normalDescription.textContent = 'Autorise et enregistre immédiatement les dernières modifications dans votre fichier.';
         } else {
-          normalTitle.textContent = 'Sauvegarde normale';
-          normalDescription.textContent = 'Fichier de sauvegarde (.json) sans mot de passe pour rouvrir et mettre à jour le carnet. Son contenu n’est pas chiffré.';
+          normalTitle.textContent = 'Enregistrer mon carnet';
+          normalDescription.textContent = 'Sauvegarde tous vos groupes dans un fichier sur votre ordinateur. Sur Chrome et Edge, les prochains changements s’y enregistrent automatiquement.';
         }
         if (activeBackupEncryption && activeFileHandle) {
-          encryptedTitle.textContent = 'Mettre à jour le fichier chiffré lié';
+          encryptedTitle.textContent = 'Mettre à jour le fichier protégé lié';
           encryptedDescription.textContent = 'Enregistre immédiatement dans le fichier déjà protégé, avec le même mot de passe.';
         } else {
-          encryptedTitle.textContent = 'Sauvegarde chiffrée';
-          encryptedDescription.textContent = 'Fichier de sauvegarde (.json) protégé par mot de passe. Sur Chrome et Edge, les changements peuvent aussi s’y enregistrer automatiquement.';
+          encryptedTitle.textContent = 'Sauvegarde protégée par mot de passe';
+          encryptedDescription.textContent = 'Chiffre votre carnet avec un mot de passe de 12 caractères ou plus. Recommandé sur une clé USB ou un ordinateur partagé.';
         }
+        if (encryptedDetails) encryptedDetails.open = Boolean(activeBackupEncryption);
         saveBackupDialog.showModal();
       });
       document.getElementById('btnCloseSaveBackup').addEventListener('click', closeSaveBackup);
@@ -1666,19 +1937,31 @@
         });
         Object.entries(sortButtons).forEach(([id, buttonId]) => {
           const button = document.getElementById(buttonId);
+          if (!button) return;
           const label = id === 'firstName' ? 'Prénom' : id === 'lastName' ? 'Nom' : 'Niveau';
-          const direction = id === key && studentSortDirection === -1 ? '↑' : '↓';
-          button.innerHTML = `${label} <span aria-hidden="true">${direction}</span>`;
+          const orderText = id === key && studentSortDirection === -1 ? 'Z→A' : 'A→Z';
+          button.textContent = `${label} (${orderText})`;
           button.classList.toggle('is-active', id === key);
           button.setAttribute('aria-pressed', String(id === key));
           button.setAttribute('aria-label', `Trier par ${label.toLowerCase()}${id === key ? (studentSortDirection === 1 ? ', ordre croissant' : ', ordre décroissant') : ''}`);
         });
         renderAll();
-        showToast('Ordre des élèves mis à jour');
+        showToast('Ordre des élèves mis à jour dans tout le carnet');
       };
       Object.entries(sortButtons).forEach(([key, buttonId]) => {
-        document.getElementById(buttonId).addEventListener('click', () => sortStudents(key));
+        document.getElementById(buttonId)?.addEventListener('click', () => sortStudents(key));
       });
+      const studentDiffHelpDialog = document.getElementById('studentDiffHelpDialog');
+      if (studentDiffHelpDialog) {
+        document.getElementById('btnCloseStudentDiffHelp')?.addEventListener('click', () => studentDiffHelpDialog.close());
+        document.getElementById('btnDoneStudentDiffHelp')?.addEventListener('click', () => studentDiffHelpDialog.close());
+        studentDiffHelpDialog.addEventListener('keydown', event => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            studentDiffHelpDialog.close();
+          }
+        });
+      }
 
       // Annuler / rétablir
       document.getElementById('btnUndo').addEventListener('click', undoAction);
@@ -1726,11 +2009,95 @@
       // Options d'affichage
       const settingsPanel = document.getElementById('settingsPanel');
       const settingsBtn = document.getElementById('btnSettings');
-      const backupHelpDialog = document.getElementById('backupHelpDialog');
-      document.getElementById('btnBackupHelp').addEventListener('click', () => {
-        closeSettingsPanel();
-        backupHelpDialog.showModal();
+      const topbarMoreBtn = document.getElementById('btnTopbarMore');
+      const topbarMoreMenu = document.getElementById('topbarMoreMenu');
+      const closeTopbarMoreMenu = () => {
+        if (!topbarMoreMenu || !topbarMoreBtn) return;
+        topbarMoreMenu.classList.add('hidden');
+        topbarMoreBtn.setAttribute('aria-expanded', 'false');
+      };
+      if (topbarMoreBtn && topbarMoreMenu) {
+        topbarMoreBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          closeSettingsPanel();
+          const open = topbarMoreMenu.classList.toggle('hidden') === false;
+          topbarMoreBtn.setAttribute('aria-expanded', String(open));
+        });
+        topbarMoreMenu.addEventListener('click', () => closeTopbarMoreMenu());
+      }
+      document.getElementById('btnDashSaveNow')?.addEventListener('click', () => {
+        document.getElementById('btnExportJSON')?.click();
       });
+      document.getElementById('fileSyncStatus')?.addEventListener('click', () => {
+        document.getElementById('btnExportJSON')?.click();
+      });
+      const backupHelpDialog = document.getElementById('backupHelpDialog');
+      const openBackupHelp = () => {
+        closeSettingsPanel();
+        closeTopbarMoreMenu();
+        backupHelpDialog.showModal();
+      };
+      document.getElementById('btnBackupHelp').addEventListener('click', openBackupHelp);
+      document.getElementById('btnSettingsBackupHelp')?.addEventListener('click', openBackupHelp);
+
+      // Tiroir de navigation mobile (<= 900px)
+      const mobileSidebarBtn = document.getElementById('btnMobileSidebarToggle');
+      const mobileSidebarBackdrop = document.getElementById('sidebarMobileBackdrop');
+      const appSidebarEl = document.getElementById('appSidebar');
+      const closeMobileSidebar = () => {
+        document.body.classList.remove('mobile-sidebar-open');
+        if (mobileSidebarBackdrop) mobileSidebarBackdrop.classList.add('hidden');
+        if (mobileSidebarBtn) mobileSidebarBtn.setAttribute('aria-expanded', 'false');
+      };
+      if (mobileSidebarBtn) {
+        mobileSidebarBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          const willOpen = !document.body.classList.contains('mobile-sidebar-open');
+          document.body.classList.toggle('mobile-sidebar-open', willOpen);
+          if (mobileSidebarBackdrop) mobileSidebarBackdrop.classList.toggle('hidden', !willOpen);
+          mobileSidebarBtn.setAttribute('aria-expanded', String(willOpen));
+        });
+      }
+      if (mobileSidebarBackdrop) {
+        mobileSidebarBackdrop.addEventListener('click', closeMobileSidebar);
+      }
+      if (appSidebarEl) {
+        appSidebarEl.addEventListener('click', event => {
+          if (!document.body.classList.contains('mobile-sidebar-open')) return;
+          const btn = event.target.closest('button, a');
+          if (!btn) return;
+          // Laisser le tiroir ouvert si on déplie seulement un groupe de matières ou le sélecteur de groupe
+          if (btn.id === 'btnSidebarGroupChoice' || btn.getAttribute('aria-controls') === 'subjectSubTabsContainer') return;
+          closeMobileSidebar();
+        });
+      }
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && document.body.classList.contains('mobile-sidebar-open')) {
+          closeMobileSidebar();
+        }
+      });
+
+      // Aide Paliers & Cotes ILSS dans la barre du carnet
+      const ilssLegendBtn = document.getElementById('btnIlssLegendHelp');
+      const ilssLegendPopover = document.getElementById('ilssLegendPopover');
+      const closeIlssLegend = () => {
+        if (!ilssLegendPopover || !ilssLegendBtn) return;
+        ilssLegendPopover.classList.add('hidden');
+        ilssLegendBtn.setAttribute('aria-expanded', 'false');
+      };
+      if (ilssLegendBtn && ilssLegendPopover) {
+        ilssLegendBtn.addEventListener('click', event => {
+          event.stopPropagation();
+          const open = ilssLegendPopover.classList.toggle('hidden') === false;
+          ilssLegendBtn.setAttribute('aria-expanded', String(open));
+        });
+        document.addEventListener('click', event => {
+          if (!ilssLegendPopover.contains(event.target) && !ilssLegendBtn.contains(event.target)) closeIlssLegend();
+        });
+        document.addEventListener('keydown', event => {
+          if (event.key === 'Escape' && !ilssLegendPopover.classList.contains('hidden')) closeIlssLegend();
+        });
+      }
       document.getElementById('btnCloseBackupHelp').addEventListener('click', () => backupHelpDialog.close());
       document.getElementById('btnDoneBackupHelp').addEventListener('click', () => backupHelpDialog.close());
       backupHelpDialog.addEventListener('keydown', event => {
@@ -1766,6 +2133,7 @@
       });
       document.addEventListener('click', e => {
         if (!settingsPanel.contains(e.target) && e.target !== settingsBtn && !settingsBtn.contains(e.target)) closeSettingsPanel();
+        if (topbarMoreMenu && topbarMoreBtn && !topbarMoreMenu.contains(e.target) && e.target !== topbarMoreBtn && !topbarMoreBtn.contains(e.target)) closeTopbarMoreMenu();
       });
       document.addEventListener('pointerdown', event => {
         if (event.target.closest('.column-color-trigger, .column-color-popover')) return;
@@ -1787,19 +2155,28 @@
       const accentColorInput = document.getElementById('spAccentColor');
       if (accentColorInput) {
         accentColorInput.addEventListener('input', event => {
-          prefs.accentColor = event.target.value;
+          setEffectiveAccentColor(event.target.value);
           applyPrefs();
         });
         accentColorInput.addEventListener('change', event => {
-          prefs.accentColor = event.target.value;
+          setEffectiveAccentColor(event.target.value);
           applyPrefs();
           scheduleAppStateSave();
         });
       }
+      document.querySelectorAll('#spAccentSwatches [data-accent-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const hex = btn.getAttribute('data-accent-preset');
+          if (!hex) return;
+          setEffectiveAccentColor(hex);
+          applyPrefs();
+          scheduleAppStateSave();
+        });
+      });
       const resetAccentBtn = document.getElementById('btnResetAccentColor');
       if (resetAccentBtn) {
         resetAccentBtn.addEventListener('click', () => {
-          prefs.accentColor = DEFAULT_ACCENT_COLOR;
+          setEffectiveAccentColor(DEFAULT_ACCENT_COLOR);
           applyPrefs();
           scheduleAppStateSave();
         });
@@ -1807,6 +2184,13 @@
       settingsPanel.querySelectorAll('[data-pref-check]').forEach(cb => cb.addEventListener('change', () => {
         const key = cb.getAttribute('data-pref-check');
         prefs[key] = cb.checked;
+        if (key === 'perTermAccent' && cb.checked) {
+          const termKey = getActiveTermKeyForPrefs();
+          prefs.accentColorsByTerm = (prefs.accentColorsByTerm && typeof prefs.accentColorsByTerm === 'object') ? prefs.accentColorsByTerm : {};
+          if (!isValidHexColor(prefs.accentColorsByTerm[termKey])) {
+            prefs.accentColorsByTerm[termKey] = normalizeAccentHex(prefs.accentColor, prefs.palette);
+          }
+        }
         applyPrefs();
         scheduleAppStateSave();
         if (key === 'coloredColumns' && appState.activeView === 'viewGradebook') renderGradebookView();
