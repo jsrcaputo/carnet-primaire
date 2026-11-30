@@ -894,3 +894,64 @@ test('Correctifs ILSS forces/défis, note chiffrée, affichage tous les élèves
   assert.match(cssTest, /\.student-pimod-panel\s*\{[\s\S]*width:\s*fit-content/);
   assert.match(cssTest, /\.qo-category-tabs\.hidden\s*\{\s*display:\s*none;\s*\}/);
 });
+
+test('Page d’accueil : espace visible Mise à jour cliquable/déroulant avec date complète', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const cssTest = fs.readFileSync(path.join(ROOT, 'carnet-test', 'css', 'test.css'), 'utf8');
+  const demarrageSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'demarrage.js'), 'utf8');
+  const eventsSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'demarrage-evenements.js'), 'utf8');
+
+  // Section visible cliquable dans #homePortal avec date complète
+  const portalMatch = html.match(/<div id="homePortal"[\s\S]*?<!-- ÉTAT 2/);
+  assert.ok(portalMatch, '#homePortal doit être présent dans index.html');
+  assert.match(portalMatch[0], /<section id="homeUpdatesCard" class="home-updates-card" aria-labelledby="homeUpdatesTitle">/);
+  assert.match(portalMatch[0], /id="homeUpdatesToggle"[^>]*aria-expanded="false"[^>]*aria-controls="homeUpdatesPanel"/);
+  assert.match(portalMatch[0], /id="homeUpdatesTitle"[^>]*>Ce qui vient de changer<\/span>/);
+  assert.match(portalMatch[0], /<time class="home-updates-date" datetime="2026-11-29">29 novembre 2026<\/time>/);
+  assert.match(portalMatch[0], /id="homeUpdatesPanel" class="home-updates-collapse" aria-hidden="true"/);
+
+  // Format court : 5 lignes clés, sans jargon technique
+  const updatesBlock = portalMatch[0].match(/<section id="homeUpdatesCard"[\s\S]*?<\/section>/);
+  assert.ok(updatesBlock, 'Le bloc #homeUpdatesCard doit être fermé proprement');
+  const items = updatesBlock[0].match(/<li class="home-updates-item">/g) || [];
+  assert.equal(items.length, 5, 'La section doit présenter 5 lignes courtes');
+  assert.doesNotMatch(updatesBlock[0], /\bvague\b|UX\/UI|\bDOM\b|\bJSON\b|\bILSS\b|commentaires en 2 colonnes/i);
+
+  // Styles et comportement de déroulement
+  assert.match(cssTest, /\.home-updates-collapse\.is-open\s*\{/);
+  assert.match(cssTest, /html\.reduce-motion \.home-updates-collapse/);
+  assert.match(eventsSrc, /bindClick\('homeUpdatesToggle'/);
+
+  const fnMatch = demarrageSrc.match(/function setDemoPanelOpen[\s\S]*?function resetHomeDemoPanels\(\) \{[\s\S]*?\}/);
+  assert.ok(fnMatch, 'setDemoPanelOpen et resetHomeDemoPanels doivent être définis dans demarrage.js');
+  const toggleBtn = makeMockElement('button', 'homeUpdatesToggle');
+  const panel = makeMockElement('div', 'homeUpdatesPanel');
+  panel.inert = true;
+  const demoToggle = makeMockElement('button', 'homeDemoToggle');
+  const demoPanel = makeMockElement('div', 'homeDemoPanel');
+  const byId = {
+    homeUpdatesToggle: toggleBtn,
+    homeUpdatesPanel: panel,
+    homeDemoToggle: demoToggle,
+    homeDemoPanel: demoPanel
+  };
+  const ctx = vm.createContext({
+    isReducedMotionEnabled: () => true,
+    window: { setTimeout: () => 0, clearTimeout: () => {} },
+    document: { getElementById: id => byId[id] || null }
+  });
+  vm.runInContext(fnMatch[0], ctx);
+
+  ctx.setDemoPanelOpen('homeUpdatesToggle', 'homeUpdatesPanel', true);
+  assert.equal(toggleBtn.getAttribute('aria-expanded'), 'true');
+  assert.equal(panel.getAttribute('aria-hidden'), 'false');
+  assert.equal(panel.inert, false);
+  assert.equal(panel.classList.contains('is-open'), true);
+
+  ctx.resetHomeDemoPanels();
+  assert.equal(toggleBtn.getAttribute('aria-expanded'), 'false');
+  assert.equal(panel.getAttribute('aria-hidden'), 'true');
+  assert.equal(panel.inert, true);
+  assert.equal(panel.classList.contains('is-open'), false);
+});
+

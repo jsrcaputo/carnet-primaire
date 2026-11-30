@@ -174,6 +174,10 @@
         const expanded = event.currentTarget.getAttribute('aria-expanded') === 'true';
         setDemoPanelOpen('homeDemoToggle', 'homeDemoPanel', !expanded);
       });
+      bindClick('homeUpdatesToggle', event => {
+        const expanded = event.currentTarget.getAttribute('aria-expanded') === 'true';
+        setDemoPanelOpen('homeUpdatesToggle', 'homeUpdatesPanel', !expanded);
+      });
       bindClick('homeDemoLaunch', () => {
         const checked = document.querySelector('#homeDemoChoices input[type="radio"]:checked');
         if (!checked) {

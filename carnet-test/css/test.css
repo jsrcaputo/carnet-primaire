@@ -9013,3 +9013,179 @@ html.design-studio #viewGradebook #gradebookFrame {
   font-size: .8rem;
   color: var(--studio-text-muted);
 }
+
+/* Espace visible « Mise à jour » cliquable et déroulant sur la page d’accueil */
+.home-updates-card {
+  overflow: hidden;
+  border: 1px solid var(--studio-border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--studio-surface) 96%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--studio-shadow-sm);
+  transition: border-color .16s ease, box-shadow .18s ease;
+}
+.home-updates-card:hover {
+  border-color: color-mix(in srgb, var(--brand) 30%, var(--studio-border));
+}
+.home-updates-heading {
+  margin: 0;
+}
+.home-updates-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem .85rem;
+  width: 100%;
+  padding: .92rem 1.25rem;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color .16s ease;
+}
+.home-updates-head:hover {
+  background: color-mix(in srgb, var(--brand-soft) 45%, transparent);
+}
+.home-updates-head:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+.home-updates-head-main {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem .6rem;
+  min-width: 0;
+}
+.home-updates-head-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+.home-updates-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: .15rem .54rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--brand) 28%, var(--studio-border));
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+  font-size: .69rem;
+  font-weight: 800;
+  letter-spacing: .02em;
+  line-height: 1.25;
+}
+.home-updates-title {
+  color: var(--studio-text);
+  font-size: .92rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.home-updates-date {
+  color: var(--studio-text-muted);
+  font-size: .74rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.home-updates-head .home-chevron {
+  color: var(--studio-text-muted);
+  font-size: .95rem;
+  transition: transform .24s cubic-bezier(.22, .68, .32, 1), color .16s ease;
+}
+.home-updates-head:hover .home-chevron,
+.home-updates-head[aria-expanded="true"] .home-chevron {
+  color: var(--brand-deep);
+}
+.home-updates-collapse {
+  display: block;
+  overflow: hidden;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+  will-change: height, opacity;
+  transition: height .28s cubic-bezier(.22, .68, .32, 1), opacity .22s ease;
+}
+.home-updates-collapse.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.home-updates-collapse-inner {
+  min-height: 0;
+  padding: 0 1.25rem 1rem;
+}
+.home-updates-list {
+  display: grid;
+  gap: .44rem;
+  margin: 0;
+  padding: .78rem 0 0;
+  border-top: 1px solid var(--studio-border);
+  list-style: none;
+  transform: translateY(-4px);
+  transition: transform .28s cubic-bezier(.22, .68, .32, 1);
+}
+.home-updates-collapse.is-open .home-updates-list {
+  transform: translateY(0);
+}
+.home-updates-item {
+  display: flex;
+  align-items: flex-start;
+  gap: .6rem;
+  min-width: 0;
+}
+.home-updates-marker {
+  flex: 0 0 auto;
+  width: .38rem;
+  height: .38rem;
+  margin-top: .44rem;
+  border-radius: 999px;
+  background: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
+.home-updates-marker.is-muted {
+  background: var(--studio-text-muted);
+  opacity: .55;
+  box-shadow: none;
+}
+.home-updates-item p {
+  margin: 0;
+  color: var(--studio-text-muted);
+  font-size: .79rem;
+  line-height: 1.48;
+}
+.home-updates-item strong {
+  color: var(--studio-text);
+  font-weight: 750;
+}
+.home-updates-item em {
+  font-style: normal;
+  font-weight: 650;
+  color: var(--studio-text);
+}
+@media (max-width: 560px) {
+  .home-updates-head {
+    padding: .88rem 1rem;
+  }
+  .home-updates-collapse-inner {
+    padding: 0 1rem .95rem;
+  }
+  .home-updates-head-meta {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+html.reduce-motion .home-updates-collapse,
+html.reduce-motion .home-updates-list,
+html.reduce-motion .home-updates-head,
+html.reduce-motion .home-updates-card {
+  transition-duration: .01ms !important;
+}
+
+
+

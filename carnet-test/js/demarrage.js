@@ -115,6 +115,7 @@
 
     function resetHomeDemoPanels() {
       setDemoPanelOpen('homeDemoToggle', 'homeDemoPanel', false, true);
+      setDemoPanelOpen('homeUpdatesToggle', 'homeUpdatesPanel', false, true);
     }
 
     let landingPortalRequested = false;
