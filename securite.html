@@ -81,12 +81,12 @@
   <main>
     <nav class="doc-nav" aria-label="Documents de conformité">
       <a href="politique-confidentialite.html">Confidentialité</a>
-      <span class="is-current" aria-current="page">Sécurité et conformité (CSS)</span>
+      <span class="is-current" aria-current="page">Sécurité et conformité</span>
       <a href="mentions-legales.html">Mentions légales</a>
     </nav>
 
     <h1>Fiche sécurité et conformité</h1>
-    <p class="date">Document destiné aux équipes informatiques et de sécurité des centres de services scolaires (CSS) — Version v2026.12 (2 décembre 2026)</p>
+    <p class="date">Documentation technique de sécurité et de confidentialité — Version v2026.12 (2 décembre 2026)</p>
 
     <div class="summary">
       <p>Synthèse du profil de risque (version v2026.12)</p>
@@ -151,11 +151,11 @@
       <li><strong>Vérification rapide en bac à sable :</strong> ouvrez l’onglet <em>Réseau (Network)</em> des outils de développement du navigateur après le chargement initial, puis créez un groupe, saisissez des notes, sauvegardez un fichier <code>.json</code> et exportez un classeur <code>.xlsx</code> : <strong>0 requête sortante</strong> n’est émise (hormis le chargement local depuis le même domaine de <code>carnet-test/vendor/xlsx-populate.min.js</code> lors du premier export Excel chiffré).</li>
     </ul>
 
-    <h2>3. Protection des renseignements personnels, Loi 25, LPRPDE et ÉFVP</h2>
+    <h2>3. Protection des renseignements personnels (Loi 25 et LPRPDE)</h2>
     <ul>
       <li><strong>Aucun transfert de renseignements personnels (RP) hors Québec :</strong> aucune donnée saisie par l’enseignant ne quitte l’appareil de l’utilisateur. Les fichiers publics statiques sont hébergés sur GitHub Pages (serveurs de GitHub/Microsoft hors Québec, avec journaux techniques HTTP/IP standards lors du chargement de la page), mais <strong>aucun RP d’élève n’est jamais transmis ni hébergé chez GitHub ou chez l’éditeur</strong>.</li>
       <li><strong>Aucun compte employé ni compte élève :</strong> aucune donnée d’inscription n’est collectée ; le consentement parental lié à la création d’un compte d’élève (Loi 25) n’est pas déclenché.</li>
-      <li><strong>Conservation dans l’écosystème du CSS :</strong> les enseignants enregistrent leurs sauvegardes <code>.json</code> et exports <code>.xlsx</code> dans les emplacements autorisés par leur organisation (ex. OneDrive / SharePoint Microsoft 365 du CSS ou lecteur réseau chiffré). L’application prend également en charge l’usage de prénoms fictifs, d’initiales ou de codes numériques.</li>
+      <li><strong>Conservation dans votre espace de travail :</strong> les utilisateurs enregistrent leurs sauvegardes <code>.json</code> et exports <code>.xlsx</code> dans les emplacements autorisés par leur établissement ou leur organisation (ex. espace infonuagique institutionnel OneDrive / SharePoint / Google Drive ou lecteur réseau chiffré). L’application prend également en charge l’usage de prénoms fictifs, d’initiales ou de codes numériques.</li>
       <li><strong>Mémoire de session et stockage local :</strong> aucune donnée nominative n’est écrite dans <code>localStorage</code>, <code>sessionStorage</code>, les témoins (<em>cookies</em>) ou <code>IndexedDB</code>. Seules trois clés techniques non nominatives (préférences d’affichage, pondérations numériques, état du guide contextuel) utilisent <code>localStorage</code>.</li>
     </ul>
 
@@ -188,15 +188,15 @@
     <p class="callout"><strong>Analyse d’exposition aux CVE connues :</strong> certaines vulnérabilités publiques documentées sur NVD pour SheetJS ≤ 0.19.2 (ex. CVE-2023-30533, CVE-2024-22363) ou JSZip concernent l’analyse (<em>parsing</em>) de fichiers <code>.xlsx</code> ou <code>.zip</code> non fiables fournis par un tiers. Dans Carnet de notes, <strong>aucune fonction d’importation ou de lecture de classeur Excel externe n’existe</strong> (<code>XLSX.read</code> n’est jamais appelé) : ces bibliothèques reçoivent uniquement des tableaux en mémoire générés localement par l’application. Une veille est maintenue pour leur modernisation ultérieure.</p>
     <p><strong>Signalement d’une vulnérabilité :</strong> tout problème de sécurité peut être transmis à <a href="mailto:support@carnetdenotes.ca?subject=Signalement%20de%20s%C3%A9curit%C3%A9%20%E2%80%94%20Carnet%20de%20notes">support@carnetdenotes.ca</a>. Nous visons un accusé de réception sous 48 heures ouvrables et le déploiement prioritaire d’un correctif pour toute vulnérabilité avérée.</p>
 
-    <h2>6. Certifications, modèle d’affaires et complémentarité Microsoft 365</h2>
+    <h2>6. Certifications, modèle d’affaires et complémentarité avec les outils existants</h2>
     <ul>
-      <li><strong>Certifications (SOC 2 / ISO 27001) :</strong> le projet ne détient pas de certification SOC 2 ou ISO 27001. Compte tenu de son architecture statique sans serveur ni base de données, aucune donnée d’organisation n’est hébergée chez l’éditeur, et l’ensemble du code client exécuté dans le navigateur est publiquement inspectable.</li>
-      <li><strong>Modèle d’affaires et indépendance :</strong> projet indépendant québécois sans société mère. L’application est offerte gratuitement et sans publicité durant la phase actuelle ; une offre payante par licence ou abonnement est envisagée d’ici un an afin d’assurer sa pérennité, sans publicité et sans valorisation commerciale des données.</li>
-      <li><strong>Complémentarité avec Microsoft 365 et Mozaïk :</strong> Carnet de notes ne remplace ni le bulletin officiel (ex. Mozaïk-Portail) ni la suite Microsoft 365. Il offre des grilles d’observation alignées sur les cycles du primaire (PFEQ / ILSS), la pondération dynamique et une banque de commentaires structurée, tout en exportant vers Excel (<code>.xlsx</code>) et en permettant l’enregistrement dans OneDrive/SharePoint.</li>
+      <li><strong>Certifications (SOC 2 / ISO 27001) :</strong> le projet ne détient pas de certification SOC 2 ou ISO 27001. Compte tenu de son architecture statique sans serveur ni base de données, aucune donnée d’utilisateur ou d’organisation n’est hébergée chez l’éditeur, et l’ensemble du code client exécuté dans le navigateur est publiquement inspectable.</li>
+      <li><strong>Modèle d’affaires et indépendance :</strong> projet indépendant québécois sans société mère et non affilié à aucun établissement ni organisation scolaire. L’application est offerte gratuitement et sans publicité durant la phase actuelle ; une offre payante par licence ou abonnement est envisagée d’ici un an afin d’assurer sa pérennité, sans publicité et sans valorisation commerciale des données.</li>
+      <li><strong>Complémentarité avec les outils existants :</strong> Carnet de notes ne remplace ni les plateformes officielles de gestion scolaire et de bulletins ni les suites bureautiques (ex. Microsoft 365, Google Workspace). Il offre des grilles d’observation alignées sur les cycles du primaire (PFEQ / ILSS), la pondération dynamique et une banque de commentaires structurée, tout en exportant vers Excel (<code>.xlsx</code>).</li>
     </ul>
 
     <h2>7. Engagement de transparence pour les évolutions futures (SSO / comptes)</h2>
-    <p>La version <strong>v2026.12</strong> fonctionne strictement sans compte ni serveur. Si une version ultérieure introduisait une connexion optionnelle par authentification unique (<strong>SSO Microsoft Entra ID ou Google Workspace</strong>) ou des fonctionnalités nécessitant un serveur, ces nouveautés feraient l’objet d’une nouvelle version distincte, d’une mise à jour préalable de la <a href="politique-confidentialite.html">politique de confidentialité</a> et d’une réévaluation de sécurité par les organisations concernées avant toute activation.</p>
+    <p>La version <strong>v2026.12</strong> fonctionne strictement sans compte ni serveur. Si une version ultérieure introduisait une connexion optionnelle par authentification unique (<strong>SSO Microsoft Entra ID ou Google Workspace</strong>) ou des fonctionnalités nécessitant un serveur, ces nouveautés feraient l’objet d’une nouvelle version distincte, d’une mise à jour préalable de la <a href="politique-confidentialite.html">politique de confidentialité</a> et d’un avis visible permettant à chaque utilisateur ou organisation d’en évaluer l’usage avant toute activation.</p>
   </main>
 </body>
 </html>

@@ -2,7 +2,7 @@
 
 - [index.html](index.html) : version publiée ; elle utilise le dossier [carnet-test](carnet-test/).
 - [echelles-niveaux.js](echelles-niveaux.js) : échelles du primaire.
-- Conformité et sécurité : [Politique de confidentialité](politique-confidentialite.html) · [Fiche sécurité et conformité (CSS)](securite.html) · [Mentions légales](mentions-legales.html) · [SECURITY.md](SECURITY.md).
+- Conformité et sécurité : [Politique de confidentialité](politique-confidentialite.html) · [Fiche sécurité et conformité](securite.html) · [Mentions légales](mentions-legales.html) · [SECURITY.md](SECURITY.md).
 
 Pour utiliser le carnet, ouvrir `index.html` avec son dossier `carnet-test` et `echelles-niveaux.js` à leurs emplacements respectifs. Le site est servi en statique (notamment sur GitHub Pages) ; aucun serveur backend n'est requis et la politique CSP (`connect-src 'none'`) garantit zéro transmission réseau après le chargement initial.
 

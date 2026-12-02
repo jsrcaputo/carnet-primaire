@@ -54,13 +54,21 @@ test('Conformité documentaire : cohérence README, liens croisés et Excel en �
   assert.match(legalHtml, /href="politique-confidentialite\.html"/);
   assert.match(legalHtml, /href="securite\.html"/);
 
-  // Informations clés Formulaire v1.6 (Loi 25, LPRPDE, GitHub Pages, usage organisationnel CSS)
+  // Informations clés de conformité et neutralité (aucune mention de CSS)
   assert.match(privacyHtml, /Loi 25/);
   assert.match(privacyHtml, /LPRPDE/);
   assert.match(privacyHtml, /GitHub Pages/);
   assert.match(securityHtml, /XLSX\.read/);
   assert.match(securityHtml, /SSO/);
-  assert.match(legalHtml, /centres de services scolaires/i);
+  assert.match(legalHtml, /organisations éducatives/i);
+
+  for (const [name, content] of [
+    ['politique-confidentialite.html', privacyHtml],
+    ['securite.html', securityHtml],
+    ['mentions-legales.html', legalHtml]
+  ]) {
+    assert.doesNotMatch(content, /centres? de services scolaires?|\(CSS\)|\bdu CSS\b|\bCSSMB\b/i, `${name} ne doit contenir aucune mention d’un CSS`);
+  }
 
   // Aucune contradiction héritée dans README.md
   assert.doesNotMatch(readme, /bibliothèque chargée sur Internet/i);
