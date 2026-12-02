@@ -813,7 +813,7 @@
                 <ol class="comp-meq-legend" reversed>
                   ${[5, 4, 3, 2, 1].map(v => `<li class="${v === meq.level ? 'is-level' : ''}"><b>${v} · ${escapeHtml(MEQ5_LEVELS[v].label)}</b> — ${escapeHtml(MEQ5_LEVELS[v].text)}</li>`).join('')}
                 </ol>
-                <p class="comp-meq-note">Ce calcul est propre au carnet : il ne constitue ni une méthode ministérielle ni un résultat officiel. Le jugement professionnel de l’enseignant demeure essentiel.
+                <p class="comp-meq-note">Ce calcul est propre au carnet : il ne constitue ni une méthode ministérielle ni un résultat officiel. Libellés des niveaux : © Gouvernement du Québec — Ministère de l’Éducation. Le jugement professionnel de l’enseignant demeure essentiel.
                   <a href="${getMeqScaleUrl(meq.cycle, selectedTab.id)}" target="_blank" rel="noopener noreferrer">Ouvrir l’échelle officielle ↗</a></p>
               </div>
             </details>` : (meq && meq.unavailable
@@ -923,6 +923,7 @@
               <textarea data-comp-comment="${scale.id}" aria-label="Commentaire de bulletin">${escapeHtml(comment.text)}</textarea>
             </div>`;
             })() : ''}
+            <p class="comp-meq-note">Descriptions des échelons : © Gouvernement du Québec — Ministère de l’Éducation (<em>Échelles des niveaux de compétence — Enseignement primaire</em>).</p>
           </section>
         `;
       };
@@ -932,12 +933,11 @@
       const refAnchor = (href, label, strong) => href
         ? `<a href="${href}" target="_blank" rel="noopener noreferrer" class="${strong ? 'is-main' : ''}">${label} ↗</a>` : '';
       const referentielsHtml = selectedTab ? `
-        <div class="comp-refs no-print" aria-label="Référentiels officiels">
+        <div class="comp-refs no-print" aria-label="Documents ministériels de référence">
           <span class="comp-refs-title">Référentiels</span>
           ${refCycle && CYCLE_SCALE_URLS[refCycle] ? refAnchor(getMeqScaleUrl(refCycle, selectedTab.id), `Échelle MEQ · ${escapeHtml(selectedTab.label)} · ${escapeHtml(CYCLE_LABELS[refCycle])}`, true) : ''}
           ${[1, 2, 3].filter(c => c !== refCycle).map(c => refAnchor(getMeqScaleUrl(c, selectedTab.id), escapeHtml(CYCLE_LABELS[c]))).join('')}
           ${refSubject && refSubject.refUrl ? refAnchor(refSubject.refUrl, 'Cadre d’évaluation (PFEQ)') : ''}
-          ${refAnchor((refSubject && refSubject.cssmbUrl) || 'https://sre.servicescsmb.com/disciplines/', 'Ressources CSSMB')}
         </div>` : '';
 
       const missingModifiedCount = subjectRows.filter(r => r.isModified && getIncompleteModifiedCompetency(st, r.sub)).length;

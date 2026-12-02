@@ -6,7 +6,6 @@
         fullName: 'Mathématiques — C1 : Résoudre une situation-problème',
         icon: 'M1',
         refUrl: 'https://cdn-contenu.quebec.ca/cdn-contenu/education/pfeq/cadres-evaluation/primaire/francais/PFEQ-cadre-evaluation-mathematique-primaire.pdf',
-        cssmbUrl: 'https://sites.google.com/ggl.csmb.qc.ca/mathprimairecssmb',
         criteria: [
           observableCriterion('c1_comp', '1. Compréhension de la situation-problème', {
             A: 'Dégage seul toutes les données, même implicites, et respecte chaque contrainte de l’énoncé (ex. unités, nombre d’étapes).',
@@ -45,7 +44,6 @@
         fullName: 'Mathématiques — C2 : Raisonner à l’aide de concepts et de processus',
         icon: 'M2',
         refUrl: 'https://cdn-contenu.quebec.ca/cdn-contenu/education/pfeq/cadres-evaluation/primaire/francais/PFEQ-cadre-evaluation-mathematique-primaire.pdf',
-        cssmbUrl: 'https://sites.google.com/ggl.csmb.qc.ca/mathprimairecssmb',
         criteria: [
           observableCriterion('c2_analyse', '1. Analyse adéquate de la situation d’application', {
             A: 'Cerne d’emblée toutes les relations entre les données et choisit les concepts les plus efficaces pour la situation.',

@@ -256,7 +256,7 @@
     // Pont vers les échelles officielles du MEQ à 5 niveaux (bilan de fin de cycle, depuis 2008-2009).
     // Aucun calcul à partir du /10 : chaque phrase surlignée est située par rapport aux attentes du cycle
     // réel de l'élève (cycle modifié inclus).
-    // Le repère suggéré peut toujours être ajusté d'un clic par l'enseignant.
+    // Libellés et définitions de référence : © Gouvernement du Québec — Ministère de l’Éducation (Échelles des niveaux de compétence, 2009).
     // -------------------------------------------------------------------------
     const MEQ5_LEVELS = {
       5: { label: 'Compétence marquée', text: 'Mobilise avec efficacité l’ensemble des ressources : réalise les tâches de manière remarquable.' },

@@ -8,7 +8,6 @@
         fullName: 'Art dramatique — C1/C2 : Inventer et interpréter des séquences dramatiques',
         icon: 'AD',
         refUrl: 'https://cdn-contenu.quebec.ca/cdn-contenu/education/pfeq/cadres-evaluation/primaire/francais/PFEQ-cadre-evaluation-art-dramatique-primaire.pdf',
-        cssmbUrl: 'https://sre.servicescsmb.com/disciplines/',
         criteria: [
           observableCriterion('ad1_org', '1. Utilisation des connaissances liées au langage dramatique', {
             A: 'Exploite avec originalité corps, voix, espace et objets pour construire son personnage et rendre la séquence expressive.',
@@ -49,7 +48,6 @@
         fullName: 'Art dramatique — C3 : Apprécier des œuvres théâtrales et des réalisations',
         icon: 'AP',
         refUrl: 'https://cdn-contenu.quebec.ca/cdn-contenu/education/pfeq/cadres-evaluation/primaire/francais/PFEQ-cadre-evaluation-art-dramatique-primaire.pdf',
-        cssmbUrl: 'https://sre.servicescsmb.com/disciplines/',
         criteria: [
           observableCriterion('ad3_vocab', '1. Maîtrise des connaissances et vocabulaire disciplinaire', {
             A: 'Repère finement les composantes théâtrales (costume, décor, voix) et utilise un vocabulaire précis pour les nommer.',

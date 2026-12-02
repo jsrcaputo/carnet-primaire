@@ -5,7 +5,6 @@
         fullName: 'Culture et citoyenneté québécoise (CCQ) — Explorer · Examiner · Réfléchir',
         icon: 'CCQ',
         refUrl: 'https://cdn-contenu.quebec.ca/cdn-contenu/education/pfeq/cadres-evaluation/primaire/francais/PFEQ-cadre-evaluation-culture-citoyennete-quebecoise-primaire.pdf',
-        cssmbUrl: 'https://sites.google.com/ggl.csmb.qc.ca/ccq/%C3%A9valuation',
         criteria: [
           observableCriterion('ccq_obs', '1. Maîtrise des connaissances — Réfléchir de façon critique', {
             A: 'Explique avec justesse les concepts et réalités du 3e cycle et établit des liens entre eux.',

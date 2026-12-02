@@ -10,7 +10,6 @@
         fullName: 'Arts plastiques — C1/C2 : Réaliser des créations plastiques personnelles et médiatiques',
         icon: 'AC', sharedCycles: true,
         refUrl: 'https://cdn-contenu.quebec.ca/cdn-contenu/education/pfeq/cadres-evaluation/primaire/francais/PFEQ-cadre-evaluatioon-arts-plastiques-primaire.pdf',
-        cssmbUrl: 'https://sre.servicescsmb.com/disciplines/',
         criteria: [
           observableCriterion('ap1_langage', '1. Utilisation des connaissances liées au langage plastique', lv(
             'Exploite avec originalité gestes, matériaux, outils et langage plastique pour exprimer son intention dans sa création.',
@@ -45,7 +44,6 @@
         fullName: 'Arts plastiques — C3 : Apprécier des œuvres d’art, des objets culturels et des images médiatiques',
         icon: 'AA', sharedCycles: true,
         refUrl: 'https://cdn-contenu.quebec.ca/cdn-contenu/education/pfeq/cadres-evaluation/primaire/francais/PFEQ-cadre-evaluatioon-arts-plastiques-primaire.pdf',
-        cssmbUrl: 'https://sre.servicescsmb.com/disciplines/',
         criteria: [
           observableCriterion('ap3_vocab', '1. Maîtrise des connaissances et vocabulaire disciplinaire', lv(
             'Repère finement les éléments de l’œuvre (lignes, couleurs, textures) et utilise un vocabulaire précis pour les nommer.',

@@ -1,6 +1,7 @@
 const ILSS_PROGRAM_URL = 'https://www.quebec.ca/education/prescolaire-primaire-et-secondaire/programmes-formations-evaluation/programme-formation-ecole-quebecoise/primaire/integration-linguistique-scolaire-sociale';
 const ILSS_PALIERS_URL = 'https://cdn-contenu.quebec.ca/cdn-contenu/education/pfeq/primaire/PFEQ-paliers-evaluation-integration-scolaire-linguistique-primaire.pdf';
 
+// Repères de paliers et définitions de cotes issus des documents ILSS du primaire (© Gouvernement du Québec — Ministère de l’Éducation).
 const ILSS_PALIERS = Object.freeze({
   oral: [
     'Situations simples et prévisibles, sujets familiers : comprend et produit de courts messages explicites en s’appuyant sur des indices verbaux et non verbaux.',

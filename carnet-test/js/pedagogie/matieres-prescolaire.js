@@ -23,7 +23,6 @@
         fullName: `Préscolaire — ${full}`,
         icon: 'P' + id.slice(-1), sharedCycles: true, prescoOnly: true,
         refUrl: 'https://www.quebec.ca/education/prescolaire-primaire-et-secondaire/programmes-formations-evaluation/programme-formation-ecole-quebecoise/education-prescolaire',
-        cssmbUrl: 'https://sre.servicescsmb.com/disciplines/',
         criteria: crits.map((c, i) => observableCriterion(`${id}_${i + 1}`, `${i + 1}. ${c}`, PRESCO_FREQ()))
       });
     });

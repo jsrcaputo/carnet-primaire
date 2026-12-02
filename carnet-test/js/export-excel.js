@@ -223,7 +223,7 @@
         const competencyTabs = getCompetencyTabs();
         const competencyRows = [
           ['NIVEAU DE COMPÉTENCE — ÉCHELONS (ÉCHELLES DU PRIMAIRE)'],
-          ['L’échelon est calculé à partir des phrases choisies par l’enseignant dans les échelles des niveaux de compétence du primaire. Il ne constitue pas une cote ministérielle.'],
+          ['L’échelon est calculé à partir des phrases choisies par l’enseignant dans les Échelles des niveaux de compétence — Enseignement primaire (© Gouvernement du Québec — Ministère de l’Éducation). Il ne constitue pas une cote ministérielle.'],
           [],
           ['Élève', 'Niveau scolaire', 'Cycle', 'Matière', 'Compétence', 'Échelon', 'Phrases retenues (échelon : phrase)', 'Commentaire de bulletin', 'Repère échelle MEQ (5 niveaux)']
         ];
@@ -373,7 +373,7 @@
         ['Niveaux de compétence', 'Échelons sur 10 à titre d’outil d’analyse; ils ne remplacent pas la cote officielle.'],
         ['Valeurs vides', 'Aucune donnée saisie. « - » : élève non évalué pour cet item.'],
         ['Pistes d’analyse', 'Comparer les étapes, repérer les élèves en difficulté (cote C- ou moins), les écarts entre compétences d’une même matière, les évaluations à faible moyenne de groupe, et croiser avec les adaptations.'],
-        ['Confidentialité (Loi 25)', 'Ce classeur contient des renseignements personnels d’élèves. Conservez-le uniquement dans un espace autorisé par votre établissement ou votre CSS, et ne le téléversez jamais dans un service en ligne ou un outil d’IA externe non approuvé.']
+        ['Confidentialité (Loi 25)', 'Ce classeur contient des renseignements personnels d’élèves. Conservez-le uniquement dans un espace autorisé par votre établissement ou votre organisation, et ne le téléversez jamais dans un service en ligne ou un outil d’IA externe non approuvé.']
       ];
       if (isP) {
         readme.push(['Préscolaire', 'Il n’y a pas de pourcentage officiel : 5 compétences (physique et moteur, affectif, social, langagier, cognitif), constats « se développe très bien / adéquatement / avec certaines difficultés / avec des difficultés importantes ». Ici : A-B = très bien, C = adéquatement, D = certaines difficultés, E = difficultés importantes.']);

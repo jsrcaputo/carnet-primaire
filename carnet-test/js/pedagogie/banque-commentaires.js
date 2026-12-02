@@ -1,120 +1,113 @@
-// Adaptations rédactionnelles des observations du comité évaluation CSSDD (octobre 2023).
-// Chaque paire suit l’ordre du document fourni : progrès, puis besoin de soutien.
-// Le surlignage propre aux 4 ans n’étant pas disponible, les défis doivent être validés selon l’âge.
+// Banque originale d’observations au préscolaire (4 ans et 5 ans), structurée selon les cinq domaines
+// du Programme-cycle de l’éducation préscolaire et les trois volets d’observation de chaque domaine.
+// Chaque paire associe un progrès observé et une piste d’accompagnement bienveillante, à choisir selon l’âge et le cheminement de l’enfant.
 const PRESCHOOL_COMMENT_OBSERVATIONS = {
   presco_c1: [
-    ['L’élève coordonne les différentes parties de son corps dans ses jeux.', 'Il apprend à coordonner les différentes parties de son corps dans ses jeux.'],
-    ['L’élève réalise des actions comme ramper, courir, sauter, lancer et attraper.', 'Il bénéficie de soutien pour réaliser des actions comme ramper, courir, sauter, lancer et attraper.'],
-    ['L’élève explore des matériaux variés, comme l’eau, la pâte à modeler et le sable.', 'Il bénéficie d’un accompagnement pour explorer des matériaux variés, comme l’eau, la pâte à modeler et le sable.'],
-    ['L’élève précise ses gestes pour découper, coller, colorier, tracer et enfiler.', 'Il apprend à ajuster ses gestes pour découper, coller, colorier, tracer et enfiler.'],
-    ['L’élève s’habille sans aide lors des routines de la journée.', 'Il bénéficie de soutien pour s’habiller lors des routines de la journée.'],
-    ['L’élève réalise les gestes d’hygiène du quotidien, comme aller aux toilettes et se moucher, sans aide.', 'Il bénéficie de rappels et de soutien pour les gestes d’hygiène du quotidien, comme aller aux toilettes et se moucher.'],
-    ['L’élève ajuste sa posture et ses mouvements à l’activité en cours.', 'Il apprend à ajuster sa posture et ses mouvements à l’activité en cours.'],
-    ['L’élève essaie différents moyens pour se détendre et choisit ceux qui lui conviennent.', 'Il bénéficie de soutien pour essayer différents moyens de se détendre.'],
-    ['L’élève reconnaît les situations qui comportent des risques et adapte ses gestes pour agir de façon sécuritaire.', 'Il bénéficie de rappels pour reconnaître les situations qui comportent des risques et adapter ses gestes.'],
-    ['L’élève manie les crayons avec précision dans ses dessins et ses tracés.', 'Il apprend à manier les crayons avec précision dans ses dessins et ses tracés.'],
-    ['L’élève manie les ciseaux avec précision lors des activités de découpage.', 'Il bénéficie de soutien pour manier les ciseaux lors des activités de découpage.']
+    ['L’élève coordonne ses mouvements avec aisance et maintient son équilibre dans les parcours et les jeux actifs.', 'Il s’exerce progressivement à coordonner ses mouvements et à garder son équilibre dans les jeux actifs.'],
+    ['L’élève varie ses déplacements pour courir, grimper, sauter ou franchir de petits obstacles avec assurance.', 'Il profite d’encouragements et de repères au sol pour varier ses déplacements dans les parcours moteurs.'],
+    ['L’élève ajuste la force et la direction de son geste pour lancer, faire rouler ou capter un ballon.', 'Il poursuit ses essais avec l’aide de l’adulte pour lancer, faire rouler ou capter un ballon.'],
+    ['L’élève adapte sa posture et ses déplacements à l’espace disponible, tant en classe qu’au gymnase ou dans la cour.', 'Il bénéficie de repères visuels pour ajuster sa posture et ses déplacements à l’espace qui l’entoure.'],
+    ['L’élève mobilise ses doigts avec souplesse pour manipuler de petits objets, enfiler, plier ou assembler des pièces.', 'Il développe graduellement l’agilité de ses doigts lorsqu’il manipule de petits objets, enfile ou assemble des pièces.'],
+    ['L’élève adopte une prise fonctionnelle du crayon ou du pinceau et contrôle ses gestes dans ses dessins et ses tracés.', 'Il profite de modèles et de matériel adapté pour stabiliser sa prise du crayon et guider ses tracés.'],
+    ['L’élève dirige ses ciseaux avec régularité tout en orientant sa feuille lors des activités de découpage.', 'Il bénéficie d’un accompagnement pour tenir ses ciseaux et orienter sa feuille lors du découpage.'],
+    ['L’élève explore volontiers différentes textures et matières malléables lors des ateliers sensoriels et créatifs.', 'Il apprivoise à son rythme le contact avec différentes textures et matières lors des ateliers sensoriels.'],
+    ['L’élève tient compte des consignes de sécurité dans ses jeux moteurs et dans l’utilisation du matériel.', 'Il s’appuie sur des rappels de l’adulte pour agir de façon sécuritaire dans ses déplacements et avec le matériel.'],
+    ['L’élève reconnaît ses signes de fatigue ou d’agitation et choisit un moyen calme pour récupérer.', 'Il apprend, avec le soutien de l’adulte, à reconnaître son besoin de pause et à utiliser un moyen d’apaisement.'],
+    ['L’élève réalise par lui-même les étapes de l’habillage et du déshabillage lors des sorties et des transitions.', 'Il bénéficie d’un coup de main ou de repères visuels pour enchaîner les étapes de l’habillage au vestiaire.'],
+    ['L’élève accomplit de façon autonome les gestes d’hygiène et de soins personnels au fil de la journée.', 'Il profite de rappels bienveillants pour accomplir les gestes d’hygiène et de soins personnels du quotidien.']
   ],
   presco_c2: [
-    ['L’élève choisit de quoi s’occuper pendant les temps libres et les transitions.', 'Il bénéficie de soutien pour choisir de quoi s’occuper pendant les temps libres et les transitions.'],
-    ['L’élève suit les routines de la classe sans aide.', 'Il bénéficie de rappels pour suivre les routines de la classe.'],
-    ['L’élève demande de l’aide à l’adulte ou à un autre enfant au besoin.', 'Il apprend à demander de l’aide à l’adulte ou à un autre enfant au besoin.'],
-    ['L’élève accepte l’aide de l’adulte ou d’un autre enfant.', 'Il bénéficie d’un accompagnement pour accueillir l’aide de l’adulte ou d’un autre enfant.'],
-    ['L’élève prend des initiatives et assume de petites responsabilités dans des activités variées.', 'Il bénéficie d’encouragements pour prendre des initiatives et assumer de petites responsabilités.'],
-    ['L’élève poursuit ses essais lorsqu’une difficulté se présente.', 'Il bénéficie d’encouragements pour poursuivre ses essais lorsqu’une difficulté se présente.'],
-    ['L’élève fait des choix en fonction de ses goûts et de ses intérêts.', 'Il bénéficie de soutien pour préciser ses goûts et faire des choix selon ses intérêts.'],
-    ['L’élève fait connaître ses idées en groupe, avec un autre enfant et dans les jeux.', 'Il bénéficie d’encouragements pour faire connaître ses idées en groupe, avec un autre enfant et dans les jeux.'],
-    ['L’élève exprime ses sentiments et ses émotions par des mots ou des gestes qui respectent les autres.', 'Il apprend à exprimer ses sentiments et ses émotions par des mots ou des gestes qui respectent les autres.'],
-    ['L’élève utilise des moyens pour ajuster ses réactions émotives à la situation.', 'Il bénéficie du soutien de l’adulte pour reconnaître ses émotions et ajuster ses réactions à la situation.'],
-    ['L’élève s’adapte aux changements et aux imprévus de la journée.', 'Il bénéficie de repères et de soutien pour s’adapter aux changements et aux imprévus.'],
-    ['L’élève essaie de nouvelles façons de faire et accepte de se tromper en apprenant.', 'Il bénéficie d’encouragements pour faire des essais, même sans connaître le résultat à l’avance.'],
-    ['L’élève nomme certaines de ses forces et reconnaît ce que ses capacités lui permettent de faire.', 'Il bénéficie de soutien pour reconnaître ses forces et ce que ses capacités lui permettent de faire.'],
-    ['L’élève exprime son appréciation d’une activité, par exemple en disant ce qui lui a plu ou déplu.', 'Il apprend à exprimer son appréciation d’une activité en disant ce qui lui a plu ou déplu.']
+    ['L’élève nomme avec aisance ses besoins, ses préférences et les émotions qu’il vit en classe.', 'Il apprend à mettre des mots ou des gestes sur ses besoins, ses préférences et ce qu’il ressent.'],
+    ['L’élève reconnaît ses réussites et accueille avec fierté les progrès qu’il réalise dans ses activités.', 'Il profite du regard encourageant de l’adulte pour remarquer ses réussites et prendre conscience de ses capacités.'],
+    ['L’élève partage volontiers ce qu’il a aimé ou moins aimé au retour d’une activité ou d’un jeu.', 'Il bénéficie de questions simples pour exprimer son appréciation après un jeu ou un atelier.'],
+    ['L’élève affirme ses idées et ses limites de façon calme et respectueuse auprès des autres.', 'Il s’exerce, avec l’appui de l’adulte, à exprimer ses idées et ses limites avec des mots respectueux.'],
+    ['L’élève choisit par lui-même ses ateliers et entreprend ses jeux avec entrain lors des périodes libres.', 'Il profite de quelques suggestions concrètes pour choisir un atelier et amorcer son jeu lors des périodes libres.'],
+    ['L’élève se repère dans le déroulement de la journée et réalise les routines connues avec autonomie.', 'Il s’appuie sur l’horaire illustré et des rappels ponctuels pour suivre les routines de la classe.'],
+    ['L’élève s’investit avec plaisir dans les petites responsabilités confiées au sein de la classe.', 'Il gagne en assurance grâce à un accompagnement pour assumer une petite responsabilité en classe.'],
+    ['L’élève sollicite de l’aide au moment opportun et accueille positivement le soutien d’un adulte ou d’un pair.', 'Il apprend à signaler qu’il a besoin d’aide et à accueillir le coup de pouce d’un adulte ou d’un camarade.'],
+    ['L’élève mobilise des moyens d’apaisement qui l’aident à retrouver son calme lorsqu’il vit une émotion forte.', 'Il a encore besoin de la présence rassurante de l’adulte pour traverser une émotion vive et s’apaiser.'],
+    ['L’élève maintient ses efforts et tente un nouvel essai lorsqu’il rencontre un défi dans une activité.', 'Il bénéficie d’encouragements pour poursuivre ses essais sans se décourager devant une difficulté.'],
+    ['L’élève ose explorer une tâche nouvelle et accepte que ses premiers essais lui servent à apprendre.', 'Il apprivoise graduellement les situations nouvelles et profite de paroles rassurantes lorsqu’il craint de se tromper.'],
+    ['L’élève s’ajuste avec souplesse lorsqu’un imprévu ou un changement survient dans l’horaire.', 'Il profite d’une préparation à l’avance et de repères rassurants lorsqu’un changement modifie ses habitudes.']
   ],
   presco_c3: [
-    ['L’élève entre en relation avec les adultes connus de son milieu.', 'Il bénéficie d’un accompagnement pour entrer en relation avec les adultes connus de son milieu.'],
-    ['L’élève échange avec les autres enfants dans les activités de la classe.', 'Il bénéficie de soutien pour échanger avec les autres enfants dans les activités de la classe.'],
-    ['L’élève pose des gestes pour créer des liens, comme saluer ou inviter un enfant à jouer.', 'Il apprend à poser des gestes pour créer des liens, comme saluer ou inviter un enfant à jouer.'],
-    ['L’élève accueille les différences entre les personnes, notamment dans leurs émotions et leurs caractéristiques.', 'Il bénéficie de soutien pour accueillir les différences entre les personnes, notamment dans leurs émotions et leurs caractéristiques.'],
-    ['L’élève participe à des jeux avec d’autres enfants.', 'Il bénéficie d’un accompagnement pour prendre sa place dans les jeux avec d’autres enfants.'],
-    ['L’élève prend part aux activités du groupe.', 'Il bénéficie d’encouragements pour prendre part aux activités du groupe.'],
-    ['L’élève assume des responsabilités à sa mesure au sein du groupe.', 'Il bénéficie de soutien pour assumer des responsabilités à sa mesure au sein du groupe.'],
-    ['L’élève propose son aide aux autres.', 'Il bénéficie d’encouragements pour proposer son aide aux autres.'],
-    ['L’élève partage l’espace et le matériel avec les autres enfants.', 'Il apprend à partager l’espace et le matériel avec les autres enfants.'],
-    ['L’élève connaît les règles de vie de la classe et les respecte dans les situations du quotidien.', 'Il bénéficie de rappels pour comprendre et respecter les règles de vie de la classe.'],
-    ['L’élève utilise les affiches, les pictogrammes ou la minuterie pour suivre les règles de vie.', 'Il bénéficie de rappels pour utiliser les affiches, les pictogrammes ou la minuterie qui soutiennent les règles de vie.'],
-    ['L’élève respecte les autres dans ses gestes et ses paroles.', 'Il apprend à choisir des gestes et des paroles qui respectent les autres.'],
-    ['L’élève attend son tour et accepte de courts délais dans les activités.', 'Il bénéficie de repères et de soutien pour attendre son tour et accepter de courts délais.'],
-    ['L’élève passe d’une activité à l’autre en suivant les repères de la journée.', 'Il bénéficie de soutien pour passer d’une activité à l’autre au fil de la journée.'],
-    ['L’élève décrit ce qui s’est passé dans un conflit, propose des solutions et fait des compromis.', 'Il bénéficie de soutien pour décrire ce qui s’est passé dans un conflit, proposer des solutions et faire des compromis.'],
-    ['L’élève essaie les étapes proposées pour résoudre un conflit.', 'Il bénéficie de l’accompagnement de l’adulte pour essayer les étapes proposées lors d’un conflit.']
+    ['L’élève prend part avec plaisir aux jeux collectifs et collabore harmonieusement avec ses camarades.', 'Il apprivoise graduellement le jeu à plusieurs et profite d’un accompagnement pour s’intégrer à un petit groupe.'],
+    ['L’élève va spontanément vers les autres enfants et les adultes familiers pour échanger ou proposer un jeu.', 'Il profite d’un pont créé par l’adulte pour entrer en contact avec les autres et inviter un pair à jouer.'],
+    ['L’élève offre volontiers son aide à un camarade et pose des gestes d’attention au quotidien.', 'Il bénéficie d’encouragements pour remarquer les occasions d’entraide et poser de petits gestes bienveillants envers ses pairs.'],
+    ['L’élève fait preuve d’ouverture envers les idées, les rythmes et les particularités des autres enfants.', 'Il bénéficie de médiation pour accueillir les façons de faire et les besoins différents des siens.'],
+    ['L’élève respecte les ententes de vie de la classe, attend son tour et tolère les courts délais.', 'Il s’appuie sur des repères concrets et des rappels pour respecter les règles de vie et patienter à son tour.'],
+    ['L’élève partage le matériel commun et cohabite sereinement avec les autres dans les aires de jeu.', 'Il apprend progressivement à prêter le matériel et à partager l’espace d’atelier avec ses camarades.'],
+    ['L’élève suit les signaux visuels ou sonores pour ranger son espace et vivre les transitions calmement.', 'Il profite d’un rappel individuel et des repères visuels pour ranger le matériel et passer à l’activité suivante.'],
+    ['L’élève adopte des paroles et des gestes courtois qui contribuent à un climat agréable dans le groupe.', 'Il bénéficie d’un accompagnement pour choisir des gestes doux et des paroles respectueuses lors de ses interactions.'],
+    ['L’élève exprime la cause d’un désaccord avec des mots et cherche une solution pacifique avec de moins en moins d’aide.', 'Il bénéficie de la médiation de l’adulte pour nommer ce qui ne va pas et chercher une issue pacifique à un conflit.'],
+    ['L’élève écoute la version d’un camarade lors d’une mésentente et accepte de faire un compromis.', 'Il apprend, avec le soutien de l’adulte, à écouter le point de vue de l’autre et à envisager un compromis.'],
+    ['L’élève utilise les repères de résolution de conflits vus en classe avant de réagir sous le coup de l’émotion.', 'Il s’exerce à recourir aux étapes de résolution de conflits plutôt que de réagir de façon impulsive.'],
+    ['L’élève pose un geste de réparation après une maladresse et reprend le jeu dans un climat serein.', 'Il profite d’un accompagnement pour poser un geste réparateur et renouer le contact après un différend.']
   ],
   presco_c4: [
-    ['L’élève porte attention à la personne qui parle et respecte le tour de parole.', 'Il bénéficie de repères pour porter attention à la personne qui parle et respecter le tour de parole.'],
-    ['L’élève participe aux discussions et aux causeries.', 'Il bénéficie d’encouragements pour participer aux discussions et aux causeries.'],
-    ['L’élève intervient en lien avec le sujet de conversation.', 'Il bénéficie de rappels pour faire des liens entre ses interventions et le sujet de conversation.'],
-    ['L’élève formule des demandes et pose des questions pour exprimer ses besoins ou obtenir de l’information.', 'Il bénéficie de modèles pour formuler des demandes et poser des questions.'],
-    ['L’élève poursuit ses efforts pour utiliser le français dans ses échanges.', 'Il bénéficie de modèles et d’occasions de parler français dans des échanges signifiants.'],
-    ['L’élève montre sa compréhension des messages et des consignes par ses actions.', 'Il bénéficie de reformulations ou de gestes pour comprendre les messages et les consignes.'],
-    ['L’élève se fait comprendre à l’aide de mots, de gestes ou d’expressions du visage.', 'Il bénéficie de soutien pour exprimer ses idées à l’aide de mots, de gestes ou d’expressions du visage.'],
-    ['L’élève utilise des phrases simples et en enrichit progressivement la structure.', 'Il bénéficie de modèles pour construire des phrases et en enrichir la structure.'],
-    ['L’élève précise son message pour en faciliter la compréhension.', 'Il bénéficie de questions de l’adulte pour préciser son message.'],
-    ['L’élève raconte dans ses mots une histoire, une consigne ou un événement vu ou entendu.', 'Il bénéficie de soutien pour redire dans ses mots une histoire, une consigne ou un événement vu ou entendu.'],
-    ['L’élève organise ses idées pour expliquer quelque chose ou raconter un événement.', 'Il bénéficie de repères pour organiser ses idées avant d’expliquer quelque chose ou de raconter un événement.'],
-    ['L’élève choisit des mots de plus en plus précis pour exprimer ses idées.', 'Il bénéficie de modèles et de reformulations pour enrichir et préciser son vocabulaire.'],
-    ['L’élève joue avec les syllabes à l’oral, repère des rimes et reconnaît des sons au début des mots.', 'Il bénéficie de soutien dans les jeux oraux portant sur les syllabes, les rimes et les sons au début des mots.'],
-    ['L’élève reconnaît des lettres de l’alphabet et associe certaines d’entre elles à leur nom et à leur son.', 'Il bénéficie d’occasions ludiques d’explorer les lettres, leur nom et leur son.'],
-    ['L’élève explore les livres et reconnaît son prénom ou celui de quelques camarades dans les activités d’éveil à la lecture.', 'Il bénéficie d’un accompagnement pour explorer les livres et repérer son prénom ou celui de quelques camarades.'],
-    ['L’élève explore l’écrit en essayant d’écrire son prénom, en jouant avec les lettres ou en faisant des tentatives d’écriture.', 'Il bénéficie d’encouragements pour explorer l’écrit, par exemple en essayant d’écrire son prénom, en jouant avec les lettres ou en faisant des tentatives d’écriture.']
+    ['L’élève écoute attentivement les consignes et les messages oraux, puis agit en conséquence dans ses activités.', 'Il bénéficie de consignes courtes, reformulées ou appuyées par un geste pour bien saisir ce qui est attendu.'],
+    ['L’élève suit le fil d’une histoire lue à voix haute et réagit de façon pertinente aux événements du récit.', 'Il profite des illustrations et des questions de l’adulte pour maintenir son attention et suivre le fil d’une histoire.'],
+    ['L’élève écoute la personne qui s’exprime et respecte le tour de parole lors des causeries.', 'Il s’appuie sur des repères visuels pour écouter les autres jusqu’au bout et attendre son tour de parole.'],
+    ['L’élève s’aide du contexte, des intonations et des images pour comprendre les mots nouveaux entendus en classe.', 'Il gagne à explorer les mots nouveaux à l’aide d’objets concrets, d’images et de mises en situation.'],
+    ['L’élève exprime clairement ses idées, ses besoins et ses questions en employant un vocabulaire de plus en plus riche.', 'Il enrichit peu à peu son vocabulaire grâce aux modèles et aux reformulations proposés par l’adulte.'],
+    ['L’élève formule des phrases complètes et bien construites lors de ses échanges avec les pairs et les adultes.', 'Il s’appuie sur les phrases modèles de l’adulte pour allonger et structurer ses énoncés à l’oral.'],
+    ['L’élève raconte dans ses mots un événement vécu, une démarche ou un épisode d’histoire en suivant un ordre logique.', 'Il profite de questions-guides ou de supports visuels pour organiser ses idées lorsqu’il relate un événement.'],
+    ['L’élève s’engage activement à communiquer en français dans ses jeux et dans les situations de la vie quotidienne.', 'Il bénéficie d’occasions ludiques et sécurisantes pour oser prendre la parole en français au quotidien.'],
+    ['L’élève manifeste un vif intérêt pour les albums, manipule les livres avec soin et s’intéresse aux écrits de la classe.', 'Il bénéficie d’encouragements pour fréquenter le coin lecture et découvrir le plaisir d’observer des albums variés.'],
+    ['L’élève participe avec aisance aux jeux sur les sons de la langue, comme frapper les syllabes ou repérer une rime.', 'Il poursuit son éveil aux sons de la langue dans de courts jeux oraux portant sur les syllabes, les rimes et les sons initiaux.'],
+    ['L’élève reconnaît son prénom écrit ainsi que plusieurs lettres de l’alphabet qu’il associe à leur nom ou à leur son.', 'Il explore de façon ludique les lettres de son prénom et de l’alphabet afin de se familiariser avec leur forme et leur son.'],
+    ['L’élève s’initie spontanément à l’écrit en traçant son prénom, des lettres connues ou des messages à sa façon dans ses jeux.', 'Il profite d’invitations ludiques pour laisser des traces écrites, tracer les lettres de son prénom ou imiter le geste d’écrire.']
   ],
   presco_c5: [
-    ['L’élève s’engage dans les activités et les projets en manipulant, en proposant des idées ou en faisant des essais.', 'Il bénéficie d’un accompagnement pour s’engager dans les activités et les projets et y faire des essais.'],
-    ['L’élève accepte de découvrir de nouvelles activités.', 'Il bénéficie d’encouragements pour découvrir de nouvelles activités.'],
-    ['L’élève explore les nombres et les formes en comptant, en dénombrant, en reconnaissant des chiffres et en découvrant des formes géométriques.', 'Il bénéficie de soutien dans les jeux qui invitent à compter, à dénombrer, à reconnaître des chiffres et à découvrir des formes géométriques.'],
-    ['L’élève observe ce qui l’entoure et pose des questions pour en savoir plus.', 'Il bénéficie de questions de l’adulte pour observer ce qui l’entoure et exprimer sa curiosité.'],
-    ['L’élève fait des liens entre ses expériences, ses connaissances et les activités de la classe.', 'Il bénéficie de questions pour faire des liens entre ses expériences, ses connaissances et les activités de la classe.'],
-    ['L’élève invente des idées et transforme le matériel dans les jeux symboliques, les bricolages et les constructions.', 'Il bénéficie de propositions ouvertes pour explorer son imagination dans les jeux symboliques, les bricolages et les constructions.'],
-    ['L’élève propose et essaie des solutions aux petits problèmes du quotidien.', 'Il bénéficie de soutien pour proposer et essayer des solutions aux petits problèmes du quotidien.'],
-    ['L’élève essaie différentes façons d’apprendre, comme observer, manipuler et poser des questions.', 'Il bénéficie d’un accompagnement pour essayer différentes façons d’apprendre, comme observer, manipuler et poser des questions.'],
-    ['L’élève poursuit ses essais pour terminer un jeu, une activité ou un projet.', 'Il bénéficie de soutien pour poursuivre ses essais et terminer un jeu, une activité ou un projet.'],
-    ['L’élève raconte les étapes de son activité ou de son jeu.', 'Il bénéficie de questions ou d’images pour raconter les étapes de son activité ou de son jeu.']
+    ['L’élève observe son environnement avec curiosité, manipule avec intérêt et pose des questions pour comprendre.', 'Il profite de questions ouvertes de l’adulte pour éveiller sa curiosité et observer ce qui l’entoure.'],
+    ['L’élève s’engage volontiers dans les ateliers d’exploration scientifique, sensorielle ou artistique pour tester ses idées.', 'Il profite d’un accompagnement au départ pour oser manipuler, expérimenter et faire des découvertes en atelier.'],
+    ['L’élève accueille avec intérêt les nouvelles propositions et mène ses projets ou ses réalisations jusqu’au bout.', 'Il bénéficie de repères simples pour maintenir son attention sur son activité et mener son jeu ou son bricolage à terme.'],
+    ['L’élève combine différentes façons d’apprendre, telles qu’observer, comparer, imiter et vérifier par l’essai.', 'Il explore graduellement diverses façons d’apprendre en observant un modèle, en manipulant et en faisant des essais.'],
+    ['L’élève utilise les nombres en contexte de jeu pour compter, dénombrer de petites collections et comparer des quantités.', 'Il s’exerce dans des jeux concrets à réciter la comptine numérique et à dénombrer un à un de petits objets.'],
+    ['L’élève trie, classe, poursuit des suites logiques et reconnaît les principales formes géométriques dans son environnement.', 'Il bénéficie de matériel concret pour trier des objets, poursuivre une suite simple et nommer les formes de base.'],
+    ['L’élève utilise adéquatement les repères spatiaux et temporels usuels dans ses jeux et dans les routines de la journée.', 'Il consolide l’emploi des mots liés à l’espace et au temps à l’aide des routines illustrées et des jeux quotidiens.'],
+    ['L’élève associe plusieurs chiffres écrits à la quantité correspondante lors des jeux de table et des rituels.', 'Il apprivoise la reconnaissance des chiffres et leur lien avec une quantité à travers des jeux de manipulation.'],
+    ['L’élève fait des liens avec ses expériences antérieures et essaie différentes pistes pour résoudre un petit problème concret.', 'Il profite d’indices et de questions-guides pour relier une situation à son vécu et chercher une piste de solution.'],
+    ['L’élève déploie son imagination dans les jeux symboliques et les constructions en inventant des scénarios variés.', 'Il s’appuie sur des accessoires ou une amorce de jeu pour enrichir ses scénarios et ses constructions.'],
+    ['L’élève anticipe les principales étapes de son bricolage ou de sa construction et explique comment il s’y est pris.', 'Il bénéficie de supports visuels ou de questions de l’adulte pour planifier son projet et raconter sa démarche.'],
+    ['L’élève ajuste sa façon de faire lorsqu’un assemblage, un casse-tête ou un essai ne donne pas le résultat souhaité.', 'Il apprend, avec le soutien de l’adulte, à modifier sa stratégie lorsqu’un assemblage ou un essai ne fonctionne pas d’emblée.']
   ]
 };
 
 const PRESCHOOL_COMMENT_SUPPORT = {
   presco_c1: [
-    'Il s’exerce dans de courts jeux moteurs avec du matériel varié et adapté à ses possibilités.',
-    'Il utilise des repères visuels et la démonstration de l’adulte pour essayer un nouveau geste.',
-    'Il prend part à des jeux qui lui permettent de découvrir ses besoins de mouvement et de détente.'
+    'Il s’exerce dans de courts parcours moteurs avec du matériel varié et adapté à son rythme.',
+    'Il s’appuie sur la démonstration de l’adulte et des repères visuels pour apprivoiser un nouveau geste moteur.',
+    'Il alterne des périodes actives et des moments calmes afin de mieux percevoir les besoins de son corps.'
   ],
   presco_c2: [
-    'Il utilise des images et les mots proposés par l’adulte pour nommer ses émotions et ses besoins.',
-    'Il s’appuie sur une routine illustrée pour entreprendre une action par lui-même.',
-    'Il choisit entre quelques possibilités et revient avec l’adulte sur ses essais et ses réussites.'
+    'Il utilise des supports illustrés et les mots proposés en classe pour identifier ses émotions et ses besoins.',
+    'Il s’aide des repères visuels de la routine pour entreprendre ses actions avec davantage d’autonomie.',
+    'Il fait un choix parmi quelques ateliers ciblés et revient avec l’adulte sur ses essais et ses réussites.'
   ],
   presco_c3: [
-    'Il s’exerce à entrer dans un jeu avec un petit groupe et l’appui de l’adulte.',
-    'Il utilise des images ou des mots proposés en classe pour exprimer un désaccord et chercher une solution.',
-    'Il s’appuie sur les repères visuels de la classe pour anticiper son tour et les transitions.'
+    'Il apprivoise le jeu partagé au sein d’un sous-groupe restreint avec la présence bienveillante de l’adulte.',
+    'Il recourt à des mots-repères ou à des pictogrammes pour exprimer un désaccord et chercher un terrain d’entente.',
+    'Il utilise les signaux visuels et sonores de la classe pour anticiper son tour et vivre les transitions sereinement.'
   ],
   presco_c4: [
-    'Il participe à des lectures partagées où les images, les gestes et les échanges soutiennent sa compréhension.',
-    'Il reprend des mots et des formulations proposés par l’adulte dans les jeux et les échanges.',
-    'Il explore les sons, les lettres et les tentatives d’écriture dans des jeux, sans exigence de lecture ou d’écriture conventionnelle.'
+    'Il participe à des lectures interactives où les illustrations, les gestes et les échanges soutiennent sa compréhension.',
+    'Il réemploie en contexte de jeu des mots et des tournures modélisés par l’adulte lors des causeries.',
+    'Il explore les sons, les lettres et les traces écrites par le jeu, dans le respect du rythme propre à l’éveil langagier.'
   ],
   presco_c5: [
-    'Il manipule du matériel concret pour comparer, classer, compter et vérifier ses idées dans les jeux.',
-    'Il essaie une autre façon de faire avec l’aide de questions ouvertes de l’adulte.',
-    'Il utilise des photos de ses réalisations pour raconter ses essais et ses découvertes.'
+    'Il manipule du matériel concret pour trier, dénombrer, comparer et vérifier ses hypothèses en jouant.',
+    'Il expérimente une nouvelle piste de solution grâce au questionnement ouvert de l’adulte.',
+    'Il s’appuie sur ses constructions ou des photos de ses projets pour relater les étapes de ses découvertes.'
   ]
 };
 
 const PRESCHOOL_COMMENT_REVIEW = {
-  presco_c1: ['L’élève élargit ses possibilités de mouvement et de manipulation dans les jeux de la classe.', 'Il poursuit le développement de son autonomie dans les soins personnels et les activités motrices.'],
-  presco_c2: ['L’élève exprime davantage ses préférences et prend sa place dans les activités de la classe.', 'Il poursuit la découverte de ses capacités et des moyens qui l’aident à vivre ses émotions.'],
-  presco_c3: ['L’élève développe des façons de jouer et de vivre avec les autres dans la classe.', 'Il poursuit ses essais pour collaborer avec les autres et résoudre les désaccords.'],
-  presco_c4: ['L’élève élargit ses moyens de communiquer dans les jeux et les échanges de la classe.', 'Il poursuit ses découvertes de la langue orale et écrite à travers des expériences variées.'],
-  presco_c5: ['L’élève enrichit sa compréhension du monde par ses jeux, ses questions et ses découvertes.', 'Il poursuit ses explorations en reliant ses essais à ses expériences et à ses connaissances.']
+  presco_c1: ['L’élève gagne en aisance corporelle et en précision dans ses jeux moteurs et ses manipulations.', 'Il poursuit à son rythme le développement de sa motricité et de son autonomie quotidienne.'],
+  presco_c2: ['L’élève affirme progressivement sa personnalité, ses choix et sa confiance dans la vie de la classe.', 'Il continue d’apprivoiser ses émotions et de découvrir ses forces à travers ses expériences quotidiennes.'],
+  presco_c3: ['L’élève tisse des liens positifs et participe de façon harmonieuse à la vie du groupe.', 'Il poursuit ses apprentissages pour coopérer avec ses pairs et régler calmement les petits différends.'],
+  presco_c4: ['L’élève enrichit ses façons de comprendre et de s’exprimer tout en manifestant de la curiosité pour l’écrit.', 'Il poursuit son éveil au langage oral et à l’univers des livres à travers des situations riches et ludiques.'],
+  presco_c5: ['L’élève déploie sa curiosité et ses stratégies d’exploration pour découvrir le monde qui l’entoure.', 'Il continue d’enrichir ses découvertes par le jeu, l’observation et la manipulation concrète.']
 };
 
 function makeCommentBankCategories(forces, defis, strategies, bilan, preschool = false) {
@@ -130,10 +123,10 @@ const PRESCHOOL_COMMENT_BANKS = Object.fromEntries(Object.entries(PRESCHOOL_COMM
   id, makeCommentBankCategories(pairs.map(pair => pair[0]), pairs.map(pair => pair[1]), PRESCHOOL_COMMENT_SUPPORT[id], PRESCHOOL_COMMENT_REVIEW[id], true)
 ]));
 const PRESCHOOL_GENERIC_COMMENT_BANK = makeCommentBankCategories(
-  ['L’élève essaie de nouvelles façons de faire dans ses jeux.', 'Il communique ses besoins par des mots ou des gestes.'],
-  ['Il bénéficie de soutien pour entreprendre une activité.', 'Il bénéficie de repères pour suivre les routines de la journée.'],
-  ['Il s’appuie sur la démonstration de l’adulte pour faire un nouvel essai.', 'Il explore du matériel varié à son rythme dans les jeux.'],
-  ['L’élève poursuit ses découvertes dans les activités de la classe.', 'Il développe ses capacités grâce aux jeux et aux échanges avec les autres.'], true
+  ['L’élève explore avec intérêt de nouvelles façons de faire dans ses jeux.', 'Il exprime ses besoins et ses idées par des mots ou des gestes appropriés.'],
+  ['Il profite d’un accompagnement pour amorcer une activité nouvelle.', 'Il s’appuie sur les repères visuels pour suivre le fil des routines quotidiennes.'],
+  ['Il observe la démonstration de l’adulte avant de tenter un nouvel essai à son rythme.', 'Il manipule du matériel varié dans un cadre sécurisant et ludique.'],
+  ['L’élève poursuit ses découvertes avec plaisir au fil des activités de la classe.', 'Il développe graduellement ses habiletés grâce au jeu et aux interactions quotidiennes.'], true
 );
 
 // Repères de rédaction par cycle et compétence; à ajuster aux apprentissages réellement travaillés.
@@ -280,8 +273,8 @@ function getCommentBankCategories(student, subject) {
 
 // Correspondance avec les trois éléments d’observation de chaque domaine dans les grilles locales.
 const PRESCHOOL_SYNTHESIS_OBSERVATIONS = {
-  presco_c1: [0, 3, 8], presco_c2: [8, 4, 12], presco_c3: [4, 9, 14],
-  presco_c4: [5, 7, 14], presco_c5: [3, 2, 6]
+  presco_c1: [0, 4, 8], presco_c2: [0, 4, 8], presco_c3: [0, 4, 8],
+  presco_c4: [0, 4, 8], presco_c5: [0, 4, 8]
 };
 
 // Les constats restent un choix professionnel : aucun seuil numérique ne les détermine.
@@ -316,7 +309,7 @@ const PRIMARY_TRANSVERSAL_COMMENT_BANKS = {
   )
 };
 
-// Formulations locales tirées des critères et des annexes des cadres MEQ.
+// Formulations locales originales inspirées des critères et des repères du PFEQ (MEQ).
 // Les moyens et retours réflexifs demeurent de la rétroaction : aucun résultat n’est créé ici.
 const PRIMARY_SUBJECT_COMMENT_BANKS = {
   1: {

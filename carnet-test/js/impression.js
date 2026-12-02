@@ -188,7 +188,7 @@
         <h1>Niveaux de compétence</h1>
         <div class="cps-meta"><strong>${escapeHtml(student.name)}</strong>${cycle ? ` · ${escapeHtml(GRADE_LEVEL_LABELS[student.gradeLevel])} (${escapeHtml(CYCLE_LABELS[cycle])})` : ''} · 2026-2027</div>
         ${blocks.join('')}
-        <p class="cps-note">Les phrases surlignées sont tirées des échelles des niveaux de compétence (primaire); l’exposant indique l’échelon. Ces repères ne remplacent pas le jugement professionnel.</p>`;
+        <p class="cps-note">Les phrases surlignées proviennent des <em>Échelles des niveaux de compétence — Enseignement primaire</em> (© Gouvernement du Québec — Ministère de l’Éducation); l’exposant indique l’échelon. Ces repères soutiennent le jugement professionnel sans constituer une cote ministérielle.</p>`;
       document.body.classList.add('print-comp');
       const cleanup = () => {
         document.body.classList.remove('print-comp');

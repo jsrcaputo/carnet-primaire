@@ -1,5 +1,5 @@
-// Échelles des niveaux de compétence - Enseignement primaire (MEQ, 2002), échelons 1 à 10.
-// Fichier généré à partir du document officiel; descriptions reprises telles quelles.
+// Échelles des niveaux de compétence — Enseignement primaire (© Gouvernement du Québec, ministère de l’Éducation, 2002), échelons 1 à 10.
+// Descriptions officielles reproduites telles quelles à titre de référence pédagogique (voir mentions-legales.html).
 window.ECHELLES_PRIMAIRE = {
   'math_resoudre': { titre: 'Résoudre une situation-problème mathématique', echelons: [
     { n: 1, cycle: 1, texte: 'L\'élève résout des situations-problèmes portant sur un thème de la mathématique (arithmétique, mesure, géométrie, probabilité, statistique), comportant des données complètes et nécessitant en général une seule étape de solution. L’élève fait appel régulièrement à une personne-ressource pour déterminer la tâche et dégager les données utiles à l’aide, par exemple, d’objets, de mots ou d’images. Il démontre une compréhension limitée des situations-problèmes et a tendance à employer une seule stratégie (p. ex.: la manipulation d’objets). Il communique, dans ses propres mots, certaines étapes de ses solutions.' },

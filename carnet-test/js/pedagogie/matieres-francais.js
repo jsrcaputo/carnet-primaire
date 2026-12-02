@@ -6,7 +6,6 @@
         fullName: 'Français — Lire des textes variés et Apprécier des œuvres littéraires',
         icon: 'LEC',
         refUrl: 'https://cdn-contenu.quebec.ca/cdn-contenu/education/pfeq/cadres-evaluation/primaire/francais/PFEQ-cadre-evaluation-francais-langue-enseignement-primaire.pdf',
-        cssmbUrl: 'https://sites.google.com/ggl.csmb.qc.ca/cpfrancaiscssmb/lecture',
         criteria: [
           observableCriterion('lec_comp', '1. Compréhension des éléments significatifs (explicite et implicite)', {
             A: 'Repère toute l’information explicite du texte et réussit les inférences fines (ex. émotions, causes non dites).',
@@ -45,7 +44,6 @@
         fullName: 'Français — Écrire des textes variés',
         icon: 'ÉCR',
         refUrl: 'https://cdn-contenu.quebec.ca/cdn-contenu/education/pfeq/cadres-evaluation/primaire/francais/PFEQ-cadre-evaluation-francais-langue-enseignement-primaire.pdf',
-        cssmbUrl: 'https://sites.google.com/ggl.csmb.qc.ca/cpfrancaiscssmb/%C3%A9criture',
         criteria: [
           observableCriterion('ecr_adapt', '1. Adaptation à la situation d’écriture et cohérence du texte', {
             A: 'Présente des idées riches et pertinentes, des paragraphes fluides, des marqueurs de relation et des reprises variés.',
@@ -84,7 +82,6 @@
         fullName: 'Français — Communiquer oralement',
         icon: 'ORA',
         refUrl: 'https://cdn-contenu.quebec.ca/cdn-contenu/education/pfeq/cadres-evaluation/primaire/francais/PFEQ-cadre-evaluation-francais-langue-enseignement-primaire.pdf',
-        cssmbUrl: 'https://sites.google.com/ggl.csmb.qc.ca/cpfrancaiscssmb/communication-orale',
         criteria: [
           observableCriterion('ora_regles', '1. Réaction témoignant d’une écoute efficace', {
             A: 'Écoute activement, rebondit sur les idées des pairs et enrichit l’échange par des propos pertinents.',

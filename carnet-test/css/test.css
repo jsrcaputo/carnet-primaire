@@ -4869,7 +4869,20 @@ html.design-studio.theme-dark .home-legacy-banner {
 }
 .home-portal-footer p {
   margin: 0;
-  line-height: 1.4;
+  line-height: 1.5;
+}
+.home-portal-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 .18rem;
+  color: var(--brand-deep);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.home-portal-footer a:hover {
+  color: var(--studio-text);
 }
 
 /* Accueil — mêmes surfaces et boutons que le reste de l’application */

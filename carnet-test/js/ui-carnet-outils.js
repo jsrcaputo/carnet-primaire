@@ -546,7 +546,7 @@
         guidance.textContent = isIlss
           ? 'Accueil (ILSS) : commentaires qualitatifs selon le palier et les observations, sans conversion en pourcentage.'
           : getStudentCycle(st.gradeLevel) === 'P'
-            ? 'Choisissez les constats selon vos observations, sans conversion de pourcentage. La synthèse reprend les éléments observés, sans porter de constat global; elle reste vide en l’absence de traces qualitatives. Pour les enfants de 4 ans, vérifiez les défis dans la source CSSDD (surlignage non repris).'
+            ? 'Choisissez les constats selon vos observations, sans conversion de pourcentage. La synthèse reprend les éléments observés, sans porter de constat global; elle reste vide en l’absence de traces qualitatives. Adaptez le choix des défis à l’âge et au cheminement de l’enfant (4 ans ou 5 ans).'
             : getStudentCycle(st.gradeLevel) === 1 && ['sciences', 'social'].includes(getPrimaryCommentSubjectKey(sub))
               ? 'Aucun résultat disciplinaire en science et technologie ni en univers social au 1er cycle. Seules les observations transversales sont proposées ici; aucune synthèse disciplinaire n’est produite.'
               : 'Formulations locales à adapter aux apprentissages travaillés. Les observations transversales et les éléments de rétroaction (stratégies, validation, retour réflexif) ne constituent pas des résultats distincts et ne modifient pas les notes.';

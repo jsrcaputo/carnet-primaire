@@ -6,7 +6,6 @@
         fullName: 'Géographie, histoire et éducation à la citoyenneté — C1 : Lire l’organisation d’une société sur son territoire',
         icon: 'US',
         refUrl: 'https://cdn-contenu.quebec.ca/cdn-contenu/education/pfeq/cadres-evaluation/primaire/francais/PFEQ-cadre-evaluation-univers-social-primaire.pdf',
-        cssmbUrl: 'https://sre.servicescsmb.com/disciplines/',
         criteria: [
           observableCriterion('us_oi', '1. Maîtrise des connaissances et repérage (temps et espace)', {
             A: 'Situe avec exactitude événements et repères sur cartes et frises, et rappelle précisément les faits de 1820 à 1980 sans aide.',
@@ -45,7 +44,6 @@
         fullName: 'Géographie, histoire et éducation à la citoyenneté — C2 : Interpréter le changement dans une société et sur son territoire',
         icon: 'US2',
         refUrl: 'https://cdn-contenu.quebec.ca/cdn-contenu/education/pfeq/cadres-evaluation/primaire/francais/PFEQ-cadre-evaluation-univers-social-primaire.pdf',
-        cssmbUrl: 'https://sre.servicescsmb.com/disciplines/',
         criteria: [
           observableCriterion('us2_connaissances', '1. Maîtrise des connaissances sur les sociétés à l’étude', {
             A: 'Rappelle avec justesse faits, personnages et événements de la société à l’étude et les situe dans le temps.',
@@ -84,7 +82,6 @@
         fullName: 'Géographie, histoire et éducation à la citoyenneté — C3 : S’ouvrir à la diversité des sociétés et de leur territoire',
         icon: 'US3',
         refUrl: 'https://cdn-contenu.quebec.ca/cdn-contenu/education/pfeq/cadres-evaluation/primaire/francais/PFEQ-cadre-evaluation-univers-social-primaire.pdf',
-        cssmbUrl: 'https://sre.servicescsmb.com/disciplines/',
         criteria: [
           observableCriterion('us3_connaissances', '1. Maîtrise des connaissances sur des sociétés différentes', {
             A: 'Situe avec exactitude les sociétés comparées dans l’espace et le temps et décrit précisément leurs caractéristiques.',

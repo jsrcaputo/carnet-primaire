@@ -6,7 +6,6 @@
         fullName: 'Science et technologie — C1 : Proposer des explications ou des solutions à des problèmes',
         icon: 'ST',
         refUrl: 'https://cdn-contenu.quebec.ca/cdn-contenu/education/pfeq/cadres-evaluation/primaire/francais/PFEQ-cadre-evaluation-science-technologie-primaire.pdf',
-        cssmbUrl: 'https://sre.servicescsmb.com/disciplines/',
         criteria: [
           observableCriterion('sci_prob', '1. Description adéquate du problème et hypothèse', {
             A: 'Reformule clairement le problème dans ses mots et propose une hypothèse justifiée par ses connaissances.',
@@ -45,7 +44,6 @@
         fullName: 'Science et technologie — C2 : Mettre à profit les outils, objets et procédés',
         icon: 'ST2',
         refUrl: 'https://cdn-contenu.quebec.ca/cdn-contenu/education/pfeq/cadres-evaluation/primaire/francais/PFEQ-cadre-evaluation-science-technologie-primaire.pdf',
-        cssmbUrl: 'https://sre.servicescsmb.com/disciplines/',
         criteria: [
           observableCriterion('sci2_demarche', '1. Mise en œuvre d’une démarche appropriée', {
             A: 'Planifie seul ses étapes, les réalise avec rigueur et s’ajuste au besoin en cours de route.',
@@ -84,7 +82,6 @@
         fullName: 'Science et technologie — C3 : Communiquer à l’aide des langages utilisés en science et technologie',
         icon: 'ST3',
         refUrl: 'https://cdn-contenu.quebec.ca/cdn-contenu/education/pfeq/cadres-evaluation/primaire/francais/PFEQ-cadre-evaluation-science-technologie-primaire.pdf',
-        cssmbUrl: 'https://sre.servicescsmb.com/disciplines/',
         criteria: [
           observableCriterion('sci3_explic', '1. Production d’explications ou de solutions', {
             A: 'Produit une explication complète et cohérente, appuyée sur ses résultats et sur des notions étudiées.',
