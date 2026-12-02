@@ -9,35 +9,53 @@
   <style>
     :root { color-scheme: light dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     body { margin: 0; background: #f4f6f8; color: #172033; line-height: 1.65; }
-    main { width: min(760px, calc(100% - 2rem)); margin: 2.25rem auto; padding: 2rem; box-sizing: border-box; border: 1px solid #dce2ea; border-radius: 18px; background: #fff; box-shadow: 0 12px 40px rgba(15, 23, 42, .08); }
-    h1 { margin: 0 0 .35rem; font-size: clamp(1.6rem, 4.5vw, 2.15rem); line-height: 1.2; }
+    main { width: min(780px, calc(100% - 2rem)); margin: 2.25rem auto; padding: 2rem; box-sizing: border-box; border: 1px solid #dce2ea; border-radius: 18px; background: #fff; box-shadow: 0 12px 40px rgba(15, 23, 42, .08); }
+    .doc-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin: 0 0 1.25rem; padding-bottom: .9rem; border-bottom: 1px solid #e2e8f0; font-size: .85rem; }
+    .doc-nav a, .doc-nav span.is-current { display: inline-flex; align-items: center; min-height: 30px; padding: .2rem .68rem; border-radius: 999px; text-decoration: none; font-weight: 700; }
+    .doc-nav a { color: #1d4ed8; background: #f8fafc; border: 1px solid #dbe4f0; }
+    .doc-nav a:hover { background: #eff6ff; border-color: #93c5fd; }
+    .doc-nav span.is-current { color: #1e3a8a; background: #dbeafe; border: 1px solid #93c5fd; }
+    h1 { margin: 0 0 .35rem; font-size: clamp(1.55rem, 4.5vw, 2.1rem); line-height: 1.2; }
     h2 { margin: 1.75rem 0 .5rem; font-size: 1.08rem; color: #0f172a; }
     p, li { color: #364152; margin: .45rem 0; }
     ul, ol { padding-left: 1.35rem; margin: .45rem 0 .75rem; }
     li + li { margin-top: .32rem; }
-    .date { color: #657084; font-size: .9rem; margin: 0 0 1.2rem; }
+    .date { color: #526075; font-size: .9rem; margin: 0 0 1.2rem; }
     .summary { margin: 0 0 1.5rem; padding: 1rem 1.15rem; border-left: 4px solid #2563eb; border-radius: 10px; background: #f3f7ff; }
     .summary p { margin: 0 0 .45rem; color: #1e293b; font-weight: 700; }
     .summary ul { margin: 0; }
     .summary li { color: #1e293b; }
+    .meta-table { width: 100%; border-collapse: collapse; margin: .65rem 0 1.25rem; font-size: .92rem; }
+    .meta-table th, .meta-table td { text-align: left; padding: .55rem .75rem; border: 1px solid #dce2ea; vertical-align: top; }
+    .meta-table th { width: 34%; background: #f8fafc; color: #0f172a; font-weight: 700; }
     .callout { margin: .85rem 0; padding: .85rem 1rem; border: 1px solid #dbe4f0; border-radius: 10px; background: #f8fafc; font-size: .94rem; }
-    a { color: #1d4ed8; }
+    a { color: #1d4ed8; text-underline-offset: 2px; }
     details.tech-details { margin-top: 1.6rem; padding: .85rem 1rem; border: 1px solid #dce2ea; border-radius: 12px; background: #f8fafc; }
-    details.tech-details summary { cursor: pointer; font-weight: 700; color: #0f172a; }
+    details.tech-details summary { cursor: pointer; font-weight: 700; color: #0f172a; min-height: 26px; display: flex; align-items: center; }
     details.tech-details ul { margin-top: .65rem; font-size: .92rem; }
     code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .88em; padding: .1em .35em; border-radius: 5px; background: #e8eef6; color: #0f172a; }
     @media (max-width: 600px) {
       main { width: calc(100% - 1rem); margin: .75rem auto; padding: 1.25rem; border-radius: 14px; }
+      .meta-table th, .meta-table td { display: block; width: 100%; box-sizing: border-box; }
+      .meta-table th { border-bottom: 0; padding-bottom: .2rem; }
+      .meta-table td { padding-top: .25rem; }
     }
     html.theme-dark { color-scheme: dark; }
     html.theme-light { color-scheme: light; }
     html.theme-dark body { background: #111827; color: #f3f4f6; }
     html.theme-dark main { border-color: #374151; background: #1f2937; }
+    html.theme-dark .doc-nav { border-bottom-color: #374151; }
+    html.theme-dark .doc-nav a { color: #93c5fd; background: #18212f; border-color: #374151; }
+    html.theme-dark .doc-nav a:hover { background: #1e293b; border-color: #60a5fa; }
+    html.theme-dark .doc-nav span.is-current { color: #dbeafe; background: #1e3a5f; border-color: #60a5fa; }
     html.theme-dark h2 { color: #f9fafb; }
     html.theme-dark :is(p, li) { color: #d1d5db; }
     html.theme-dark .date { color: #9ca3af; }
     html.theme-dark .summary { border-left-color: #60a5fa; background: #1e293b; }
     html.theme-dark :is(.summary p, .summary li) { color: #e5e7eb; }
+    html.theme-dark .meta-table th, html.theme-dark .meta-table td { border-color: #374151; }
+    html.theme-dark .meta-table th { background: #18212f; color: #f9fafb; }
+    html.theme-dark .meta-table td { color: #d1d5db; }
     html.theme-dark :is(.callout, details.tech-details) { border-color: #374151; background: #18212f; }
     html.theme-dark details.tech-details summary { color: #f9fafb; }
     html.theme-dark code { background: #334155; color: #f8fafc; }
@@ -45,11 +63,18 @@
     @media (prefers-color-scheme: dark) {
       html:not(.theme-light) body { background: #111827; color: #f3f4f6; }
       html:not(.theme-light) main { border-color: #374151; background: #1f2937; }
+      html:not(.theme-light) .doc-nav { border-bottom-color: #374151; }
+      html:not(.theme-light) .doc-nav a { color: #93c5fd; background: #18212f; border-color: #374151; }
+      html:not(.theme-light) .doc-nav a:hover { background: #1e293b; border-color: #60a5fa; }
+      html:not(.theme-light) .doc-nav span.is-current { color: #dbeafe; background: #1e3a5f; border-color: #60a5fa; }
       html:not(.theme-light) h2 { color: #f9fafb; }
       html:not(.theme-light) :is(p, li) { color: #d1d5db; }
       html:not(.theme-light) .date { color: #9ca3af; }
       html:not(.theme-light) .summary { border-left-color: #60a5fa; background: #1e293b; }
       html:not(.theme-light) :is(.summary p, .summary li) { color: #e5e7eb; }
+      html:not(.theme-light) .meta-table th, html:not(.theme-light) .meta-table td { border-color: #374151; }
+      html:not(.theme-light) .meta-table th { background: #18212f; color: #f9fafb; }
+      html:not(.theme-light) .meta-table td { color: #d1d5db; }
       html:not(.theme-light) :is(.callout, details.tech-details) { border-color: #374151; background: #18212f; }
       html:not(.theme-light) details.tech-details summary { color: #f9fafb; }
       html:not(.theme-light) code { background: #334155; color: #f8fafc; }
@@ -59,25 +84,65 @@
 </head>
 <body>
   <main>
+    <nav class="doc-nav" aria-label="Documents de conformité">
+      <span class="is-current" aria-current="page">Confidentialité</span>
+      <a href="securite.html">Sécurité et conformité (CSS)</a>
+      <a href="mentions-legales.html">Mentions légales</a>
+    </nav>
+
     <h1>Politique de confidentialité</h1>
-    <p class="date">Version en vigueur — 24 novembre 2026</p>
+    <p class="date">Version v2026.12 — En vigueur le 2 décembre 2026</p>
 
     <div class="summary">
       <p>En bref</p>
       <ul>
         <li><strong>Rien n’est envoyé sur un serveur.</strong> Les noms, notes, observations, commentaires et adaptations de vos élèves restent sur votre appareil et dans les fichiers que vous choisissez d’enregistrer.</li>
-        <li><strong>Aucun suivi.</strong> L’application ne contient ni publicité, ni outil d’analyse de fréquentation, ni intelligence artificielle.</li>
+        <li><strong>Aucun compte, aucun suivi, aucune IA.</strong> L’application ne demande aucune inscription (ni pour les enseignants ni pour les élèves) et ne contient ni publicité, ni outil d’analyse de fréquentation, ni intelligence artificielle générative.</li>
         <li><strong>Vous gardez le contrôle.</strong> Vos données d’élèves ne sont pas enregistrées automatiquement dans le navigateur : vous décidez où conserver vos fichiers, si vous les protégez par mot de passe et quand les supprimer.</li>
       </ul>
     </div>
 
-    <h2>1. Comment fonctionne l’application</h2>
-    <p>Lorsque vous ouvrez le site, votre navigateur télécharge simplement les fichiers nécessaires à l’affichage de l’application. Une fois la page ouverte, <strong>tout le traitement de vos données s’effectue localement dans votre navigateur</strong>.</p>
-    <p>Aucune information saisie dans le carnet n’est transmise à un serveur de l’application, à un service externe, à un outil publicitaire ou à un modèle d’intelligence artificielle. Les outils qui produisent et protègent les fichiers Excel fonctionnent eux aussi localement, sans appel extérieur.</p>
-    <p>L’application propose quelques liens facultatifs vers des ressources pédagogiques externes (notamment du ministère de l’Éducation et de centres de services scolaires). Si vous ouvrez l’un de ces liens, la politique de confidentialité du site consulté s’applique.</p>
+    <h2>1. Identité de l’éditeur et cadre légal</h2>
+    <table class="meta-table" aria-label="Informations sur l’éditeur et la conformité">
+      <tbody>
+        <tr>
+          <th scope="row">Éditeur</th>
+          <td>Carnet de notes — projet indépendant québécois, Québec (Canada)</td>
+        </tr>
+        <tr>
+          <th scope="row">Société mère</th>
+          <td>Aucune</td>
+        </tr>
+        <tr>
+          <th scope="row">Domaine officiel</th>
+          <td><code>https://carnetdenotes.ca</code> (environnement d’essai : <code>https://odp.carnetdenotes.ca</code>)</td>
+        </tr>
+        <tr>
+          <th scope="row">Responsable de la protection des renseignements personnels</th>
+          <td>Responsable de la confidentialité — Carnet de notes (<a href="mailto:support@carnetdenotes.ca?subject=Confidentialit%C3%A9%20du%20Carnet%20de%20notes">support@carnetdenotes.ca</a>)</td>
+        </tr>
+        <tr>
+          <th scope="row">Lois de référence</th>
+          <td>Loi sur la protection des renseignements personnels dans le secteur privé du Québec (<strong>Loi 25</strong>) et Loi sur la protection des renseignements personnels et les documents électroniques du Canada (<strong>LPRPDE</strong>)</td>
+        </tr>
+        <tr>
+          <th scope="row">Modèle d’affaires</th>
+          <td>Offert gratuitement et sans publicité durant la phase actuelle. Une évolution vers un modèle payant par licence ou abonnement est envisagée à terme, sans publicité et sans vente de données.</td>
+        </tr>
+      </tbody>
+    </table>
 
-    <h2>2. Ce que contient votre carnet (et noms d’élèves)</h2>
-    <p>Votre carnet peut contenir les renseignements que vous choisissez d’y inscrire :</p>
+    <h2>2. Comment fonctionne l’application (hébergement statique et sous-traitants)</h2>
+    <p>Lorsque vous ouvrez le site, votre navigateur télécharge simplement les fichiers statiques publics (HTML, CSS et JavaScript) nécessaires à l’affichage de l’application. Une fois la page chargée, <strong>tout le traitement de vos données s’effectue localement dans votre navigateur</strong>.</p>
+    <ul>
+      <li><strong>Aucune collecte ni transmission de données du carnet :</strong> aucune information saisie dans le carnet n’est transmise à un serveur de l’application, à un service externe, à un réseau publicitaire ou à un modèle d’intelligence artificielle. Les outils qui produisent et protègent les fichiers Excel sont hébergés avec le site et s’exécutent eux aussi localement, sans appel extérieur.</li>
+      <li><strong>Hébergement des fichiers statiques (GitHub Pages) :</strong> les fichiers publics de l’application sont servis par <strong>GitHub Pages</strong> (GitHub, Inc. / Microsoft, serveurs situés hors Québec/Canada) via HTTPS. Comme tout serveur web, GitHub Pages peut journaliser des métadonnées techniques standards (adresse IP, date/heure, navigateur) uniquement lors du chargement initial de la page publique, selon la politique de confidentialité de GitHub.</li>
+      <li><strong>Sous-traitants traitant des renseignements personnels d’élèves :</strong> <strong>aucun</strong>. Aucun sous-traitant ne reçoit, n’héberge ni ne traite de noms, résultats ou observations d’élèves.</li>
+      <li><strong>Liens pédagogiques externes :</strong> l’application propose quelques liens facultatifs vers des ressources publiques du ministère de l’Éducation (MEQ) et de centres de services scolaires. Si vous ouvrez l’un de ces liens, la politique de confidentialité du site consulté s’applique.</li>
+    </ul>
+
+    <h2>3. Ce que contient votre carnet (et noms d’élèves)</h2>
+    <p>Aucun renseignement n’est exigé pour ouvrir l’application ni aucun compte requis. Votre carnet local contient uniquement les informations que vous choisissez d’y inscrire :</p>
     <ul>
       <li>les noms de vos groupes et de vos élèves ;</li>
       <li>les niveaux scolaires, adaptations et attentes modifiées ;</li>
@@ -86,20 +151,21 @@
     </ul>
     <p class="callout"><strong>Précaution recommandée :</strong> pour limiter la présence de renseignements nominatifs dans vos fichiers, nous recommandons d’utiliser des prénoms fictifs, des initiales ou des codes numériques plutôt que les noms complets des élèves, selon les règles de votre établissement. L’application fonctionne exactement de la même façon dans les deux cas.</p>
 
-    <h2>3. Où sont conservées vos données</h2>
+    <h2>4. Où sont conservées vos données et pendant combien de temps</h2>
     <ul>
-      <li><strong>Pendant votre séance de travail :</strong> les données du carnet restent uniquement dans la mémoire de l’onglet ouvert. Si vous fermez ou actualisez l’onglet sans enregistrer, les changements non sauvegardés sont perdus (le navigateur affiche d’abord un avertissement s’il reste des modifications non enregistrées).</li>
-      <li><strong>Dans vos fichiers de sauvegarde (<code>.json</code>) :</strong> lorsque vous cliquez sur <strong>Sauvegarder</strong>, votre carnet complet (tous vos groupes) est enregistré dans un fichier à l’emplacement de votre choix.
+      <li><strong>Côté éditeur (serveurs) :</strong> <strong>0 jour</strong>. Aucune base de données et aucun compte utilisateur n’existent dans la version v2026.12 ; l’éditeur ne conserve aucune copie de vos carnets.</li>
+      <li><strong>Pendant votre séance de travail (mémoire vive) :</strong> les données du carnet restent uniquement dans la mémoire de l’onglet ouvert et sont effacées dès que vous cliquez sur <strong>Fermer ce carnet</strong> ou que vous fermez/actualisez l’onglet.</li>
+      <li><strong>Dans vos fichiers de sauvegarde (<code>.json</code>) :</strong> lorsque vous cliquez sur <strong>Sauvegarder</strong>, votre carnet complet est enregistré dans un fichier à l’emplacement de votre choix (par exemple votre espace OneDrive ou réseau autorisé par votre établissement).
         <ul>
-          <li>Sur <strong>Chrome ou Edge</strong> (sur ordinateur), si vous autorisez l’écriture, ce fichier peut rester lié au carnet : vos modifications suivantes s’y enregistrent automatiquement. Vous pouvez retirer ce lien en tout temps dans les <strong>Options</strong> (<em>Délier le fichier</em>).</li>
-          <li>Sur <strong>Safari, Firefox</strong>, sur tablette ou sur un poste aux permissions restreintes, l’application télécharge une nouvelle copie dans votre dossier <strong>Téléchargements</strong>. Comme elle ne se met pas à jour automatiquement, sauvegardez de nouveau après vos modifications importantes.</li>
+          <li>Sur <strong>Chrome ou Edge</strong> (sur ordinateur), si vous autorisez l’écriture, ce fichier peut rester lié au carnet pendant la séance pour enregistrer vos modifications automatiquement. Vous pouvez retirer ce lien en tout temps dans les <strong>Options</strong> (<em>Délier le fichier</em>).</li>
+          <li>Sur <strong>Safari, Firefox</strong>, sur tablette ou sur un poste aux permissions restreintes, l’application télécharge une nouvelle copie dans votre dossier <strong>Téléchargements</strong>.</li>
         </ul>
       </li>
-      <li><strong>Dans vos exports Excel (<code>.xlsx</code>) :</strong> les classeurs Excel sont générés localement et téléchargés sur votre appareil pour consulter, filtrer ou imprimer les résultats du groupe affiché.</li>
-      <li><strong>Dans votre navigateur :</strong> aucune donnée d’élève n’est enregistrée automatiquement dans le navigateur. Seules quelques préférences techniques sans renseignement personnel peuvent y demeurer (thème, couleurs, taille du texte, affichage de l’aide contextuelle et pondérations numériques personnalisées). Si une ancienne version du site avait laissé une copie dans ce navigateur, un avis vous permet de la télécharger puis de l’effacer définitivement.</li>
+      <li><strong>Dans vos exports Excel (<code>.xlsx</code>) :</strong> les classeurs Excel sont générés localement et téléchargés sur votre appareil.</li>
+      <li><strong>Dans votre navigateur (<code>localStorage</code>) :</strong> aucune donnée d’élève n’est enregistrée automatiquement dans le navigateur. Seules quelques préférences techniques non nominatives peuvent y demeurer (thème, couleurs, taille du texte, état du guide contextuel et pondérations numériques). Si une ancienne version du site avait laissé une copie dans ce navigateur, un avis vous permet de la télécharger puis de l’effacer définitivement.</li>
     </ul>
 
-    <h2>4. Protéger vos fichiers par mot de passe</h2>
+    <h2>5. Protéger vos fichiers par mot de passe</h2>
     <p>Vous pouvez créer une <strong>sauvegarde chiffrée</strong> (<code>.json</code>) ou un <strong>export Excel protégé</strong> (<code>.xlsx</code>) à l’aide d’un mot de passe d’au moins 12 caractères (jusqu’à 255 caractères pour Excel).</p>
     <ul>
       <li>Le chiffrement s’effectue entièrement sur votre appareil.</li>
@@ -109,30 +175,31 @@
     </ul>
     <p>Une sauvegarde normale (non chiffrée) et un fichier Excel ordinaire contiennent vos données en clair. Rangez vos fichiers dans un espace autorisé par votre établissement, protégez l’accès à votre appareil et évitez de les déposer sur un service en ligne non approuvé.</p>
 
-    <h2>5. Utiliser l’application sur un poste partagé</h2>
+    <h2>6. Utiliser l’application sur un poste partagé</h2>
     <p>Avant de quitter un ordinateur partagé ou emprunté :</p>
     <ol>
       <li>Enregistrez votre carnet à l’endroit prévu (clé USB ou espace de travail autorisé).</li>
-      <li>Cliquez sur <strong>Fermer</strong> dans la barre du haut puis fermez l’onglet du navigateur afin d’effacer les données gardées en mémoire.</li>
-      <li>Si vous avez téléchargé un fichier <code>.json</code> ou un fichier Excel <code>.xlsx</code> sur ce poste, <strong>supprimez-le du dossier Téléchargements</strong> (puis videz la corbeille au besoin).</li>
+      <li>Cliquez sur <strong>Fermer ce carnet</strong> dans le menu <code>···</code> en haut à droite, puis fermez l’onglet du navigateur afin d’effacer les données gardées en mémoire.</li>
+      <li>Si vous avez téléchargé un fichier <code>.json</code> ou Excel <code>.xlsx</code> sur ce poste, <strong>supprimez-le du dossier Téléchargements</strong> (puis videz la corbeille au besoin).</li>
     </ol>
 
-    <h2>6. Modifier ou supprimer vos données</h2>
-    <p>Vous pouvez modifier ou supprimer toute information directement dans le carnet. Pour supprimer définitivement une sauvegarde, effacez simplement le fichier <code>.json</code> ou <code>.xlsx</code> concerné de votre ordinateur, de votre clé USB ou de votre espace de stockage. Les fichiers déjà exportés et les pages imprimées demeurent sous votre responsabilité.</p>
+    <h2>7. Accès, rectification et suppression sur demande</h2>
+    <p>Parce que toutes les données demeurent sous votre contrôle exclusif, vous pouvez modifier ou supprimer toute information directement dans le carnet, et supprimer définitivement vos fichiers <code>.json</code> ou <code>.xlsx</code> à tout moment sur votre appareil ou votre espace de stockage.</p>
+    <p>Si vous nous avez écrit par courriel à <a href="mailto:support@carnetdenotes.ca?subject=Demande%20de%20suppression%20%E2%80%94%20Carnet%20de%20notes">support@carnetdenotes.ca</a>, vous pouvez demander l’accès, la rectification ou la suppression de vos échanges en tout temps ; nous répondons dans un délai habituel de 5 jours ouvrables (et au plus tard dans les 30 jours prévus par la Loi 25).</p>
 
-    <h2>7. Règles de votre établissement</h2>
-    <p>Cette politique explique fidèlement le fonctionnement technique de l’application. Elle ne remplace pas les directives de votre centre de services scolaire (CSS), de votre établissement ni les lois applicables en matière de protection des renseignements personnels (notamment la Loi 25). Utilisez uniquement des appareils, emplacements et pratiques autorisés par votre milieu.</p>
+    <h2>8. Règles de votre établissement et évolutions futures</h2>
+    <p>Cette politique décrit fidèlement la version actuellement en ligne (<strong>v2026.12</strong>). Elle ne remplace pas les directives de votre centre de services scolaire (CSS), de votre établissement ni les lois applicables. Utilisez uniquement des appareils, emplacements et pratiques autorisés par votre milieu.</p>
+    <p>Si une version ultérieure introduisait la création de comptes, une connexion par authentification unique (SSO Microsoft ou Google) ou tout stockage serveur, ces changements feraient l’objet d’une nouvelle version clairement identifiée, d’une mise à jour préalable de la présente politique et d’un avis visible avant toute activation.</p>
 
-    <h2>8. Questions et mises à jour</h2>
-    <p>Pour toute question au sujet de cette politique ou du fonctionnement du site, écrivez à <a href="mailto:support@carnetdenotes.ca?subject=Confidentialit%C3%A9%20du%20Carnet%20de%20notes">support@carnetdenotes.ca</a>.</p>
-    <p>Si une évolution de l’application modifie la façon dont vos données sont enregistrées ou protégées, cette page sera mise à jour avec une nouvelle date en haut du document. Les protections décrites ici s’appliquent dès maintenant à la version en ligne.</p>
+    <h2>9. Questions et signalements</h2>
+    <p>Pour toute question relative à la confidentialité, à la Loi 25 ou à la sécurité du site, écrivez à <a href="mailto:support@carnetdenotes.ca?subject=Confidentialit%C3%A9%20du%20Carnet%20de%20notes">support@carnetdenotes.ca</a>. Consultez également notre <a href="securite.html">fiche sécurité et conformité (CSS)</a> ainsi que nos <a href="mentions-legales.html">mentions légales</a>.</p>
 
     <details class="tech-details">
       <summary>Précisions techniques (pour les équipes informatiques)</summary>
       <ul>
-        <li><strong>Zéro transmission réseau :</strong> la politique de sécurité du contenu (CSP) impose <code>connect-src 'none'</code>, <code>object-src 'none'</code> et <code>referrer="no-referrer"</code>. Aucun script tiers, aucune télémétrie et aucun réseau de distribution externe (CDN) ne sont appelés.</li>
-        <li><strong>Chiffrement des sauvegardes <code>.json</code> :</strong> dérivation de clé PBKDF2 (SHA-256, 600 000 itérations, sel aléatoire 128 bits) et chiffrement authentifié AES-GCM 256 bits via l’API Web Crypto (<code>window.crypto.subtle</code>).</li>
-        <li><strong>Exports Excel :</strong> générés et chiffrés localement par les bibliothèques <code>xlsx.bundle.js</code> et <code>xlsx-populate.min.js</code> hébergées directement avec l’application.</li>
+        <li><strong>Zéro transmission réseau :</strong> la politique de sécurité du contenu (CSP) impose <code>default-src 'self'</code>, <code>script-src 'self'</code>, <code>connect-src 'none'</code>, <code>object-src 'none'</code>, <code>form-action 'none'</code> et <code>referrer="no-referrer"</code>. Aucun script tiers, aucune télémétrie et aucun CDN externe ne sont appelés.</li>
+        <li><strong>Chiffrement des sauvegardes <code>.json</code> :</strong> dérivation de clé PBKDF2 (SHA-256, 600 000 itérations, sel aléatoire 128 bits) et chiffrement authentifié AES-GCM 256 bits (IV aléatoire 96 bits, clé non extractible) via l’API Web Crypto (<code>window.crypto.subtle</code>).</li>
+        <li><strong>Exports Excel :</strong> générés et chiffrés localement en écriture seule par <code>xlsx.bundle.js</code> et <code>xlsx-populate.min.js</code> hébergées directement avec l’application, avec neutralisation des formules actives dans les cellules textuelles.</li>
         <li><strong>Stockage navigateur (<code>localStorage</code>) :</strong> aucune donnée nominative écrite. Clés techniques non nominatives utilisées : <code>carnet_notes_prefs_2026_v1</code> (préférences d’affichage), <code>carnet_notes_custom_rubrics_v1</code> (pondérations numériques) et <code>carnet_notes_erika_tour_v1</code> (état du guide contextuel). Lecture seule de détection sur l’ancienne clé <code>carnet_notes_autosave_2026_v1</code> pour permettre son téléchargement et sa suppression manuelle.</li>
       </ul>
     </details>

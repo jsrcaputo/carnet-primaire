@@ -1,0 +1,7 @@
+include:
+  - .well-known
+exclude:
+  - .agents
+  - tests
+  - README.md
+  - SECURITY.md

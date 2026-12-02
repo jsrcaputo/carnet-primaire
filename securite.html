@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>Sécurité et conformité — Carnet de notes</title>
+  <style>
+    :root { color-scheme: light dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { margin: 0; background: #f4f6f8; color: #172033; line-height: 1.65; }
+    main { width: min(820px, calc(100% - 2rem)); margin: 2.25rem auto; padding: 2rem; box-sizing: border-box; border: 1px solid #dce2ea; border-radius: 18px; background: #fff; box-shadow: 0 12px 40px rgba(15, 23, 42, .08); }
+    .doc-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin: 0 0 1.25rem; padding-bottom: .9rem; border-bottom: 1px solid #e2e8f0; font-size: .85rem; }
+    .doc-nav a, .doc-nav span.is-current { display: inline-flex; align-items: center; min-height: 30px; padding: .2rem .68rem; border-radius: 999px; text-decoration: none; font-weight: 700; }
+    .doc-nav a { color: #1d4ed8; background: #f8fafc; border: 1px solid #dbe4f0; }
+    .doc-nav a:hover { background: #eff6ff; border-color: #93c5fd; }
+    .doc-nav span.is-current { color: #1e3a8a; background: #dbeafe; border: 1px solid #93c5fd; }
+    h1 { margin: 0 0 .35rem; font-size: clamp(1.55rem, 4.5vw, 2.1rem); line-height: 1.2; }
+    h2 { margin: 1.75rem 0 .55rem; font-size: 1.08rem; color: #0f172a; }
+    p, li { color: #364152; margin: .45rem 0; }
+    ul { padding-left: 1.35rem; margin: .45rem 0 .75rem; }
+    li + li { margin-top: .34rem; }
+    .date { color: #526075; font-size: .9rem; margin: 0 0 1.2rem; }
+    .summary { margin: 0 0 1.5rem; padding: 1rem 1.15rem; border-left: 4px solid #15803d; border-radius: 10px; background: #f0fdf4; }
+    .summary p { margin: 0 0 .45rem; color: #14532d; font-weight: 700; }
+    .summary ul { margin: 0; }
+    .summary li { color: #14532d; }
+    .meta-table { width: 100%; border-collapse: collapse; margin: .7rem 0 1.25rem; font-size: .91rem; }
+    .meta-table th, .meta-table td { text-align: left; padding: .55rem .75rem; border: 1px solid #dce2ea; vertical-align: top; }
+    .meta-table th { width: 34%; background: #f8fafc; color: #0f172a; font-weight: 700; }
+    .callout { margin: .85rem 0; padding: .85rem 1rem; border: 1px solid #dbe4f0; border-radius: 10px; background: #f8fafc; font-size: .94rem; }
+    a { color: #1d4ed8; text-underline-offset: 2px; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .88em; padding: .1em .35em; border-radius: 5px; background: #e8eef6; color: #0f172a; }
+    @media (max-width: 600px) {
+      main { width: calc(100% - 1rem); margin: .75rem auto; padding: 1.25rem; border-radius: 14px; }
+      .meta-table th, .meta-table td { display: block; width: 100%; box-sizing: border-box; }
+      .meta-table th { border-bottom: 0; padding-bottom: .2rem; }
+      .meta-table td { padding-top: .25rem; }
+    }
+    html.theme-dark { color-scheme: dark; }
+    html.theme-light { color-scheme: light; }
+    html.theme-dark body { background: #111827; color: #f3f4f6; }
+    html.theme-dark main { border-color: #374151; background: #1f2937; }
+    html.theme-dark .doc-nav { border-bottom-color: #374151; }
+    html.theme-dark .doc-nav a { color: #93c5fd; background: #18212f; border-color: #374151; }
+    html.theme-dark .doc-nav a:hover { background: #1e293b; border-color: #60a5fa; }
+    html.theme-dark .doc-nav span.is-current { color: #dbeafe; background: #1e3a5f; border-color: #60a5fa; }
+    html.theme-dark h2 { color: #f9fafb; }
+    html.theme-dark :is(p, li) { color: #d1d5db; }
+    html.theme-dark .date { color: #9ca3af; }
+    html.theme-dark .summary { border-left-color: #4ade80; background: #11291d; }
+    html.theme-dark :is(.summary p, .summary li) { color: #dcfce7; }
+    html.theme-dark .meta-table th, html.theme-dark .meta-table td { border-color: #374151; }
+    html.theme-dark .meta-table th { background: #18212f; color: #f9fafb; }
+    html.theme-dark .meta-table td { color: #d1d5db; }
+    html.theme-dark .callout { border-color: #374151; background: #18212f; }
+    html.theme-dark code { background: #334155; color: #f8fafc; }
+    html.theme-dark a { color: #93c5fd; }
+    @media (prefers-color-scheme: dark) {
+      html:not(.theme-light) body { background: #111827; color: #f3f4f6; }
+      html:not(.theme-light) main { border-color: #374151; background: #1f2937; }
+      html:not(.theme-light) .doc-nav { border-bottom-color: #374151; }
+      html:not(.theme-light) .doc-nav a { color: #93c5fd; background: #18212f; border-color: #374151; }
+      html:not(.theme-light) .doc-nav a:hover { background: #1e293b; border-color: #60a5fa; }
+      html:not(.theme-light) .doc-nav span.is-current { color: #dbeafe; background: #1e3a5f; border-color: #60a5fa; }
+      html:not(.theme-light) h2 { color: #f9fafb; }
+      html:not(.theme-light) :is(p, li) { color: #d1d5db; }
+      html:not(.theme-light) .date { color: #9ca3af; }
+      html:not(.theme-light) .summary { border-left-color: #4ade80; background: #11291d; }
+      html:not(.theme-light) :is(.summary p, .summary li) { color: #dcfce7; }
+      html:not(.theme-light) .meta-table th, html:not(.theme-light) .meta-table td { border-color: #374151; }
+      html:not(.theme-light) .meta-table th { background: #18212f; color: #f9fafb; }
+      html:not(.theme-light) .meta-table td { color: #d1d5db; }
+      html:not(.theme-light) .callout { border-color: #374151; background: #18212f; }
+      html:not(.theme-light) code { background: #334155; color: #f8fafc; }
+      html:not(.theme-light) a { color: #93c5fd; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <nav class="doc-nav" aria-label="Documents de conformité">
+      <a href="politique-confidentialite.html">Confidentialité</a>
+      <span class="is-current" aria-current="page">Sécurité et conformité (CSS)</span>
+      <a href="mentions-legales.html">Mentions légales</a>
+    </nav>
+
+    <h1>Fiche sécurité et conformité</h1>
+    <p class="date">Document destiné aux équipes informatiques et de sécurité des centres de services scolaires (CSS) — Version v2026.12 (2 décembre 2026)</p>
+
+    <div class="summary">
+      <p>Synthèse du profil de risque (version v2026.12)</p>
+      <ul>
+        <li><strong>Application web statique 100 % locale :</strong> aucun serveur applicatif, aucune base de données, aucun compte utilisateur et aucune transmission de données hors du navigateur (<code>connect-src 'none'</code>).</li>
+        <li><strong>Zéro publicité, zéro télémétrie, zéro IA générative :</strong> aucun script tiers ni réseau externe chargé à l’exécution.</li>
+        <li><strong>Chiffrement local fort :</strong> sauvegardes <code>.json</code> chiffrables en AES-GCM 256 bits (PBKDF2-SHA256, 600 000 itérations) et exports Excel <code>.xlsx</code> protégeables par mot de passe.</li>
+      </ul>
+    </div>
+
+    <h2>1. Fiche d’identité de l’application</h2>
+    <table class="meta-table" aria-label="Fiche d’identité de l’application">
+      <tbody>
+        <tr>
+          <th scope="row">Application</th>
+          <td>Carnet de notes — Édition primaire (application web statique sans installation)</td>
+        </tr>
+        <tr>
+          <th scope="row">Éditeur</th>
+          <td>Carnet de notes — projet indépendant québécois, Québec (Canada)</td>
+        </tr>
+        <tr>
+          <th scope="row">Société mère</th>
+          <td>Aucune</td>
+        </tr>
+        <tr>
+          <th scope="row">Domaine officiel</th>
+          <td><code>https://carnetdenotes.ca</code> (environnement d’essai : <code>https://odp.carnetdenotes.ca</code>)</td>
+        </tr>
+        <tr>
+          <th scope="row">Version actuelle</th>
+          <td><strong>v2026.12</strong> — dernière mise à jour le 2 décembre 2026</td>
+        </tr>
+        <tr>
+          <th scope="row">Hébergement statique</th>
+          <td>GitHub Pages (fichiers publics HTML/CSS/JS servis en HTTPS uniquement ; aucun serveur applicatif ni stockage de données utilisateur)</td>
+        </tr>
+        <tr>
+          <th scope="row">Public cible</th>
+          <td>Personnel enseignant du primaire au Québec (aucun accès ni compte destiné aux élèves)</td>
+        </tr>
+        <tr>
+          <th scope="row">Compte / SSO (v2026.12)</th>
+          <td>Aucun compte requis ; SSO non applicable dans cette version</td>
+        </tr>
+        <tr>
+          <th scope="row">Collecte de RP / IA générative / Publicité</th>
+          <td>Aucune collecte côté éditeur · Aucune IA générative · Aucune publicité</td>
+        </tr>
+        <tr>
+          <th scope="row">Contact sécurité &amp; Loi 25</th>
+          <td><a href="mailto:support@carnetdenotes.ca?subject=S%C3%A9curit%C3%A9%20%E2%80%94%20Carnet%20de%20notes">support@carnetdenotes.ca</a> (voir aussi <code>/.well-known/security.txt</code>)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>2. Architecture réseau et vérification directe</h2>
+    <p>L’application est composée exclusivement de fichiers statiques téléchargés par le navigateur lors de l’ouverture de la page. Une fois chargée, elle fonctionne entièrement dans la mémoire vive de l’onglet, sans aucun appel réseau sortant.</p>
+    <ul>
+      <li><strong>Politique de sécurité du contenu (CSP) :</strong> <code>default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; frame-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'</code>.</li>
+      <li><strong>Confidentialité des référents :</strong> balise <code>&lt;meta name="referrer" content="no-referrer"&gt;</code> présente sur toutes les pages.</li>
+      <li><strong>Vérification rapide en bac à sable :</strong> ouvrez l’onglet <em>Réseau (Network)</em> des outils de développement du navigateur après le chargement initial, puis créez un groupe, saisissez des notes, sauvegardez un fichier <code>.json</code> et exportez un classeur <code>.xlsx</code> : <strong>0 requête sortante</strong> n’est émise (hormis le chargement local depuis le même domaine de <code>carnet-test/vendor/xlsx-populate.min.js</code> lors du premier export Excel chiffré).</li>
+    </ul>
+
+    <h2>3. Protection des renseignements personnels, Loi 25, LPRPDE et ÉFVP</h2>
+    <ul>
+      <li><strong>Aucun transfert de renseignements personnels (RP) hors Québec :</strong> aucune donnée saisie par l’enseignant ne quitte l’appareil de l’utilisateur. Les fichiers publics statiques sont hébergés sur GitHub Pages (serveurs de GitHub/Microsoft hors Québec, avec journaux techniques HTTP/IP standards lors du chargement de la page), mais <strong>aucun RP d’élève n’est jamais transmis ni hébergé chez GitHub ou chez l’éditeur</strong>.</li>
+      <li><strong>Aucun compte employé ni compte élève :</strong> aucune donnée d’inscription n’est collectée ; le consentement parental lié à la création d’un compte d’élève (Loi 25) n’est pas déclenché.</li>
+      <li><strong>Conservation dans l’écosystème du CSS :</strong> les enseignants enregistrent leurs sauvegardes <code>.json</code> et exports <code>.xlsx</code> dans les emplacements autorisés par leur organisation (ex. OneDrive / SharePoint Microsoft 365 du CSS ou lecteur réseau chiffré). L’application prend également en charge l’usage de prénoms fictifs, d’initiales ou de codes numériques.</li>
+      <li><strong>Mémoire de session et stockage local :</strong> aucune donnée nominative n’est écrite dans <code>localStorage</code>, <code>sessionStorage</code>, les témoins (<em>cookies</em>) ou <code>IndexedDB</code>. Seules trois clés techniques non nominatives (préférences d’affichage, pondérations numériques, état du guide contextuel) utilisent <code>localStorage</code>.</li>
+    </ul>
+
+    <h2>4. Chiffrement, permissions et surface d’attaque</h2>
+    <ul>
+      <li><strong>Chiffrement en transit :</strong> HTTPS obligatoire sur le domaine officiel.</li>
+      <li><strong>Chiffrement au repos (fichiers sauvegardés) :</strong>
+        <ul>
+          <li>Sauvegardes <code>.json</code> chiffrées : API Web Crypto native (<code>window.crypto.subtle</code>), dérivation PBKDF2-SHA256 à <strong>600 000 itérations</strong> avec sel aléatoire de 128 bits, chiffrement authentifié <strong>AES-GCM 256 bits</strong> avec vecteur d’initialisation (IV) aléatoire de 96 bits à chaque écriture et clé non extractible (mot de passe minimal de 12 caractères).</li>
+          <li>Exports Excel <code>.xlsx</code> protégés : chiffrement local par mot de passe (12 à 255 caractères) directement dans le navigateur.</li>
+        </ul>
+      </li>
+      <li><strong>Surface d’attaque principale (ouverture de fichiers <code>.json</code>) :</strong>
+        <ul>
+          <li>Plafond strict de taille de fichier à <strong>25 Mio</strong> (environ 33,34 Mio pour une enveloppe chiffrée).</li>
+          <li>Blocage explicite des clés réservées <code>__proto__</code>, <code>prototype</code> et <code>constructor</code> lors de la normalisation des imports pour prévenir la pollution de prototype.</li>
+          <li>Échappement HTML systématique des données rendues et directive <code>script-src 'self'</code> interdisant l’exécution de scripts intégrés ou de <code>eval()</code>.</li>
+          <li>Neutralisation des préfixes de formules actives (<code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>) lors de l’export Excel pour prévenir l’injection de formules CSV/Excel.</li>
+        </ul>
+      </li>
+      <li><strong>Permissions demandées au navigateur :</strong> accès en lecture/écriture uniquement au fichier explicitement choisi par l’utilisateur (File System Access API sur Chrome/Edge, ou téléchargement/importation standard). Aucune permission caméra, micro, géolocalisation, presse-papiers en arrière-plan ou notification n’est demandée.</li>
+    </ul>
+
+    <h2>5. Inventaire des bibliothèques tierces et gestion des CVE</h2>
+    <p>L’application embarque localement <strong>deux seules bibliothèques tierces</strong>, toutes deux dédiées exclusivement à la génération d’exports Excel :</p>
+    <ul>
+      <li><code>carnet-test/vendor/xlsx.bundle.js</code> (<em>xlsx-js-style 1.2.0</em> basé sur SheetJS <em>0.18.5</em>) — génération des feuilles <code>.xlsx</code>.</li>
+      <li><code>carnet-test/vendor/xlsx-populate.min.js</code> (<em>xlsx-populate</em>, incluant <em>jszip 3.2.0</em>) — application optionnelle du mot de passe sur le classeur tout juste généré.</li>
+    </ul>
+    <p class="callout"><strong>Analyse d’exposition aux CVE connues :</strong> certaines vulnérabilités publiques documentées sur NVD pour SheetJS ≤ 0.19.2 (ex. CVE-2023-30533, CVE-2024-22363) ou JSZip concernent l’analyse (<em>parsing</em>) de fichiers <code>.xlsx</code> ou <code>.zip</code> non fiables fournis par un tiers. Dans Carnet de notes, <strong>aucune fonction d’importation ou de lecture de classeur Excel externe n’existe</strong> (<code>XLSX.read</code> n’est jamais appelé) : ces bibliothèques reçoivent uniquement des tableaux en mémoire générés localement par l’application. Une veille est maintenue pour leur modernisation ultérieure.</p>
+    <p><strong>Signalement d’une vulnérabilité :</strong> tout problème de sécurité peut être transmis à <a href="mailto:support@carnetdenotes.ca?subject=Signalement%20de%20s%C3%A9curit%C3%A9%20%E2%80%94%20Carnet%20de%20notes">support@carnetdenotes.ca</a>. Nous visons un accusé de réception sous 48 heures ouvrables et le déploiement prioritaire d’un correctif pour toute vulnérabilité avérée.</p>
+
+    <h2>6. Certifications, modèle d’affaires et complémentarité Microsoft 365</h2>
+    <ul>
+      <li><strong>Certifications (SOC 2 / ISO 27001) :</strong> le projet ne détient pas de certification SOC 2 ou ISO 27001. Compte tenu de son architecture statique sans serveur ni base de données, aucune donnée d’organisation n’est hébergée chez l’éditeur, et l’ensemble du code client exécuté dans le navigateur est publiquement inspectable.</li>
+      <li><strong>Modèle d’affaires et indépendance :</strong> projet indépendant québécois sans société mère. L’application est offerte gratuitement et sans publicité durant la phase actuelle ; une offre payante par licence ou abonnement est envisagée d’ici un an afin d’assurer sa pérennité, sans publicité et sans valorisation commerciale des données.</li>
+      <li><strong>Complémentarité avec Microsoft 365 et Mozaïk :</strong> Carnet de notes ne remplace ni le bulletin officiel (ex. Mozaïk-Portail) ni la suite Microsoft 365. Il offre des grilles d’observation alignées sur les cycles du primaire (PFEQ / ILSS), la pondération dynamique et une banque de commentaires structurée, tout en exportant vers Excel (<code>.xlsx</code>) et en permettant l’enregistrement dans OneDrive/SharePoint.</li>
+    </ul>
+
+    <h2>7. Engagement de transparence pour les évolutions futures (SSO / comptes)</h2>
+    <p>La version <strong>v2026.12</strong> fonctionne strictement sans compte ni serveur. Si une version ultérieure introduisait une connexion optionnelle par authentification unique (<strong>SSO Microsoft Entra ID ou Google Workspace</strong>) ou des fonctionnalités nécessitant un serveur, ces nouveautés feraient l’objet d’une nouvelle version distincte, d’une mise à jour préalable de la <a href="politique-confidentialite.html">politique de confidentialité</a> et d’une réévaluation de sécurité par les organisations concernées avant toute activation.</p>
+  </main>
+</body>
+</html>

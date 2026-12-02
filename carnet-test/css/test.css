@@ -4523,6 +4523,9 @@ html.design-studio.theme-dark #viewHome .home-status-badge.is-soon {
   cursor: pointer;
   transition: color .15s ease, background-color .15s ease;
 }
+.home-portal-links [hidden] {
+  display: none !important;
+}
 .home-portal-links :is(button, a):hover {
   color: var(--brand-deep);
   background: color-mix(in srgb, var(--brand) 8%, transparent);
@@ -6370,6 +6373,13 @@ html.design-studio.theme-dark .dash-subj-pill.is-alert {
   .home-portal-brand {
     flex-wrap: wrap;
     row-gap: .3rem;
+  }
+  .home-portal-links {
+    gap: .2rem .22rem;
+  }
+  .home-portal-links :is(button, a) {
+    padding: .28rem .32rem;
+    font-size: .75rem;
   }
   .home-edition {
     margin-left: 0;

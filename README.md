@@ -1,9 +1,10 @@
-# Carnet de notes
+# Carnet de notes (`v2026.12`)
 
 - [index.html](index.html) : version publiée ; elle utilise le dossier [carnet-test](carnet-test/).
 - [echelles-niveaux.js](echelles-niveaux.js) : échelles du primaire.
+- Conformité et sécurité : [Politique de confidentialité](politique-confidentialite.html) · [Fiche sécurité et conformité (CSS)](securite.html) · [Mentions légales](mentions-legales.html) · [SECURITY.md](SECURITY.md).
 
-Pour utiliser le carnet, ouvrir `index.html` avec son dossier `carnet-test` et `echelles-niveaux.js` à leurs emplacements respectifs. Le site peut aussi être servi en statique, notamment sur GitHub Pages ; aucun serveur backend n'est requis.
+Pour utiliser le carnet, ouvrir `index.html` avec son dossier `carnet-test` et `echelles-niveaux.js` à leurs emplacements respectifs. Le site est servi en statique (notamment sur GitHub Pages) ; aucun serveur backend n'est requis et la politique CSP (`connect-src 'none'`) garantit zéro transmission réseau après le chargement initial.
 
 À chaque ouverture ou actualisation, l’accueil apparaît avec un carnet vierge : utilisez **Charger** pour reprendre un fichier JSON. **Démonstration** charge trois groupes fictifs : Test-001 (préscolaire), Test-201 (2e année) et Test-503 (multi 5e/6e). Fermer l’accueil ou créer son propre groupe ne charge pas ces groupes. La démonstration conserve les groupes de la session en cours.
 
@@ -21,13 +22,13 @@ Le carnet reste uniquement en mémoire dans l'onglet pendant son utilisation; il
 
 **Options → Télécharger une copie chiffrée** crée un JSON protégé par un mot de passe (AES-GCM et PBKDF2). Saisissez deux fois un mot de passe de 12 caractères ou plus : un indicateur confirme leur concordance et **Continuer** devient disponible lorsque la saisie est valide. Gardez ce mot de passe séparément : il n'existe aucun moyen de récupérer le fichier s'il est perdu. Pour l'ouvrir sur un autre ordinateur, utilisez le site et **Charger**, puis entrez le même mot de passe. Après le chargement d'un fichier chiffré, les sauvegardes suivantes restent chiffrées avec le même mot de passe pendant la session, même après déliaison. À la réouverture de la page, il faut le charger de nouveau. Créer une copie chiffrée ne chiffre pas un fichier déjà lié en clair ni les autres copies ordinaires. Le chiffrement exige HTTPS ou l'ouverture locale du site dans un navigateur compatible.
 
-L'export Excel ordinaire n'est pas chiffré. **Options → Exporter un Excel chiffré** télécharge un fichier `.xlsx` protégé par un mot de passe de 12 à 255 caractères, à saisir directement dans Excel. Une connexion Internet est nécessaire pour charger la bibliothèque de chiffrement. Un mot de passe perdu rend le fichier irrécupérable; protégez aussi toute copie non chiffrée. L'option **Récupérer un ancien export (.json)** ne sert qu'aux enveloppes créées par l'ancienne version et télécharge un classeur non chiffré. Aucun export Excel ne permet de recharger un carnet dans l'application.
+L'export Excel ordinaire n'est pas chiffré. **Options → Exporter un Excel chiffré** télécharge un fichier `.xlsx` protégé par un mot de passe de 12 à 255 caractères, à saisir directement dans Excel. Les bibliothèques d'export et de chiffrement Excel (`carnet-test/vendor/xlsx.bundle.js` et `carnet-test/vendor/xlsx-populate.min.js`) sont hébergées localement avec l'application et utilisées uniquement en écriture, sans aucun appel à un CDN externe. Un mot de passe perdu rend le fichier irrécupérable; protégez aussi toute copie non chiffrée. L'option **Récupérer un ancien export (.json)** ne sert qu'aux enveloppes créées par l'ancienne version et télécharge un classeur non chiffré. Aucun export Excel ne permet de recharger un carnet dans l'application.
 
 La sauvegarde comprend les groupes, les élèves, les données des trois étapes, les brouillons de traces (y compris les forces et défis), les préférences d'affichage et les pondérations personnalisées. Les anciens fichiers sans pondérations personnalisées conservent celles déjà présentes dans le navigateur ; l'historique d'annulation et les éléments temporaires de navigation ne sont pas sauvegardés.
 
 L'état de la liaison apparaît en haut de la page. Si le fichier est modifié ailleurs, ou si une écriture échoue, l'enregistrement automatique s'arrête et un message est affiché. Utiliser **Options → Télécharger une copie JSON** pour préserver le travail, puis délier ou recharger le fichier. Conserver des copies de sauvegarde indépendantes ; la détection d'une modification externe n'est pas un verrou entre applications.
 
-Si l'accès direct aux fichiers n'est pas disponible, **Sauvegarder** télécharge une copie JSON : les changements ultérieurs ne sont pas enregistrés dans cette copie. L'export Excel dépend encore d'une bibliothèque chargée sur Internet ; l'ouverture locale n'implique donc pas un fonctionnement entièrement hors ligne.
+Si l'accès direct aux fichiers n'est pas disponible, **Sauvegarder** télécharge une copie JSON : les changements ultérieurs ne sont pas enregistrés dans cette copie. Les bibliothèques d'export Excel étant hébergées dans `carnet-test/vendor/`, aucun service tiers externe n'est appelé lors de l'export.
 
 ### Nombreux groupes et grands effectifs
 
