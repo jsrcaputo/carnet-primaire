@@ -138,6 +138,7 @@
     main table { border-color: var(--line); }
     main table th, main table td { border-color: var(--line) !important; }
     main table thead th { background: var(--studio-surface-2, #f1f5f9) !important; color: var(--studio-ink-2, #334155) !important; }
+    main table thead :is(.text-slate-400, .text-slate-300) { color: var(--studio-text-muted, #475569) !important; }
     main table thead th:first-child { background: var(--studio-surface-2, #f1f5f9) !important; color: var(--studio-ink-2, #334155) !important; }
     main table thead th:first-child.bg-slate-900 { background: var(--studio-surface-2, #f1f5f9) !important; color: var(--studio-ink-2, #334155) !important; }
     main table tbody tr:hover { background-color: #f8fafc; }
@@ -176,7 +177,7 @@
     #viewQuickObs table.rubric-matrix-table thead th:nth-child(6) .mt-1 { color: #785959 !important; }
     main .bg-slate-900 { background-color: var(--studio-surface-2, #f1f5f9) !important; color: var(--ink) !important; }
     main .bg-slate-900 .text-white { color: var(--ink) !important; }
-    main .bg-slate-900 .text-slate-200, main .bg-slate-900 .text-indigo-100 { color: var(--studio-ink-2, #475569) !important; }
+    main .bg-slate-900 :is(.text-slate-200, .text-slate-300, .text-slate-400, .text-indigo-100) { color: var(--studio-text-muted, #475569) !important; }
     #btnAddVisualTraceFromGb, #btnOpenAddAssignment { background-color: var(--brand) !important; color: #fff !important; border: 1px solid var(--brand); box-shadow: 0 2px 6px rgba(15, 31, 56, .1) !important; }
     #btnAddVisualTraceFromGb:hover, #btnOpenAddAssignment:hover { background-color: var(--brand-deep) !important; border-color: var(--brand-deep); }
     #headerStudentCount { background-color: var(--brand-deep) !important; color: #fff !important; }
@@ -219,14 +220,14 @@
     .gradebook-metric { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem; font-size: .75rem; color: var(--muted); }
     .gradebook-metric strong { font-size: .9rem; color: var(--ink); }
     #kpiClassAverage { color: var(--brand-deep); }
-    #btnWeightMode { color: var(--muted); font-size: .7rem; text-decoration: underline; }
+    #btnWeightMode { color: var(--studio-text-muted, var(--muted)); font-size: .72rem; text-decoration: underline; min-height: 28px; display: inline-flex; align-items: center; }
     .weight-tools { display: inline-flex; align-items: center; gap: .25rem; }
-    .weight-tools button { min-width: 1.6rem; padding: .15rem; }
-    .weight-lock { display: inline-flex; align-items: center; gap: .2rem; color: #cbd5e1; font-size: .65rem; }
+    .weight-tools button { min-width: 24px; min-height: 24px; padding: .2rem .32rem; display: inline-flex; align-items: center; justify-content: center; }
+    .weight-lock { display: inline-flex; align-items: center; gap: .2rem; min-height: 24px; padding: .15rem .4rem; color: var(--studio-text-muted, #475569); font-size: .68rem; }
     .weight-lock[aria-pressed="true"] { color: var(--brand); }
     .weight-lock:disabled { color: #64748b; opacity: .5; cursor: not-allowed; }
     .weight-lock svg { width: 1rem; height: 1rem; flex-shrink: 0; }
-    .weight-input { width: 4.25rem; padding: .1rem .2rem; border: 1px solid var(--brand); border-radius: 4px; background: #fff; color: #0f172a; text-align: center; font-size: .75rem; }
+    .weight-input { width: 4.25rem; min-height: 24px; padding: .15rem .25rem; border: 1px solid var(--brand); border-radius: 4px; background: #fff; color: #0f172a; text-align: center; font-size: .75rem; }
     #studentSearchPopover { position: absolute; top: calc(100% + .4rem); left: 0; width: min(320px, 85vw); z-index: 80; padding: .75rem; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.2); }
     #studentSearchPopover input { width: 100%; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: .45rem; }
     #studentSearchMessage { margin-top: .35rem; color: var(--muted); font-size: .75rem; }

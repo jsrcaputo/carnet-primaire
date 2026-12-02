@@ -289,6 +289,13 @@
       root.setAttribute('data-palette', 'ocean');
       const isDark = prefs.theme === 'dark';
       root.classList.toggle('theme-dark', isDark);
+      try {
+        const privRoot = document.querySelector('#privacyPolicyDialog iframe')?.contentDocument?.documentElement;
+        if (privRoot) {
+          privRoot.classList.toggle('theme-dark', isDark);
+          privRoot.classList.toggle('theme-light', !isDark);
+        }
+      } catch {}
       applyAccentColorVariables(root, activeColor, isDark);
       const perTermHint = document.getElementById('spPerTermAccentHint');
       if (perTermHint) {

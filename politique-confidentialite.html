@@ -29,19 +29,31 @@
     @media (max-width: 600px) {
       main { width: calc(100% - 1rem); margin: .75rem auto; padding: 1.25rem; border-radius: 14px; }
     }
+    html.theme-dark { color-scheme: dark; }
+    html.theme-light { color-scheme: light; }
+    html.theme-dark body { background: #111827; color: #f3f4f6; }
+    html.theme-dark main { border-color: #374151; background: #1f2937; }
+    html.theme-dark h2 { color: #f9fafb; }
+    html.theme-dark :is(p, li) { color: #d1d5db; }
+    html.theme-dark .date { color: #9ca3af; }
+    html.theme-dark .summary { border-left-color: #60a5fa; background: #1e293b; }
+    html.theme-dark :is(.summary p, .summary li) { color: #e5e7eb; }
+    html.theme-dark :is(.callout, details.tech-details) { border-color: #374151; background: #18212f; }
+    html.theme-dark details.tech-details summary { color: #f9fafb; }
+    html.theme-dark code { background: #334155; color: #f8fafc; }
+    html.theme-dark a { color: #93c5fd; }
     @media (prefers-color-scheme: dark) {
-      body { background: #111827; color: #f3f4f6; }
-      main { border-color: #374151; background: #1f2937; }
-      h2 { color: #f9fafb; }
-      p, li { color: #d1d5db; }
-      .date { color: #9ca3af; }
-      .summary { border-left-color: #60a5fa; background: #1e293b; }
-      .summary p, .summary li { color: #e5e7eb; }
-      .callout { border-color: #374151; background: #18212f; }
-      details.tech-details { border-color: #374151; background: #18212f; }
-      details.tech-details summary { color: #f9fafb; }
-      code { background: #334155; color: #f8fafc; }
-      a { color: #93c5fd; }
+      html:not(.theme-light) body { background: #111827; color: #f3f4f6; }
+      html:not(.theme-light) main { border-color: #374151; background: #1f2937; }
+      html:not(.theme-light) h2 { color: #f9fafb; }
+      html:not(.theme-light) :is(p, li) { color: #d1d5db; }
+      html:not(.theme-light) .date { color: #9ca3af; }
+      html:not(.theme-light) .summary { border-left-color: #60a5fa; background: #1e293b; }
+      html:not(.theme-light) :is(.summary p, .summary li) { color: #e5e7eb; }
+      html:not(.theme-light) :is(.callout, details.tech-details) { border-color: #374151; background: #18212f; }
+      html:not(.theme-light) details.tech-details summary { color: #f9fafb; }
+      html:not(.theme-light) code { background: #334155; color: #f8fafc; }
+      html:not(.theme-light) a { color: #93c5fd; }
     }
   </style>
 </head>

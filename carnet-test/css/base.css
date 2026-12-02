@@ -30,6 +30,25 @@
     .custom-scrollbar::-webkit-scrollbar-thumb:hover {
       background: #64748b;
     }
+    html.theme-dark .custom-scrollbar::-webkit-scrollbar-track {
+      background: #1e2227;
+    }
+    html.theme-dark .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #4b5563;
+    }
+    html.theme-dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #6b7280;
+    }
+    ::selection {
+      background-color: var(--brand-soft, #dbeafe);
+      color: var(--brand-deep, #1e3a8a);
+    }
+    input, textarea {
+      caret-color: var(--brand, #1d4ed8);
+    }
+    a {
+      text-underline-offset: 2px;
+    }
     .stmt-checked-A {
       background-color: var(--brand-soft, #e0ebfb) !important;
       border-color: var(--studio-border-strong, #b8cce4) !important;
@@ -78,6 +97,14 @@
     textarea:focus-visible {
       outline: 3px solid rgba(99, 102, 241, 0.55);
       outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html, body { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 120ms !important;
+      }
     }
     :is(html, body).reduce-motion *,
     :is(html, body).reduce-motion *::before,

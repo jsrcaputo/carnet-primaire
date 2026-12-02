@@ -2123,7 +2123,23 @@
         }
       });
       const privacyPolicyDialog = document.getElementById('privacyPolicyDialog');
-      document.getElementById('btnPrivacyPolicy').addEventListener('click', () => privacyPolicyDialog.showModal());
+      const privacyPolicyFrame = privacyPolicyDialog?.querySelector('iframe');
+      const syncPrivacyFrameTheme = () => {
+        try {
+          const privRoot = privacyPolicyFrame?.contentDocument?.documentElement;
+          if (privRoot) {
+            const isDark = document.documentElement.classList.contains('theme-dark');
+            privRoot.classList.toggle('theme-dark', isDark);
+            privRoot.classList.toggle('theme-light', !isDark);
+          }
+        } catch {}
+      };
+      privacyPolicyFrame?.addEventListener('load', syncPrivacyFrameTheme);
+      document.getElementById('btnPrivacyPolicy').addEventListener('click', () => {
+        privacyPolicyDialog.showModal();
+        syncPrivacyFrameTheme();
+      });
+      document.getElementById('homeBtnPrivacy')?.addEventListener('click', syncPrivacyFrameTheme);
       document.getElementById('btnClosePrivacyPolicy').addEventListener('click', () => privacyPolicyDialog.close());
       privacyPolicyDialog.addEventListener('keydown', event => {
         if (event.key === 'Escape') {

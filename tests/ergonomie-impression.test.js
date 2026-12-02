@@ -906,18 +906,21 @@ test('Page d’accueil : espace visible Mise à jour cliquable/déroulant avec d
   assert.ok(portalMatch, '#homePortal doit être présent dans index.html');
   assert.match(portalMatch[0], /<section id="homeUpdatesCard" class="home-updates-card" aria-labelledby="homeUpdatesTitle">/);
   assert.match(portalMatch[0], /id="homeUpdatesToggle"[^>]*aria-expanded="false"[^>]*aria-controls="homeUpdatesPanel"/);
-  assert.match(portalMatch[0], /id="homeUpdatesTitle"[^>]*>Ce qui vient de changer<\/span>/);
-  assert.match(portalMatch[0], /<time class="home-updates-date" datetime="2026-11-29">29 novembre 2026<\/time>/);
+  assert.match(portalMatch[0], /id="homeUpdatesTitle"[^>]*>Découvrez les derniers changements<\/span>/);
+  assert.match(portalMatch[0], /<time class="home-updates-date" datetime="2026-12-02">2 décembre 2026<\/time>/);
   assert.match(portalMatch[0], /id="homeUpdatesPanel" class="home-updates-collapse" aria-hidden="true"/);
 
-  // Format court : 5 lignes clés, sans jargon technique
+  // Format classé par date (plus récent d'abord), court et sans jargon technique
   const updatesBlock = portalMatch[0].match(/<section id="homeUpdatesCard"[\s\S]*?<\/section>/);
   assert.ok(updatesBlock, 'Le bloc #homeUpdatesCard doit être fermé proprement');
+  const dateGroups = [...updatesBlock[0].matchAll(/<time class="home-updates-group-date" datetime="(\d{4}-\d{2}-\d{2})">/g)].map(m => m[1]);
+  assert.deepEqual(dateGroups, ['2026-12-02', '2026-11-29'], 'Les modifications doivent être classées par date décroissante');
   const items = updatesBlock[0].match(/<li class="home-updates-item">/g) || [];
-  assert.equal(items.length, 5, 'La section doit présenter 5 lignes courtes');
+  assert.ok(items.length >= 7, 'La section doit présenter les changements du 2 décembre et du 29 novembre 2026');
   assert.doesNotMatch(updatesBlock[0], /\bvague\b|UX\/UI|\bDOM\b|\bJSON\b|\bILSS\b|commentaires en 2 colonnes/i);
 
-  // Styles et comportement de déroulement
+  // Styles, animation de couleur subtile et comportement de déroulement
+  assert.match(cssTest, /@keyframes homeUpdatesColorDrift\s*\{/);
   assert.match(cssTest, /\.home-updates-collapse\.is-open\s*\{/);
   assert.match(cssTest, /html\.reduce-motion \.home-updates-collapse/);
   assert.match(eventsSrc, /bindClick\('homeUpdatesToggle'/);
