@@ -473,6 +473,7 @@
       body.print-observation-grid .observation-matrix { overflow: visible !important; }
       body.print-observation-grid .rubric-matrix-table { min-width: 0; }
       body.print-observation-grid .rubric-matrix-table tr { break-inside: avoid; }
+      body.print-observation-grid .rubric-matrix-table tr.qo-excluded-row { display: none !important; }
       body.print-observation-grid #qoChecklistContainer .qo-checklist-card { break-inside: avoid; border: 1px solid #94a3b8 !important; background: #fff !important; box-shadow: none !important; margin-bottom: 8px !important; }
       body.print-observation-grid #qoChecklistContainer .qo-checklist-card-head { background: #f8fafc !important; border-bottom: 1px solid #cbd5e1 !important; color: #111827 !important; }
       body.print-observation-grid #qoChecklistContainer button[aria-pressed="true"] { border: 2px solid #111827 !important; background: #f1f5f9 !important; color: #111827 !important; font-weight: 900 !important; }

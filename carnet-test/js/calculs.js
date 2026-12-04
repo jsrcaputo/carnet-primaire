@@ -22,6 +22,7 @@
           family: g.family,
           counts,
           total,
+          requiredCriteriaCount: requiredCriteriaCount === undefined ? total : requiredCriteriaCount,
           isOverride: true,
           isComplete: requiredCriteriaCount === undefined || total >= requiredCriteriaCount,
           hasFinalGrade: true
@@ -36,6 +37,7 @@
           family: null,
           counts,
           total: 0,
+          requiredCriteriaCount: requiredCriteriaCount === undefined ? 0 : requiredCriteriaCount,
           isOverride: false,
           isComplete: false,
           hasFinalGrade: false
@@ -100,38 +102,79 @@
         family: g.family,
         counts,
         total,
+        requiredCriteriaCount: requiredCriteriaCount === undefined ? total : requiredCriteriaCount,
         isOverride: false,
         isComplete: requiredCriteriaCount === undefined || total >= requiredCriteriaCount,
         hasFinalGrade: requiredCriteriaCount === undefined || total >= requiredCriteriaCount
       };
     }
 
+    function normalizeExcludedCriteriaIds(ids) {
+      if (!Array.isArray(ids)) return [];
+      const seen = new Set();
+      const out = [];
+      ids.forEach(raw => {
+        const id = String(raw || '').trim();
+        if (!id || seen.has(id)) return;
+        if (typeof isSafeImportedId === 'function' && !isSafeImportedId(id)) return;
+        seen.add(id);
+        out.push(id);
+      });
+      return out;
+    }
+
+    function scaleCriteriaWeightsTo100(criteriaList, baseWeightsMap = {}) {
+      const list = Array.isArray(criteriaList) ? criteriaList : [];
+      if (!list.length) return {};
+      const rawWeights = list.map(crit => {
+        const w = Number(baseWeightsMap && baseWeightsMap[crit.id] !== undefined ? baseWeightsMap[crit.id] : 0);
+        return Number.isFinite(w) && w > 0 ? w : 0;
+      });
+      const sum = rawWeights.reduce((acc, w) => acc + w, 0);
+      const source = sum > 0 ? rawWeights : list.map(() => 1);
+      const sourceSum = source.reduce((acc, w) => acc + w, 0);
+      const exact = source.map(w => (w / sourceSum) * 100);
+      const floors = exact.map(v => Math.floor(v));
+      const rem = 100 - floors.reduce((acc, v) => acc + v, 0);
+      const order = exact
+        .map((v, idx) => ({ idx, frac: v - floors[idx], orig: source[idx] }))
+        .sort((a, b) => (b.frac - a.frac) || (b.orig - a.orig) || (a.idx - b.idx));
+      for (let i = 0; i < rem; i++) {
+        floors[order[i % list.length].idx] += 1;
+      }
+      const out = {};
+      list.forEach((crit, idx) => { out[crit.id] = floors[idx]; });
+      return out;
+    }
+
     function computeWeightedFromChecked(checkedKeys, overrideCode, scoredCriteria, weightsMap, levelPercentages = null) {
       const counts = { A: 0, B: 0, C: 0, D: 0, E: 0 };
       const pickedByCriterion = {};
-      let total = 0;
+      const familyWeights = levelPercentages || WEIGHTED_RUBRIC_FAMILY_PERCENTAGES;
       (checkedKeys || []).forEach(k => {
         const parts = k.split('_');
         const fam = parts[parts.length - 2];
         const critId = parts.slice(0, -2).join('_');
         if (OWN.call(counts, fam)) {
-          counts[fam]++;
           pickedByCriterion[critId] = fam;
-          total++;
         }
       });
 
-      const requiredCriteriaCount = scoredCriteria ? scoredCriteria.length : 0;
-      const familyWeights = levelPercentages || WEIGHTED_RUBRIC_FAMILY_PERCENTAGES;
+      const activeWeightedCriteria = (scoredCriteria || []).filter(crit => {
+        const w = Number(weightsMap && weightsMap[crit.id] !== undefined ? weightsMap[crit.id] : 0);
+        return Number.isFinite(w) && w > 0;
+      });
+      const requiredCriteriaCount = activeWeightedCriteria.length;
       const earnedPointsMap = {};
       let weightedPctSum = 0;
       let evaluatedWeightSum = 0;
       let earnedPointsTotal = 0;
       let totalWeightSum = 0;
+      let total = 0;
 
-      (scoredCriteria || []).forEach(crit => {
+      activeWeightedCriteria.forEach(crit => {
         const w = Number(weightsMap && weightsMap[crit.id] !== undefined ? weightsMap[crit.id] : 0);
-        const safeW = Number.isFinite(w) && w >= 0 ? w : 0;
+        const safeW = Number.isFinite(w) && w > 0 ? w : 0;
         totalWeightSum += safeW;
         const fam = pickedByCriterion[crit.id];
         if (fam && familyWeights[fam] !== undefined) {
@@ -140,6 +183,8 @@
           evaluatedWeightSum += safeW;
           earnedPointsMap[crit.id] = points;
           earnedPointsTotal += points;
+          counts[fam]++;
+          total++;
         }
       });
       earnedPointsTotal = Math.round(earnedPointsTotal);
@@ -154,6 +199,7 @@
           family: g.family,
           counts,
           total,
+          requiredCriteriaCount,
           isOverride: true,
           isComplete: requiredCriteriaCount === 0 || total >= requiredCriteriaCount,
           hasFinalGrade: true,
@@ -174,6 +220,7 @@
           family: null,
           counts,
           total: 0,
+          requiredCriteriaCount,
           isOverride: false,
           isComplete: false,
           hasFinalGrade: false,
@@ -197,9 +244,10 @@
         family: g.family,
         counts,
         total,
+        requiredCriteriaCount,
         isOverride: false,
-        isComplete: requiredCriteriaCount === 0 || total >= requiredCriteriaCount,
-        hasFinalGrade: requiredCriteriaCount === 0 || total >= requiredCriteriaCount,
+        isComplete: requiredCriteriaCount > 0 && total >= requiredCriteriaCount,
+        hasFinalGrade: requiredCriteriaCount > 0 && total >= requiredCriteriaCount,
         isWeighted: true,
         earnedPointsMap,
         earnedPointsTotal,
@@ -213,6 +261,14 @@
       return (criteria || []).filter(criterion => !criterion.formativeOnly);
     }
 
+    function getActiveScoredObservableCriteria(criteria, excludedCriteriaIds = null) {
+      const scored = getScoredObservableCriteria(criteria);
+      const excluded = new Set(normalizeExcludedCriteriaIds(excludedCriteriaIds));
+      if (!excluded.size || scored.length <= 1) return scored;
+      const active = scored.filter(criterion => !excluded.has(criterion.id));
+      return active.length ? active : scored;
+    }
+
     const LOCAL_FORMATIVE_CRITERIA = new Set([
       'ccq_dialogue', 'sci2_precision', 'sci3_representation',
       'us2_traces', 'ad3_observation', 'ap3_posture', 'ap1_mise'
@@ -220,17 +276,24 @@
 
     function computeObservableResult(checkedKeys, overrideCode, criteria, explicitlyNotEvaluated = false, obsOptions = null) {
       const allCriteria = criteria || [];
-      const scoredCriteria = getScoredObservableCriteria(allCriteria);
+      const allScoredCriteria = getScoredObservableCriteria(allCriteria);
+      const rawExcludedIds = normalizeExcludedCriteriaIds(obsOptions && obsOptions.excludedCriteriaIds);
+      const activeScoredCriteria = getActiveScoredObservableCriteria(allCriteria, rawExcludedIds);
+      const activeScoredIds = new Set(activeScoredCriteria.map(criterion => criterion.id));
+      const effectiveExcludedIds = new Set(
+        allScoredCriteria
+          .filter(criterion => !activeScoredIds.has(criterion.id))
+          .map(criterion => criterion.id)
+      );
       const allIds = new Set(allCriteria.map(criterion => criterion.id));
-      const scoredIds = new Set(scoredCriteria.map(criterion => criterion.id));
       const selectedIds = new Set();
       const scoredKeys = (checkedKeys || []).filter(key => {
         const parts = key.split('_');
         const family = parts[parts.length - 2];
         const criterionId = parts.slice(0, -2).join('_');
-        if (!allIds.has(criterionId)) return false;
+        if (!allIds.has(criterionId) || effectiveExcludedIds.has(criterionId)) return false;
         selectedIds.add(criterionId);
-        return scoredIds.has(criterionId) && ['A', 'B', 'C', 'D', 'E'].includes(family);
+        return activeScoredIds.has(criterionId) && ['A', 'B', 'C', 'D', 'E'].includes(family);
       });
 
       const customRubric = obsOptions && obsOptions.obsMode === 'custom'
@@ -243,27 +306,42 @@
       );
 
       let result;
-      if (isWeighted && scoredCriteria.length) {
-        const weightsMap = customRubric
-          ? Object.fromEntries(customRubric.criteria.map(criterion => [criterion.id, criterion.weight]))
-          : getEffectiveCriteriaWeights(
-              obsOptions.subjectId || '',
-              obsOptions.cycle || 1,
-              scoredCriteria,
-              obsOptions.criteriaWeights || null
-            );
+      if (isWeighted && activeScoredCriteria.length) {
+        let weightsMap;
+        if (customRubric) {
+          const baseCustomWeights = Object.fromEntries(customRubric.criteria.map(criterion => [criterion.id, criterion.weight]));
+          weightsMap = effectiveExcludedIds.size > 0
+            ? scaleCriteriaWeightsTo100(activeScoredCriteria, baseCustomWeights)
+            : baseCustomWeights;
+        } else {
+          const rawWeightsMap = getEffectiveCriteriaWeights(
+            obsOptions.subjectId || '',
+            obsOptions.cycle || 1,
+            allScoredCriteria,
+            obsOptions.criteriaWeights || null
+          );
+          if (effectiveExcludedIds.size > 0) {
+            const activeSum = activeScoredCriteria.reduce((sum, crit) => sum + Number(rawWeightsMap[crit.id] || 0), 0);
+            const hasPositiveOnAllActive = activeScoredCriteria.every(crit => Number(rawWeightsMap[crit.id] || 0) > 0);
+            weightsMap = (Math.abs(activeSum - 100) < 0.05 && hasPositiveOnAllActive)
+              ? Object.fromEntries(activeScoredCriteria.map(crit => [crit.id, Number(rawWeightsMap[crit.id] || 0)]))
+              : scaleCriteriaWeightsTo100(activeScoredCriteria, rawWeightsMap);
+          } else {
+            weightsMap = rawWeightsMap;
+          }
+        }
         const levelPercentages = customRubric
           ? Object.fromEntries(customRubric.levels.map(level => [level.key, level.percent]))
           : null;
-        result = computeWeightedFromChecked(scoredKeys, overrideCode, scoredCriteria, weightsMap, levelPercentages);
+        result = computeWeightedFromChecked(scoredKeys, overrideCode, activeScoredCriteria, weightsMap, levelPercentages);
       } else {
-        result = scoredCriteria.length
-          ? computeMajorityFromChecked(scoredKeys, overrideCode, scoredCriteria.length)
+        result = activeScoredCriteria.length
+          ? computeMajorityFromChecked(scoredKeys, overrideCode, activeScoredCriteria.length)
           : computeMajorityFromChecked([], null, 0);
       }
       result.isNotEvaluated = explicitlyNotEvaluated;
       if (explicitlyNotEvaluated) result.isComplete = true;
-      result.hasEvidence = explicitlyNotEvaluated || selectedIds.size > 0 || Boolean(scoredCriteria.length && GRADE_MAP[overrideCode]);
+      result.hasEvidence = explicitlyNotEvaluated || selectedIds.size > 0 || Boolean(activeScoredCriteria.length && GRADE_MAP[overrideCode]);
       return result;
     }
 

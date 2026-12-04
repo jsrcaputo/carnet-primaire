@@ -788,12 +788,17 @@
             const traceObsOptions = {
               obsMode: (meta && meta.obsMode) || asg.obsMode || 'portrait',
               criteriaWeights: (meta && meta.criteriaWeights) || asg.criteriaWeights || null,
+              excludedCriteriaIds: (meta && Array.isArray(meta.excludedCriteriaIds))
+                ? meta.excludedCriteriaIds
+                : (Array.isArray(asg.excludedCriteriaIds) ? asg.excludedCriteriaIds : []),
               customRubric: (meta && meta.customRubric) || asg.customRubric || null,
               subjectId: sub.id,
               cycle: getStudentCycle(traceEffLvl)
             };
             const traceObsRes = meta ? computeObservableResult(meta.checked, meta.overrideCode, traceCriteria, meta.notEvaluated, traceObsOptions) : null;
-            const scoredTraceCriteriaCount = getScoredObservableCriteria(traceCriteria).length;
+            const scoredTraceCriteriaCount = (traceObsRes && Number.isFinite(traceObsRes.requiredCriteriaCount))
+              ? traceObsRes.requiredCriteriaCount
+              : getScoredObservableCriteria(traceCriteria).length;
             const hasPartialTrace = !hasScore && !isStatusNR && !isStatusJUST && !isStatusREP && traceObsRes && traceObsRes.hasData;
             const hasNotEvaluatedTrace = Boolean((meta && meta.notEvaluated) ||
               (upperRaw === '-' && !(traceObsRes && (traceObsRes.hasEvidence || hasObservationFeedback(meta)))));

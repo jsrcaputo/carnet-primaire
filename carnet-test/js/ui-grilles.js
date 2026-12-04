@@ -23,6 +23,9 @@
         criteriaWeights: (session && session.criteriaWeights && typeof session.criteriaWeights === 'object')
           ? session.criteriaWeights
           : null,
+        excludedCriteriaIds: Array.isArray(session && session.excludedCriteriaIds)
+          ? session.excludedCriteriaIds.slice()
+          : [],
         customRubric: session && session.customRubric ? cloneCustomRubric(session.customRubric) : null,
         subjectId: sub ? sub.id : '',
         cycle: getStudentCycle(gradeLevel) || 2
@@ -334,6 +337,10 @@
       session.selectedCustomRubricId = savedItem.id;
       session.obsMode = 'custom';
       session.criteriaWeights = null;
+      const validCustomIds = new Set(normalized.criteria.map(criterion => criterion.id));
+      const keptExcluded = (Array.isArray(session.excludedCriteriaIds) ? session.excludedCriteriaIds : [])
+        .filter(id => validCustomIds.has(id));
+      session.excludedCriteriaIds = keptExcluded.length < normalized.criteria.length ? keptExcluded : [];
       session.studentDrafts = session.studentDrafts || {};
       Object.values(session.studentDrafts).forEach(draft => {
         const validLevelKeys = new Set(normalized.levels.map(level => level.key));

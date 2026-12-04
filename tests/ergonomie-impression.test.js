@@ -54,6 +54,7 @@ function makeMockElement(tagName = 'div', id = '') {
       return child;
     },
     append(...nodes) { nodes.forEach(n => el.appendChild(n)); },
+    replaceChildren(...nodes) { el.children = []; nodes.forEach(n => el.appendChild(n)); },
     before(node) { el._before = node; },
     remove() { el._removed = true; },
     contains(node) { return node === el || el.children.some(c => c === node || (typeof c.contains === 'function' && c.contains(node))); },
@@ -907,16 +908,17 @@ test('Page d’accueil : espace visible Mise à jour cliquable/déroulant avec d
   assert.match(portalMatch[0], /<section id="homeUpdatesCard" class="home-updates-card" aria-labelledby="homeUpdatesTitle">/);
   assert.match(portalMatch[0], /id="homeUpdatesToggle"[^>]*aria-expanded="false"[^>]*aria-controls="homeUpdatesPanel"/);
   assert.match(portalMatch[0], /id="homeUpdatesTitle"[^>]*>Découvrez les derniers changements<\/span>/);
-  assert.match(portalMatch[0], /<time class="home-updates-date" datetime="2026-12-02">2 décembre 2026<\/time>/);
+  assert.match(portalMatch[0], /<time class="home-updates-date" datetime="2026-12-03">3 décembre 2026<\/time>/);
   assert.match(portalMatch[0], /id="homeUpdatesPanel" class="home-updates-collapse" aria-hidden="true"/);
 
   // Format classé par date (plus récent d'abord), court et sans jargon technique
   const updatesBlock = portalMatch[0].match(/<section id="homeUpdatesCard"[\s\S]*?<\/section>/);
   assert.ok(updatesBlock, 'Le bloc #homeUpdatesCard doit être fermé proprement');
   const dateGroups = [...updatesBlock[0].matchAll(/<time class="home-updates-group-date" datetime="(\d{4}-\d{2}-\d{2})">/g)].map(m => m[1]);
-  assert.deepEqual(dateGroups, ['2026-12-02', '2026-11-29'], 'Les modifications doivent être classées par date décroissante');
+  assert.deepEqual(dateGroups, ['2026-12-03', '2026-12-02', '2026-11-29'], 'Les modifications doivent être classées par date décroissante');
   const items = updatesBlock[0].match(/<li class="home-updates-item">/g) || [];
-  assert.ok(items.length >= 7, 'La section doit présenter les changements du 2 décembre et du 29 novembre 2026');
+  assert.ok(items.length >= 8, 'La section doit présenter les changements du 3 décembre, du 2 décembre et du 29 novembre 2026');
+  assert.match(updatesBlock[0], /Grilles d’évaluation ciblées/);
   assert.doesNotMatch(updatesBlock[0], /\bvague\b|UX\/UI|\bDOM\b|\bJSON\b|\bILSS\b|commentaires en 2 colonnes/i);
 
   // Styles, animation de couleur subtile et comportement de déroulement
@@ -957,4 +959,250 @@ test('Page d’accueil : espace visible Mise à jour cliquable/déroulant avec d
   assert.equal(panel.inert, true);
   assert.equal(panel.classList.contains('is-open'), false);
 });
+
+test('Grilles d’évaluation : switch évalué / non évalué permet d’évaluer un seul critère (appréciation, pondérée, perso, sauvegarde et impression)', () => {
+  const byId = new Map();
+  const getEl = id => {
+    if (!byId.has(id)) byId.set(id, makeMockElement('div', id));
+    return byId.get(id);
+  };
+  [
+    'qoTargetLevelsBox', 'prescoRubricNotice', 'firstCycleExplorationNotice',
+    'qoToolModeBar', 'qoModeSegment', 'qoModeSubtitle', 'qoInspirationCaption',
+    'qoWeightPresetBar', 'qoSubjectBadge', 'sgCurrentStudentName', 'qoBottomStudentName',
+    'btnCommitTopLabel', 'qoSessionTitleInput', 'qoLinkedPartsBox', 'qoLinkedParts',
+    'qoLinkedHint', 'qoStudentGrid', 'qoSideLiveBadge', 'btnQoResetOverride',
+    'btnClearCurrentStudentObs', 'sgMajorityExplanation', 'sgMatrixBody', 'sgMatrixHead',
+    'qoSelectedTagsCount', 'qoCategoryTabs', 'qoQuickTags', 'qoActiveStudentTagsStrip',
+    'qoPreviousWritten', 'qoCommentInput', 'qoStrengthsInput', 'qoChallengesInput',
+    'btnQoToggleOptions', 'qoOptionsDrawer', 'qoOptionsActiveSummary',
+    'btnQoToggleRoster', 'qoStudentBox', 'qoNavStudentName', 'qoNavStudentMeta',
+    'qoNavStudentStatus', 'qoEvaluatedCounter', 'qoProgressFill',
+    'btnQoPrevStudent', 'btnQoNextStudent', 'btnQoToggleSidePanel',
+    'qoSidePanelBody', 'qoSideOptionalHint', 'qoSideSummaryPill'
+  ].forEach(getEl);
+
+  const mathCriteria = [
+    { id: 'c1_comp', title: '1. Compréhension', cells: { A: ['A1'], B: ['B1'], C: ['C1'], D: ['D1'], E: ['E1'] } },
+    { id: 'c1_mob', title: '2. Mobilisation', cells: { A: ['A2'], B: ['B2'], C: ['C2'], D: ['D2'], E: ['E2'] } },
+    { id: 'c1_traces', title: '3. Traces', cells: { A: ['A3'], B: ['B3'], C: ['C3'], D: ['D3'], E: ['E3'] } }
+  ];
+  const mathC1 = {
+    id: 'math_resoudre',
+    fullName: 'Mathématiques — Résoudre (C1)',
+    shortName: 'Math. C1',
+    group: 'maths',
+    singleResult: false,
+    criteria: mathCriteria
+  };
+  const students = [
+    { id: 's1', name: 'Léo', gradeLevel: '4' },
+    { id: 's2', name: 'Mila', gradeLevel: '4' }
+  ];
+  const toasts = [];
+  const ctx = vm.createContext({
+    console,
+    window: { setTimeout: () => 0, clearTimeout: () => {}, localStorage: { getItem: () => null, setItem: () => {} } },
+    ALL_SUBJECTS_CONFIG: [mathC1],
+    SUBJECTS_CONFIG: [mathC1],
+    CYCLE_RUBRIC_UNAVAILABLE_MESSAGES: {},
+    OWN: Object.prototype.hasOwnProperty,
+    isRecord: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+    isSafeImportedId: id => /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(String(id || '')),
+    showToast: msg => toasts.push(msg),
+    notifyUpdate: () => {},
+    scheduleAppStateSave: () => {},
+    renderAll: () => {},
+    rebalanceWeightsTo100: () => {},
+    getAssignmentTargetLevels: s => (Array.isArray(s && s.targetLevels) ? s.targetLevels : []),
+    getCurrentObservationSessionSnapshot: () => '{}',
+    getPresentStudentLevels: () => ['4'],
+    isAssignmentForStudent: () => true,
+    getVisibleSubjectsForContext: list => list,
+    getSubjectContextDisplay: sub => ({ partLabel: sub.shortName }),
+    getSubjectDisplayConfig: sub => sub,
+    getObservationCriteria: (sub, lvl, context) => {
+      if (context && context.obsMode === 'custom' && context.customRubric) return context.customRubric.criteria;
+      return mathCriteria;
+    },
+    getCriteriaForGradeLevel: () => mathCriteria,
+    toggleSingleChoiceInRow: (arr, prefix, key) => arr.includes(key) ? arr.filter(k => k !== key) : [...arr.filter(k => !k.startsWith(prefix + '_')), key],
+    restoreRubricFocus: () => {},
+    getActiveTermData: () => ctx.appState.terms['1'],
+    document: {
+      activeElement: null,
+      createElement: tag => makeMockElement(tag),
+      createTextNode: text => ({ textContent: text }),
+      getElementById: id => byId.get(id) || null,
+      querySelectorAll: () => []
+    }
+  });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'constantes.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'groupes.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'calculs.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'ui-grilles.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'ui-observations.js'), 'utf8'), ctx);
+
+  const session = ctx.createBlankObsSession(students);
+  session.title = 'Situation cible';
+  ctx.appState = {
+    activeGroupId: 'g1',
+    groups: [{ id: 'g1', name: '401', subjectIds: ['math_resoudre'] }],
+    activeTerm: '1',
+    activeSubjectId: 'math_resoudre',
+    activeView: 'viewQuickObs',
+    selectedStudentId: 's1',
+    activeTagCategoryId: 'autonomie',
+    tagCategorySubjectId: 'math_resoudre',
+    students,
+    terms: {
+      '1': {
+        subjectData: {
+          math_resoudre: {
+            assignments: [],
+            customRubrics: [],
+            currentObsSession: session,
+            studentRecords: {
+              s1: { scores: {}, scoreMeta: {} },
+              s2: { scores: {}, scoreMeta: {} }
+            }
+          }
+        },
+        observations: []
+      }
+    }
+  };
+  ctx.observationDraftBaseline = '{}';
+
+  const findSwitches = () => {
+    const out = [];
+    const walk = node => {
+      if (!node || typeof node !== 'object') return;
+      if (node.dataset && node.dataset.critToggle) out.push(node);
+      (node.children || []).forEach(walk);
+    };
+    walk(byId.get('sgMatrixBody'));
+    return out;
+  };
+
+  // 1) Mode appréciation (portrait) : les 3 critères ont chacun une switch "évalué"
+  ctx.renderQuickObsView();
+  let switches = findSwitches();
+  assert.equal(switches.length, 3);
+  switches.forEach(sw => {
+    assert.equal(sw.getAttribute('role'), 'switch');
+    assert.equal(sw.getAttribute('aria-checked'), 'true');
+    assert.match(sw.innerHTML, />évalué<\/span>/);
+  });
+
+  // Exclure c1_mob et c1_traces -> ne reste que c1_comp
+  switches.find(sw => sw.dataset.critToggle === 'c1_mob').click();
+  switches = findSwitches();
+  assert.equal(switches.find(sw => sw.dataset.critToggle === 'c1_mob').getAttribute('aria-checked'), 'false');
+  assert.match(switches.find(sw => sw.dataset.critToggle === 'c1_mob').innerHTML, />non évalué<\/span>/);
+
+  switches.find(sw => sw.dataset.critToggle === 'c1_traces').click();
+  switches = findSwitches();
+  assert.deepEqual(JSON.parse(JSON.stringify(session.excludedCriteriaIds)), ['c1_mob', 'c1_traces']);
+
+  // Empêche d'exclure le dernier critère actif
+  const lastSwitch = switches.find(sw => sw.dataset.critToggle === 'c1_comp');
+  lastSwitch.click();
+  assert.equal(session.excludedCriteriaIds.includes('c1_comp'), false);
+  assert.ok(toasts.some(t => /Au moins un critère/.test(t)));
+
+  // Les lignes non évaluées ont la classe qo-excluded-row et leurs boutons de descripteurs sont désactivés
+  const matrixRows = byId.get('sgMatrixBody').children;
+  assert.equal(matrixRows[0].className.includes('qo-excluded-row'), false);
+  assert.equal(matrixRows[1].className.includes('qo-excluded-row'), true);
+  assert.equal(matrixRows[2].className.includes('qo-excluded-row'), true);
+  assert.equal(matrixRows[1].children[1].children[0].disabled, true);
+
+  // Cocher 1 seul critère (c1_comp = B) donne directement une cote finale B (80%)
+  session.studentDrafts.s1.checked = ['c1_comp_B_0'];
+  const portraitRes = ctx.computeObservableResult(
+    session.studentDrafts.s1.checked,
+    null,
+    mathCriteria,
+    false,
+    ctx.buildStudentObsOptions(session, mathC1, '4')
+  );
+  assert.equal(portraitRes.hasFinalGrade, true);
+  assert.equal(portraitRes.isComplete, true);
+  assert.equal(portraitRes.requiredCriteriaCount, 1);
+  assert.equal(portraitRes.code, 'B');
+  assert.equal(portraitRes.pct, 80);
+
+  // 2) Mode pondéré : les pondérations se rééquilibrent à 100 / 0 / 0, puis 50 / 50 / 0, puis 40 / 40 / 20
+  session.obsMode = 'weighted';
+  session.criteriaWeights = null;
+  ctx.renderQuickObsView();
+  assert.deepEqual(JSON.parse(JSON.stringify(session.criteriaWeights)), { c1_comp: 100, c1_mob: 0, c1_traces: 0 });
+  const weightedSingleRes = ctx.computeObservableResult(
+    ['c1_comp_B_0'],
+    null,
+    mathCriteria,
+    false,
+    ctx.buildStudentObsOptions(session, mathC1, '4')
+  );
+  assert.equal(weightedSingleRes.hasFinalGrade, true);
+  assert.equal(weightedSingleRes.isComplete, true);
+  assert.equal(weightedSingleRes.requiredCriteriaCount, 1);
+  assert.equal(weightedSingleRes.pct, 80);
+
+  // Même sans excludedCriteriaIds, des poids 100 / 0 / 0 doivent valider 1 seul critère
+  const zeroWeightOnlyRes = ctx.computeObservableResult(
+    ['c1_comp_A_0'],
+    null,
+    mathCriteria,
+    false,
+    { obsMode: 'weighted', criteriaWeights: { c1_comp: 100, c1_mob: 0, c1_traces: 0 }, subjectId: 'math_resoudre', cycle: 2 }
+  );
+  assert.equal(zeroWeightOnlyRes.hasFinalGrade, true);
+  assert.equal(zeroWeightOnlyRes.requiredCriteriaCount, 1);
+  assert.equal(zeroWeightOnlyRes.pct, 100);
+
+  // Réactiver c1_mob -> 50 / 50 / 0, puis c1_traces -> 40 / 40 / 20
+  findSwitches().find(sw => sw.dataset.critToggle === 'c1_mob').click();
+  assert.deepEqual(JSON.parse(JSON.stringify(session.criteriaWeights)), { c1_comp: 50, c1_mob: 50, c1_traces: 0 });
+  findSwitches().find(sw => sw.dataset.critToggle === 'c1_traces').click();
+  assert.deepEqual(JSON.parse(JSON.stringify(session.criteriaWeights)), { c1_comp: 40, c1_mob: 40, c1_traces: 20 });
+
+  // 3) Mode grille personnelle : exclure 2 critères sur 3 met le critère restant à 100 % sans dérive d'arrondi
+  const customRubric = ctx.createDefaultCustomRubric();
+  const customSingleRes = ctx.computeObservableResult(
+    ['custom_c1_C_0'],
+    null,
+    customRubric.criteria,
+    false,
+    { obsMode: 'custom', customRubric, excludedCriteriaIds: ['custom_c2', 'custom_c3'] }
+  );
+  assert.equal(customSingleRes.hasFinalGrade, true);
+  assert.equal(customSingleRes.requiredCriteriaCount, 1);
+  assert.equal(customSingleRes.rawWeightedPct, 60);
+  assert.equal(customSingleRes.pct, 60);
+
+  // 4) Enregistrement au carnet : enregistre la note (80) et excludedCriteriaIds sur l'évaluation et le scoreMeta
+  findSwitches().find(sw => sw.dataset.critToggle === 'c1_mob').click();
+  findSwitches().find(sw => sw.dataset.critToggle === 'c1_traces').click();
+  session.studentDrafts.s1.checked = ['c1_comp_B_0', 'c1_mob_D_0']; // c1_mob doit être ignoré et filtré
+  ctx.commitObservationSessionToGradebook();
+  const savedAsg = ctx.appState.terms['1'].subjectData.math_resoudre.assignments[0];
+  const savedRec = ctx.appState.terms['1'].subjectData.math_resoudre.studentRecords.s1;
+  assert.ok(savedAsg, 'L’évaluation doit être enregistrée');
+  assert.deepEqual(JSON.parse(JSON.stringify(savedAsg.excludedCriteriaIds)), ['c1_mob', 'c1_traces']);
+  assert.equal(savedRec.scores[savedAsg.id], 80);
+  assert.deepEqual(JSON.parse(JSON.stringify(savedRec.scoreMeta[savedAsg.id].checked)), ['c1_comp_B_0']);
+  assert.deepEqual(JSON.parse(JSON.stringify(savedRec.scoreMeta[savedAsg.id].excludedCriteriaIds)), ['c1_mob', 'c1_traces']);
+
+  // 5) Impression : n'affiche que le critère évalué (c1_comp) et pas "(provisoire)"
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'impression.js'), 'utf8'), ctx);
+  const printHtml = ctx.renderObservablePrintPage(mathC1, savedAsg, students[0], false, '1');
+  assert.match(printHtml, /Compréhension/);
+  assert.doesNotMatch(printHtml, /Mobilisation/);
+  assert.doesNotMatch(printHtml, /Traces/);
+  assert.match(printHtml, /B · 80 %/);
+  assert.doesNotMatch(printHtml, /provisoire/);
+});
+
 

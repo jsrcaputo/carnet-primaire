@@ -253,6 +253,13 @@
             } else {
               delete asg.criteriaWeights;
             }
+            if (Array.isArray(asg.excludedCriteriaIds)) {
+              const cleanExcluded = [...new Set(asg.excludedCriteriaIds.map(id => String(id || '').trim()).filter(isSafeImportedId))];
+              if (cleanExcluded.length) asg.excludedCriteriaIds = cleanExcluded;
+              else delete asg.excludedCriteriaIds;
+            } else {
+              delete asg.excludedCriteriaIds;
+            }
             if (!isSafeImportedId(asg.linkId)) delete asg.linkId;
             return asg;
           });
@@ -297,6 +304,9 @@
               ? cleanCriteriaWeights
               : null;
           }
+          subData.currentObsSession.excludedCriteriaIds = Array.isArray(subData.currentObsSession.excludedCriteriaIds)
+            ? [...new Set(subData.currentObsSession.excludedCriteriaIds.map(id => String(id || '').trim()).filter(isSafeImportedId))]
+            : [];
           const rawDrafts = isRecord(subData.currentObsSession.studentDrafts)
             ? subData.currentObsSession.studentDrafts
             : {};
@@ -339,6 +349,13 @@
               m.customRubric = normalizeCustomRubric(m.customRubric, m.obsMode === 'custom');
               if (!m.customRubric) delete m.customRubric;
               if (m.obsMode === 'custom' && !m.customRubric) m.obsMode = 'portrait';
+              if (Array.isArray(m.excludedCriteriaIds)) {
+                const cleanExcluded = [...new Set(m.excludedCriteriaIds.map(id => String(id || '').trim()).filter(isSafeImportedId))];
+                if (cleanExcluded.length) m.excludedCriteriaIds = cleanExcluded;
+                else delete m.excludedCriteriaIds;
+              } else {
+                delete m.excludedCriteriaIds;
+              }
               if (Array.isArray(m.flags)) {
                 m.flags = [...new Set(m.flags.filter(code => VALID_CELL_FLAG_CODES.has(code)))];
                 if (!m.flags.length) delete m.flags;

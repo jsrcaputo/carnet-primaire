@@ -851,6 +851,7 @@
             date: current.date || assignment.date,
             obsMode: current.obsMode || assignment.obsMode,
             criteriaWeights: current.criteriaWeights || assignment.criteriaWeights,
+            excludedCriteriaIds: Array.isArray(current.excludedCriteriaIds) ? current.excludedCriteriaIds.slice() : assignment.excludedCriteriaIds,
             customRubric: current.customRubric || assignment.customRubric,
             targetLevels: Array.isArray(current.targetLevels) ? current.targetLevels : assignment.targetLevels,
             isActiveEdit: true
@@ -2118,21 +2119,49 @@
       const displaySubject = getSubjectDisplayConfig(subject, gradeLevel);
       const criteria = getObservationCriteria(subject, gradeLevel, assignment);
       const scoredCriteria = getScoredObservableCriteria(criteria);
+      const rawExcludedIds = (meta && Array.isArray(meta.excludedCriteriaIds))
+        ? meta.excludedCriteriaIds
+        : (Array.isArray(assignment.excludedCriteriaIds) ? assignment.excludedCriteriaIds : []);
+      const activeScoredCriteria = typeof getActiveScoredObservableCriteria === 'function'
+        ? getActiveScoredObservableCriteria(criteria, rawExcludedIds)
+        : scoredCriteria;
+      const activeScoredIds = new Set(activeScoredCriteria.map(criterion => criterion.id));
+      const excludedIdsSet = new Set(
+        scoredCriteria.filter(criterion => !activeScoredIds.has(criterion.id)).map(criterion => criterion.id)
+      );
+      const printableCriteria = excludedIdsSet.size
+        ? criteria.filter(criterion => !excludedIdsSet.has(criterion.id))
+        : criteria;
       const customRubric = assignment.obsMode === 'custom'
         ? normalizeCustomRubric(assignment.customRubric || meta.customRubric)
         : null;
       const obsOptions = {
         obsMode: assignment.obsMode === 'weighted' || assignment.obsMode === 'custom' ? assignment.obsMode : 'portrait',
         criteriaWeights: assignment.criteriaWeights || (meta && meta.criteriaWeights) || null,
+        excludedCriteriaIds: [...excludedIdsSet],
         customRubric,
         subjectId: subject.id,
         cycle: getStudentCycle(gradeLevel) || 2
       };
-      const weights = obsOptions.obsMode === 'custom' && customRubric
-        ? Object.fromEntries(customRubric.criteria.map(criterion => [criterion.id, criterion.weight]))
-        : obsOptions.obsMode === 'weighted'
-          ? getEffectiveCriteriaWeights(subject.id, obsOptions.cycle, scoredCriteria, obsOptions.criteriaWeights)
-          : {};
+      const weights = (() => {
+        if (obsOptions.obsMode === 'custom' && customRubric) {
+          const base = Object.fromEntries(customRubric.criteria.map(criterion => [criterion.id, criterion.weight]));
+          return excludedIdsSet.size && typeof scaleCriteriaWeightsTo100 === 'function'
+            ? scaleCriteriaWeightsTo100(activeScoredCriteria, base)
+            : base;
+        }
+        if (obsOptions.obsMode === 'weighted') {
+          const rawW = getEffectiveCriteriaWeights(subject.id, obsOptions.cycle, scoredCriteria, obsOptions.criteriaWeights);
+          if (!excludedIdsSet.size) return rawW;
+          const activeSum = activeScoredCriteria.reduce((sum, crit) => sum + Number(rawW[crit.id] || 0), 0);
+          const allActivePos = activeScoredCriteria.every(crit => Number(rawW[crit.id] || 0) > 0);
+          if (Math.abs(activeSum - 100) < 0.05 && allActivePos) return rawW;
+          return typeof scaleCriteriaWeightsTo100 === 'function'
+            ? scaleCriteriaWeightsTo100(activeScoredCriteria, rawW)
+            : rawW;
+        }
+        return {};
+      })();
       const checked = blank ? [] : (Array.isArray(meta.checked) ? meta.checked : []);
       const result = blank
         ? null
@@ -2146,7 +2175,7 @@
           : result && result.hasData
             ? `${result.code} · ${result.pct} %${result.isComplete ? '' : ' (provisoire)'}`
             : 'À compléter';
-      const rows = criteria.map(criterion => {
+      const rows = printableCriteria.map(criterion => {
         const title = criterion.title.replace(/^\d+\.\s*/, '');
         const weight = weights[criterion.id] ? ` · Pond. ${weights[criterion.id]} %` : '';
         const printLevels = customRubric ? customRubric.levels : [

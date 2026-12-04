@@ -4,6 +4,74 @@
       sidePanelManual: null
     };
 
+    function getNormalizedSessionExcludedCriteria(session) {
+      if (!session || !Array.isArray(session.excludedCriteriaIds)) return [];
+      if (typeof normalizeExcludedCriteriaIds === 'function') {
+        return normalizeExcludedCriteriaIds(session.excludedCriteriaIds);
+      }
+      const seen = new Set();
+      return session.excludedCriteriaIds
+        .map(id => String(id || '').trim())
+        .filter(id => id && !seen.has(id) && (seen.add(id), true));
+    }
+
+    function getEffectiveExcludedCriteriaSet(allScoredCriteria, excludedIds) {
+      const scored = Array.isArray(allScoredCriteria) ? allScoredCriteria : [];
+      if (scored.length <= 1 || !Array.isArray(excludedIds) || !excludedIds.length) return new Set();
+      const validIds = new Set(scored.map(criterion => criterion.id));
+      const excluded = new Set(excludedIds.filter(id => validIds.has(id)));
+      return excluded.size < scored.length ? excluded : new Set();
+    }
+
+    function scaleLocalCriteriaWeights(criteriaList, baseWeightsMap = {}) {
+      if (typeof scaleCriteriaWeightsTo100 === 'function') {
+        return scaleCriteriaWeightsTo100(criteriaList, baseWeightsMap);
+      }
+      const list = Array.isArray(criteriaList) ? criteriaList : [];
+      if (!list.length) return {};
+      const raw = list.map(crit => {
+        const w = Number(baseWeightsMap && baseWeightsMap[crit.id] !== undefined ? baseWeightsMap[crit.id] : 0);
+        return Number.isFinite(w) && w > 0 ? w : 0;
+      });
+      const sum = raw.reduce((acc, w) => acc + w, 0);
+      const source = sum > 0 ? raw : list.map(() => 1);
+      const sourceSum = source.reduce((acc, w) => acc + w, 0);
+      const exact = source.map(w => (w / sourceSum) * 100);
+      const floors = exact.map(v => Math.floor(v));
+      const rem = 100 - floors.reduce((acc, v) => acc + v, 0);
+      const order = exact
+        .map((v, idx) => ({ idx, frac: v - floors[idx], orig: source[idx] }))
+        .sort((a, b) => (b.frac - a.frac) || (b.orig - a.orig) || (a.idx - b.idx));
+      for (let i = 0; i < rem; i++) floors[order[i % list.length].idx] += 1;
+      const out = {};
+      list.forEach((crit, idx) => { out[crit.id] = floors[idx]; });
+      return out;
+    }
+
+    function rebalanceSessionWeightsForExclusions(session, sub, cycle, allScoredCriteria) {
+      if (!session || !sub || !Array.isArray(allScoredCriteria) || !allScoredCriteria.length) return;
+      const excludedSet = getEffectiveExcludedCriteriaSet(allScoredCriteria, session.excludedCriteriaIds);
+      const officialDefaults = getEffectiveCriteriaWeights(sub.id, cycle, allScoredCriteria, null);
+      const savedPerso = session.usingPersoPreset && typeof getCustomWeightedPreset === 'function'
+        ? getCustomWeightedPreset(sub.id, cycle, allScoredCriteria)
+        : null;
+      const activeCriteria = allScoredCriteria.filter(crit => !excludedSet.has(crit.id));
+      const useSavedBase = Boolean(
+        savedPerso && activeCriteria.every(crit => Number(savedPerso[crit.id] || 0) > 0)
+      );
+      const baseline = useSavedBase ? savedPerso : officialDefaults;
+      if (!excludedSet.size) {
+        session.criteriaWeights = { ...baseline };
+        return;
+      }
+      const scaledActive = scaleLocalCriteriaWeights(activeCriteria, baseline);
+      const nextWeights = {};
+      allScoredCriteria.forEach(crit => {
+        nextWeights[crit.id] = excludedSet.has(crit.id) ? 0 : (scaledActive[crit.id] ?? 0);
+      });
+      session.criteriaWeights = nextWeights;
+    }
+
     function resetQuickObsUiDisclosures({ openOptions = false } = {}) {
       quickObsUiState.optionsOpen = Boolean(openOptions);
       quickObsUiState.rosterOpen = typeof prefs !== 'undefined' && prefs && prefs.obsStudentListMode === 'grid';
@@ -234,6 +302,7 @@
       const repCycle = getStudentCycle(repGradeLevel) || 2;
       const repCriteria = criteria.length ? criteria : getObservationCriteria(sub, repGradeLevel, session);
       const repScoredCriteria = getScoredObservableCriteria(repCriteria);
+      session.excludedCriteriaIds = getNormalizedSessionExcludedCriteria(session);
       const activeCustomRubric = effectiveObsMode === 'custom'
         ? normalizeCustomRubric(session.customRubric, true)
         : null;
@@ -243,7 +312,11 @@
           ? getEffectiveCriteriaWeights(sub.id, repCycle, repScoredCriteria, session.criteriaWeights)
           : {};
       if (effectiveObsMode === 'weighted' && !session.criteriaWeights) {
-        session.criteriaWeights = { ...activeWeightsMap };
+        if (getEffectiveExcludedCriteriaSet(repScoredCriteria, session.excludedCriteriaIds).size > 0) {
+          rebalanceSessionWeightsForExclusions(session, sub, repCycle, repScoredCriteria);
+        } else {
+          session.criteriaWeights = { ...activeWeightsMap };
+        }
       }
 
       const toolModeBar = document.getElementById('qoToolModeBar');
@@ -282,9 +355,13 @@
             session.obsMode = opt.id;
             session.selectedCustomRubricId = null;
             if (opt.id === 'weighted') quickObsUiState.optionsOpen = true;
-            if (opt.id === 'weighted' && !session.criteriaWeights) {
-              session.criteriaWeights = getEffectiveCriteriaWeights(sub.id, repCycle, repScoredCriteria, null);
-              session.usingPersoPreset = false;
+            if (opt.id === 'weighted') {
+              if (getEffectiveExcludedCriteriaSet(repScoredCriteria, session.excludedCriteriaIds).size > 0) {
+                rebalanceSessionWeightsForExclusions(session, sub, repCycle, repScoredCriteria);
+              } else if (!session.criteriaWeights) {
+                session.criteriaWeights = getEffectiveCriteriaWeights(sub.id, repCycle, repScoredCriteria, null);
+                session.usingPersoPreset = false;
+              }
             }
             scheduleAppStateSave();
             renderQuickObsView();
@@ -308,6 +385,7 @@
             session.selectedCustomRubricId = item.id;
             session.customRubric = cloneCustomRubric(item.customRubric);
             session.criteriaWeights = null;
+            session.excludedCriteriaIds = [];
             session.studentDrafts = session.studentDrafts || {};
             Object.values(session.studentDrafts).forEach(draft => {
               const validLevelKeys = new Set(item.customRubric.levels.map(level => level.key));
@@ -396,6 +474,7 @@
             pBtn.textContent = preset.label;
             pBtn.addEventListener('click', () => {
               session.usingPersoPreset = false;
+              session.excludedCriteriaIds = [];
               session.criteriaWeights = { ...preset.weights };
               scheduleAppStateSave();
               renderQuickObsView();
@@ -421,6 +500,8 @@
             session.usingPersoPreset = true;
             if (savedPerso) {
               session.criteriaWeights = { ...savedPerso };
+              const zeroIds = repScoredCriteria.filter(c => Number(savedPerso[c.id] || 0) === 0).map(c => c.id);
+              session.excludedCriteriaIds = zeroIds.length < repScoredCriteria.length ? zeroIds : [];
             } else {
               session.criteriaWeights = { ...activeWeightsMap };
             }
@@ -455,6 +536,7 @@
             resetBtn.textContent = 'Rétablir 100 % (MEQ)';
             resetBtn.addEventListener('click', () => {
               session.usingPersoPreset = false;
+              session.excludedCriteriaIds = [];
               session.criteriaWeights = { ...presets[0].weights };
               scheduleAppStateSave();
               renderQuickObsView();
@@ -512,8 +594,18 @@
                 inp.value = String(Math.round(Number(activeWeightsMap[crit.id] ?? 0)));
                 return;
               }
+              const rounded = Math.round(num);
               session.usingPersoPreset = true;
-              session.criteriaWeights = { ...activeWeightsMap, [crit.id]: Math.round(num) };
+              session.criteriaWeights = { ...activeWeightsMap, [crit.id]: rounded };
+              const currentExcluded = getNormalizedSessionExcludedCriteria(session);
+              if (rounded > 0) {
+                session.excludedCriteriaIds = currentExcluded.filter(id => id !== crit.id);
+              } else if (rounded === 0 && !currentExcluded.includes(crit.id)) {
+                const candidate = [...currentExcluded, crit.id];
+                if (getEffectiveExcludedCriteriaSet(repScoredCriteria, candidate).has(crit.id)) {
+                  session.excludedCriteriaIds = candidate;
+                }
+              }
               renderQuickObsView();
             });
             const pctSign = document.createElement('span');
@@ -638,6 +730,9 @@
         btn.setAttribute('aria-pressed', String(isSel));
         btn.className = `qo-student-btn w-full flex items-center justify-between gap-1 truncate${isSel ? ' is-selected' : ''}`;
         const shortLvl = isMulti && student.gradeLevel ? ` <span class="opacity-70 text-[10px]">(${escapeHtml(formatShortLevelTag(student.gradeLevel))})</span>` : '';
+        const stuScoredCount = Number.isFinite(stuRes.requiredCriteriaCount)
+          ? stuRes.requiredCriteriaCount
+          : getScoredObservableCriteria(studentCriteria).length;
         btn.innerHTML = `
           <span class="qo-student-name truncate">${escapeHtml(student.name)}${shortLvl}</span>
           ${stuRes.isNotEvaluated
@@ -645,7 +740,7 @@
             : stuRes.hasFinalGrade
             ? `<span class="qo-student-status px-1.5 py-0.2 rounded border text-[10px] font-extrabold ${getBadgeColorClasses(stuRes.code)}">${stuRes.code} (${stuRes.pct}%)${d.overrideCode ? '<span class="adj-star" title="Note ajustée manuellement">*</span>' : ''}</span>`
             : stuRes.hasData
-              ? `<span class="qo-student-status px-1.5 py-0.2 rounded text-[10px] bg-amber-100 text-amber-900 font-bold">${stuRes.total}/${getScoredObservableCriteria(studentCriteria).length}</span>`
+              ? `<span class="qo-student-status px-1.5 py-0.2 rounded text-[10px] bg-amber-100 text-amber-900 font-bold">${stuRes.total}/${stuScoredCount}</span>`
             : stuRes.hasEvidence || hasObservationFeedback(d)
               ? `<span class="qo-student-status px-1.5 py-0.2 rounded text-[10px] bg-indigo-100 text-indigo-800 font-bold">Obs.</span>`
               : `<span class="qo-student-status px-1.5 py-0.2 rounded text-[10px] bg-slate-200 text-slate-500 font-bold">-</span>`
@@ -710,13 +805,41 @@
       // 2. Compute the current student's live mark from the selected rubric statements
       const studentObsOptions = buildStudentObsOptions(session, sub, draft.gradeLevel);
       const res = computeObservableResult(draft.checked, draft.overrideCode, criteria, draft.notEvaluated, studentObsOptions);
-      const scoredCriteria = getScoredObservableCriteria(criteria);
-      const scoredCriteriaCount = scoredCriteria.length;
-      const studentWeightsMap = effectiveObsMode === 'custom' && activeCustomRubric
-        ? Object.fromEntries(activeCustomRubric.criteria.map(criterion => [criterion.id, criterion.weight]))
-        : effectiveObsMode === 'weighted'
-          ? getEffectiveCriteriaWeights(sub.id, cycle || 2, scoredCriteria, session.criteriaWeights)
-          : {};
+      const allScoredCriteria = getScoredObservableCriteria(criteria);
+      const studentExcludedSet = getEffectiveExcludedCriteriaSet(allScoredCriteria, session.excludedCriteriaIds);
+      const activeScoredCriteria = allScoredCriteria.filter(c => !studentExcludedSet.has(c.id));
+      const scoredCriteriaCount = Number.isFinite(res.requiredCriteriaCount)
+        ? res.requiredCriteriaCount
+        : activeScoredCriteria.length;
+      const studentWeightsMap = (() => {
+        if (effectiveObsMode === 'custom' && activeCustomRubric) {
+          const base = Object.fromEntries(activeCustomRubric.criteria.map(criterion => [criterion.id, criterion.weight]));
+          if (!studentExcludedSet.size) return base;
+          const scaled = scaleLocalCriteriaWeights(activeScoredCriteria, base);
+          return Object.fromEntries(activeCustomRubric.criteria.map(criterion => [
+            criterion.id,
+            studentExcludedSet.has(criterion.id) ? 0 : (scaled[criterion.id] ?? 0)
+          ]));
+        }
+        if (effectiveObsMode === 'weighted') {
+          const raw = getEffectiveCriteriaWeights(sub.id, cycle || 2, allScoredCriteria, session.criteriaWeights);
+          if (!studentExcludedSet.size) return raw;
+          const activeSum = activeScoredCriteria.reduce((sum, crit) => sum + Number(raw[crit.id] || 0), 0);
+          const allActivePositive = activeScoredCriteria.every(crit => Number(raw[crit.id] || 0) > 0);
+          if (Math.abs(activeSum - 100) < 0.05 && allActivePositive) {
+            return Object.fromEntries(allScoredCriteria.map(crit => [
+              crit.id,
+              studentExcludedSet.has(crit.id) ? 0 : Number(raw[crit.id] || 0)
+            ]));
+          }
+          const scaled = scaleLocalCriteriaWeights(activeScoredCriteria, raw);
+          return Object.fromEntries(allScoredCriteria.map(crit => [
+            crit.id,
+            studentExcludedSet.has(crit.id) ? 0 : (scaled[crit.id] ?? 0)
+          ]));
+        }
+        return {};
+      })();
       const expEl = document.getElementById('sgMajorityExplanation');
 
       const navStatusHtml = res.isNotEvaluated
@@ -803,10 +926,14 @@
       }
 
       criteria.forEach(crit => {
+        const isExcluded = !crit.formativeOnly && allScoredCriteria.length > 1 && studentExcludedSet.has(crit.id);
+        const isLastActive = !crit.formativeOnly && !isExcluded && activeScoredCriteria.length <= 1;
         const tr = document.createElement('tr');
         tr.className = crit.formativeOnly
           ? 'qo-formative-row border-b border-amber-200 bg-amber-50/40 align-top'
-          : 'border-b border-slate-200 align-top';
+          : isExcluded
+            ? 'qo-excluded-row border-b border-slate-200 align-top'
+            : 'border-b border-slate-200 align-top';
 
         const tdTitle = document.createElement('td');
         tdTitle.className = crit.formativeOnly
@@ -814,25 +941,62 @@
           : 'qo-crit-title p-2 font-bold text-slate-900 bg-slate-50 border border-slate-200 break-words';
         const titleText = document.createElement('div');
         const isLocalFormative = LOCAL_FORMATIVE_CRITERIA.has(crit.id);
-        titleText.textContent = crit.title.replace(/^\d+\.\s*/, '');
-        if (isLocalFormative) titleText.textContent = titleText.textContent.replace(/\s*\(\*\)/, '');
+        const cleanCriterionTitle = crit.title.replace(/^\d+\.\s*/, '');
+        titleText.textContent = isLocalFormative ? cleanCriterionTitle.replace(/\s*\(\*\)/, '') : cleanCriterionTitle;
         tdTitle.appendChild(titleText);
 
         const badgeWrap = document.createElement('div');
-        badgeWrap.className = 'mt-1 flex flex-wrap items-center gap-1';
-        const roleBadge = document.createElement('span');
-        roleBadge.className = crit.formativeOnly
-          ? 'qo-badge-formative inline-block max-w-full px-1.5 py-0.5 rounded text-[9px] leading-tight font-bold bg-amber-100 text-amber-900 border border-amber-300'
-          : 'qo-badge-scored inline-block max-w-full px-1.5 py-0.5 rounded text-[9px] leading-tight font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200';
-        roleBadge.textContent = crit.formativeOnly
-          ? (isLocalFormative ? 'Repère local • Non coté' : 'Formatif • Non coté')
-          : 'Critère coté';
-        badgeWrap.appendChild(roleBadge);
+        badgeWrap.className = 'mt-1 flex flex-wrap items-center gap-1.5';
+        if (crit.formativeOnly) {
+          const roleBadge = document.createElement('span');
+          roleBadge.className = 'qo-badge-formative inline-block max-w-full px-1.5 py-0.5 rounded text-[9px] leading-tight font-bold bg-amber-100 text-amber-900 border border-amber-300';
+          roleBadge.textContent = isLocalFormative ? 'Repère local • Non coté' : 'Formatif • Non coté';
+          badgeWrap.appendChild(roleBadge);
+        } else if (allScoredCriteria.length > 1) {
+          const switchBtn = document.createElement('button');
+          switchBtn.type = 'button';
+          switchBtn.setAttribute('role', 'switch');
+          switchBtn.setAttribute('aria-checked', String(!isExcluded));
+          switchBtn.dataset.critToggle = crit.id;
+          switchBtn.className = `qo-crit-switch no-print${isExcluded ? ' is-excluded' : ''}${isLastActive ? ' is-last-active' : ''}`;
+          switchBtn.setAttribute('aria-label', `${titleText.textContent} : ${isExcluded ? 'non évalué' : 'évalué'}`);
+          switchBtn.title = isExcluded
+            ? 'Inclure ce critère dans l’évaluation'
+            : isLastActive
+              ? 'Au moins un critère doit rester évalué'
+              : 'Marquer ce critère comme non évalué';
+          switchBtn.innerHTML = `<span class="qo-crit-switch-track" aria-hidden="true"><span class="qo-crit-switch-thumb"></span></span><span class="qo-crit-switch-label">${isExcluded ? 'non évalué' : 'évalué'}</span>`;
+          switchBtn.addEventListener('click', () => {
+            const hadFocus = document.activeElement === switchBtn;
+            if (!isExcluded && activeScoredCriteria.length <= 1) {
+              if (typeof showToast === 'function') showToast('Au moins un critère doit rester évalué.');
+              return;
+            }
+            const nextExcluded = getNormalizedSessionExcludedCriteria(session).filter(id => id !== crit.id);
+            if (!isExcluded) nextExcluded.push(crit.id);
+            session.excludedCriteriaIds = nextExcluded;
+            if (effectiveObsMode === 'weighted') {
+              rebalanceSessionWeightsForExclusions(session, sub, cycle || repCycle || 2, allScoredCriteria);
+            }
+            scheduleAppStateSave();
+            renderQuickObsView();
+            if (hadFocus && typeof tbody.querySelector === 'function') {
+              const nextBtn = tbody.querySelector(`[data-crit-toggle="${crit.id}"]`);
+              if (nextBtn && typeof nextBtn.focus === 'function') nextBtn.focus({ preventScroll: true });
+            }
+          });
+          badgeWrap.appendChild(switchBtn);
+        } else {
+          const roleBadge = document.createElement('span');
+          roleBadge.className = 'qo-badge-scored inline-block max-w-full px-1.5 py-0.5 rounded text-[9px] leading-tight font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200';
+          roleBadge.textContent = 'Critère coté';
+          badgeWrap.appendChild(roleBadge);
+        }
 
-        const critWeight = (!crit.formativeOnly && ['weighted', 'custom'].includes(effectiveObsMode))
+        const critWeight = (!crit.formativeOnly && !isExcluded && ['weighted', 'custom'].includes(effectiveObsMode))
           ? Number(studentWeightsMap[crit.id] ?? 0)
           : null;
-        if (critWeight !== null && critWeight > 0) {
+        if (!isExcluded && critWeight !== null && critWeight > 0) {
           const wBadge = document.createElement('span');
           wBadge.className = 'qo-weight-badge inline-block px-1.5 py-0.5 rounded text-[9px] leading-tight font-extrabold';
           const earnedPts = (res.earnedPointsMap && res.earnedPointsMap[crit.id] !== undefined)
@@ -852,15 +1016,17 @@
           const levelPercentages = effectiveObsMode === 'custom' && activeCustomRubric
             ? Object.fromEntries(activeCustomRubric.levels.map(item => [item.key, item.percent]))
             : WEIGHTED_RUBRIC_FAMILY_PERCENTAGES;
-          const cellPts = (critWeight !== null && critWeight > 0)
+          const cellPts = (!isExcluded && critWeight !== null && critWeight > 0)
             ? Math.round(critWeight * levelPercentages[fam] / 100)
             : null;
           statements.forEach((stmtText, idx) => {
             const key = `${crit.id}_${fam}_${idx}`;
-            const isChecked = draft.checked.includes(key);
+            const isChecked = !isExcluded && draft.checked.includes(key);
             const itemBtn = document.createElement('button');
             itemBtn.type = 'button';
             itemBtn.dataset.rubricKey = key;
+            itemBtn.disabled = isExcluded;
+            if (isExcluded) itemBtn.tabIndex = -1;
             itemBtn.setAttribute('aria-pressed', String(isChecked));
             itemBtn.className = `rubric-stmt-btn${cellPts !== null ? ' is-weighted' : ''} p-1.5 rounded-lg border text-[11px] leading-snug transition cursor-pointer ${
               isChecked
@@ -886,6 +1052,7 @@
               `;
             }
             itemBtn.addEventListener('click', () => {
+              if (isExcluded) return;
               const hadFocus = document.activeElement === itemBtn;
               draft.notEvaluated = false;
               draft.checked = toggleSingleChoiceInRow(draft.checked, crit.id, key);
@@ -1067,6 +1234,7 @@
       const savedCriteriaWeights = (effectiveObsMode === 'weighted' && session.criteriaWeights && typeof session.criteriaWeights === 'object')
         ? { ...session.criteriaWeights }
         : null;
+      const savedExcludedCriteriaIds = getNormalizedSessionExcludedCriteria(session);
       const savedCustomRubric = effectiveObsMode === 'custom'
         ? cloneCustomRubric(normalizeCustomRubric(session.customRubric, true))
         : null;
@@ -1097,6 +1265,8 @@
           existingAsg.obsMode = effectiveObsMode;
           if (savedCriteriaWeights) existingAsg.criteriaWeights = { ...savedCriteriaWeights };
           else delete existingAsg.criteriaWeights;
+          if (savedExcludedCriteriaIds.length) existingAsg.excludedCriteriaIds = savedExcludedCriteriaIds.slice();
+          else delete existingAsg.excludedCriteriaIds;
           if (savedCustomRubric) existingAsg.customRubric = cloneCustomRubric(savedCustomRubric);
           else delete existingAsg.customRubric;
           const prevTargetsKey = getAssignmentTargetLevels(existingAsg).join(',');
@@ -1117,6 +1287,7 @@
             obsMode: effectiveObsMode
           };
           if (savedCriteriaWeights) newEntry.criteriaWeights = { ...savedCriteriaWeights };
+          if (savedExcludedCriteriaIds.length) newEntry.excludedCriteriaIds = savedExcludedCriteriaIds.slice();
           if (savedCustomRubric) newEntry.customRubric = cloneCustomRubric(savedCustomRubric);
           if (targetLevels.length) newEntry.targetLevels = targetLevels.slice();
           subData.assignments.push(newEntry);
@@ -1134,6 +1305,7 @@
           obsMode: effectiveObsMode
         };
         if (savedCriteriaWeights) newEntry.criteriaWeights = { ...savedCriteriaWeights };
+        if (savedExcludedCriteriaIds.length) newEntry.excludedCriteriaIds = savedExcludedCriteriaIds.slice();
         if (savedCustomRubric) newEntry.customRubric = cloneCustomRubric(savedCustomRubric);
         if (targetLevels.length) newEntry.targetLevels = targetLevels.slice();
         subData.assignments.push(newEntry);
@@ -1162,9 +1334,17 @@
             !r.hasEvidence && !hasObservationFeedback(d) && !d.notEvaluated) return;
 
         if (r.hasEvidence || hasObservationFeedback(d)) {
+          const studentExcludedSet = getEffectiveExcludedCriteriaSet(getScoredObservableCriteria(criteria), savedExcludedCriteriaIds);
+          const persistedChecked = studentExcludedSet.size
+            ? d.checked.filter(key => {
+                const parts = key.split('_');
+                const criterionId = parts.slice(0, -2).join('_');
+                return !studentExcludedSet.has(criterionId);
+              })
+            : d.checked.slice();
           rec.scores[targetAsgId] = r.hasFinalGrade ? r.pct : '-';
           rec.scoreMeta[targetAsgId] = {
-            checked: d.checked.slice(),
+            checked: persistedChecked,
             overrideCode: d.overrideCode,
             code: r.hasFinalGrade ? r.code : null,
             pct: r.hasFinalGrade ? r.pct : null,
@@ -1178,6 +1358,7 @@
             obsMode: effectiveObsMode
           };
           if (savedCriteriaWeights) rec.scoreMeta[targetAsgId].criteriaWeights = { ...savedCriteriaWeights };
+          if (studentExcludedSet.size) rec.scoreMeta[targetAsgId].excludedCriteriaIds = [...studentExcludedSet];
           if (savedCustomRubric) rec.scoreMeta[targetAsgId].customRubric = cloneCustomRubric(savedCustomRubric);
           if (prevFlags.length) rec.scoreMeta[targetAsgId].flags = prevFlags;
           termData.observations = termData.observations.filter(o => !(o.asgId === targetAsgId && o.studentId === st.id));
@@ -1235,12 +1416,15 @@
           } else {
             delete other.customRubric;
           }
+          const linkedStudentForMeta = appState.students.find(st => isAssignmentForStudent(other, st));
+          const linkedLevelForMeta = linkedStudentForMeta ? getEffectiveGradeLevel(linkedStudentForMeta, otherSubObj) : (targetLevels[0] || '');
+          const linkedScoredCriteriaForMeta = getScoredObservableCriteria(getObservationCriteria(otherSubObj, linkedLevelForMeta, session));
+          const linkedExcludedSet = getEffectiveExcludedCriteriaSet(linkedScoredCriteriaForMeta, savedExcludedCriteriaIds);
+          if (linkedExcludedSet.size) other.excludedCriteriaIds = [...linkedExcludedSet];
+          else delete other.excludedCriteriaIds;
           if (other.obsMode === 'weighted' && session.criteriaWeights && typeof session.criteriaWeights === 'object') {
-            const linkedStudent = appState.students.find(st => isAssignmentForStudent(other, st));
-            const linkedLevel = linkedStudent ? getEffectiveGradeLevel(linkedStudent, otherSubObj) : (targetLevels[0] || '');
-            const linkedCycle = getStudentCycle(linkedLevel) || 2;
-            const linkedCriteria = getScoredObservableCriteria(getObservationCriteria(otherSubObj, linkedLevel, session));
-            const linkedDefaults = getEffectiveCriteriaWeights(otherSubObj.id, linkedCycle, linkedCriteria, null);
+            const linkedCycle = getStudentCycle(linkedLevelForMeta) || 2;
+            const linkedDefaults = getEffectiveCriteriaWeights(otherSubObj.id, linkedCycle, linkedScoredCriteriaForMeta, null);
             other.criteriaWeights = { ...linkedDefaults };
             Object.keys(linkedDefaults).forEach(criterionId => {
               if (session.criteriaWeights[criterionId] !== undefined) {
@@ -1276,6 +1460,11 @@
                 dst.scoreMeta[other.id].criteriaWeights = { ...other.criteriaWeights };
               } else {
                 delete dst.scoreMeta[other.id].criteriaWeights;
+              }
+              if (other.excludedCriteriaIds && other.excludedCriteriaIds.length) {
+                dst.scoreMeta[other.id].excludedCriteriaIds = other.excludedCriteriaIds.slice();
+              } else {
+                delete dst.scoreMeta[other.id].excludedCriteriaIds;
               }
               if (dstFlags.length) dst.scoreMeta[other.id].flags = dstFlags;
               else delete dst.scoreMeta[other.id].flags;

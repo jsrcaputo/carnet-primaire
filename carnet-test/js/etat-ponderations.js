@@ -55,6 +55,12 @@
         session.rubricVersion = asg.rubricVersion;
         session.obsMode = ['portrait', 'weighted', 'custom'].includes(asg.obsMode) ? asg.obsMode : 'portrait';
         session.criteriaWeights = (asg.criteriaWeights && typeof asg.criteriaWeights === 'object') ? { ...asg.criteriaWeights } : null;
+        const restoredMetaExcluded = Object.values(subData.studentRecords)
+          .map(record => record.scoreMeta && record.scoreMeta[asg.id])
+          .find(meta => meta && Array.isArray(meta.excludedCriteriaIds) && meta.excludedCriteriaIds.length)?.excludedCriteriaIds;
+        session.excludedCriteriaIds = Array.isArray(asg.excludedCriteriaIds)
+          ? asg.excludedCriteriaIds.slice()
+          : (Array.isArray(restoredMetaExcluded) ? restoredMetaExcluded.slice() : []);
         const restoredMetaRubric = Object.values(subData.studentRecords)
           .map(record => record.scoreMeta && record.scoreMeta[asg.id])
           .find(meta => meta && meta.customRubric)?.customRubric;

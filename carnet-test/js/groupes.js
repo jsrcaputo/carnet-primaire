@@ -113,6 +113,7 @@
         rubricVersion: 5,
         obsMode: 'portrait',
         criteriaWeights: null,
+        excludedCriteriaIds: [],
         customRubric: null,
         selectedCustomRubricId: null,
         title: '',

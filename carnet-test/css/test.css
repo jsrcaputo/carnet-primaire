@@ -2196,6 +2196,97 @@
       border: 1px dashed color-mix(in srgb, var(--brand) 48%, var(--studio-border-strong)) !important;
       font-style: italic;
     }
+    html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs .qo-crit-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+      padding: 0.1rem 0;
+      margin: 0;
+      border: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      cursor: pointer;
+      line-height: 1;
+      user-select: none;
+      max-width: 100%;
+    }
+    html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs .qo-crit-switch-track {
+      position: relative;
+      flex: 0 0 auto;
+      display: inline-block;
+      width: 22px;
+      height: 12px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--studio-border-strong) 45%, transparent);
+      border: 1px solid color-mix(in srgb, var(--studio-border-strong) 82%, transparent);
+      transition: background 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+    }
+    html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs .qo-crit-switch-thumb {
+      position: absolute;
+      top: 1px;
+      left: 1px;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--studio-text-muted);
+      opacity: 0.7;
+      transition: transform 0.16s ease, background 0.16s ease, opacity 0.16s ease;
+    }
+    html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs .qo-crit-switch[aria-checked="true"] .qo-crit-switch-track {
+      background: color-mix(in srgb, var(--brand) 22%, var(--studio-surface-soft));
+      border-color: color-mix(in srgb, var(--brand) 38%, transparent);
+    }
+    html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs .qo-crit-switch[aria-checked="true"] .qo-crit-switch-thumb {
+      transform: translateX(10px);
+      background: color-mix(in srgb, var(--brand) 76%, var(--studio-text-muted));
+      opacity: 0.88;
+    }
+    html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs .qo-crit-switch-label {
+      font-size: 9.5px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      color: var(--studio-text-muted);
+      opacity: 0.82;
+      transition: color 0.15s ease, opacity 0.15s ease;
+    }
+    html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs .qo-crit-switch[aria-checked="false"] .qo-crit-switch-label {
+      font-style: italic;
+      opacity: 0.72;
+    }
+    html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs .qo-crit-switch:hover .qo-crit-switch-track {
+      border-color: color-mix(in srgb, var(--brand) 52%, var(--studio-border-strong));
+    }
+    html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs .qo-crit-switch:hover .qo-crit-switch-label {
+      color: var(--studio-text);
+      opacity: 0.95;
+    }
+    html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs .qo-crit-switch.is-last-active .qo-crit-switch-track {
+      opacity: 0.72;
+    }
+    html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs .qo-crit-switch:focus-visible {
+      outline: none;
+    }
+    html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs .qo-crit-switch:focus-visible .qo-crit-switch-track {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+    html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs .rubric-matrix-table tr.qo-excluded-row {
+      background: color-mix(in srgb, var(--studio-surface-soft) 72%, transparent) !important;
+    }
+    html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs .rubric-matrix-table tr.qo-excluded-row td.qo-crit-title > div:first-child {
+      opacity: 0.56;
+      font-weight: 600;
+    }
+    html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs .rubric-matrix-table tr.qo-excluded-row td:not(.qo-crit-title) {
+      background: color-mix(in srgb, var(--studio-surface-soft) 56%, transparent) !important;
+    }
+    html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs .rubric-matrix-table tr.qo-excluded-row .rubric-stmt-btn {
+      opacity: 0.36;
+      cursor: not-allowed;
+      pointer-events: none;
+      background: transparent !important;
+      border-style: dashed !important;
+    }
 
     #addStudentDialog label { display: block; margin-top: .75rem; font-weight: 700; }
     #addStudentDialog input { width: 100%; padding: .5rem .65rem; border: 1px solid var(--studio-border-strong); border-radius: 8px; background: var(--studio-surface); color: var(--studio-text); }
@@ -4719,7 +4810,7 @@ html.design-studio.theme-dark .home-legacy-banner {
   margin-top: -1rem;
   pointer-events: none;
   will-change: height, opacity;
-  transition: height .28s cubic-bezier(.22, .68, .32, 1), opacity .22s ease, margin-top .28s cubic-bezier(.22, .68, .32, 1);
+  transition: height .34s cubic-bezier(.22, 1, .36, 1), opacity .26s ease, margin-top .34s cubic-bezier(.22, 1, .36, 1);
 }
 .home-demo-collapse.is-open {
   opacity: 1;
@@ -4731,7 +4822,7 @@ html.design-studio.theme-dark .home-legacy-banner {
 }
 .home-demo-collapse .home-demo-box {
   transform: translateY(-6px);
-  transition: transform .28s cubic-bezier(.22, .68, .32, 1);
+  transition: transform .34s cubic-bezier(.22, 1, .36, 1);
 }
 .home-demo-collapse.is-open .home-demo-box {
   transform: translateY(0);
@@ -4919,10 +5010,10 @@ html:not(.no-active-group) .home-portal-header {
   flex: 1 1 auto;
   width: min(100%, 920px);
   margin: 0 auto;
-  padding: clamp(1.25rem, 3vw, 2.25rem) clamp(1rem, 3vw, 1.5rem) clamp(2.5rem, 6vw, 4.5rem);
+  padding: clamp(2rem, 7vh, 4.75rem) clamp(1rem, 3vw, 1.5rem) clamp(2.5rem, 6vw, 4rem);
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 1rem;
 }
 html:not(.no-active-group) .home-portal-main {
@@ -9248,46 +9339,54 @@ html.design-studio.theme-dark .student-pimod-check.is-mod.is-on {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--brand) 28%, var(--studio-border));
+  border: 1px solid color-mix(in srgb, var(--brand) 26%, var(--studio-border));
   border-radius: 14px;
   background-color: var(--studio-surface);
   background-image: linear-gradient(
     115deg,
-    color-mix(in srgb, var(--studio-surface) 97%, transparent) 0%,
-    color-mix(in srgb, var(--brand-soft) 78%, var(--studio-surface)) 28%,
-    color-mix(in srgb, #e0f2fe 58%, var(--studio-surface)) 50%,
-    color-mix(in srgb, #ede9fe 52%, var(--studio-surface)) 72%,
-    color-mix(in srgb, var(--studio-surface) 97%, transparent) 100%
+    color-mix(in srgb, var(--studio-surface) 98%, transparent) 0%,
+    color-mix(in srgb, var(--brand-soft) 62%, var(--studio-surface)) 34%,
+    color-mix(in srgb, var(--mist-b, var(--brand-soft)) 18%, var(--studio-surface)) 64%,
+    color-mix(in srgb, var(--studio-surface) 98%, transparent) 100%
   );
-  background-size: 260% 260%;
+  background-size: 240% 240%;
   background-position: 0% 50%;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   box-shadow: var(--studio-shadow-sm);
-  animation: homeUpdatesColorDrift 9.5s ease-in-out infinite;
-  transition: border-color .16s ease, box-shadow .18s ease;
+  animation: homeUpdatesColorDrift 11s ease-in-out infinite;
+  transition: border-color .22s ease, box-shadow .24s ease, background-color .22s ease;
 }
 html.design-studio.theme-dark .home-updates-card {
-  border-color: color-mix(in srgb, var(--brand) 36%, var(--studio-border));
+  border-color: color-mix(in srgb, var(--brand) 34%, var(--studio-border));
   background-image: linear-gradient(
     115deg,
     color-mix(in srgb, var(--studio-surface) 97%, transparent) 0%,
-    color-mix(in srgb, var(--brand) 18%, var(--studio-surface)) 30%,
-    color-mix(in srgb, #0ea5e9 15%, var(--studio-surface)) 54%,
-    color-mix(in srgb, #818cf8 16%, var(--studio-surface)) 76%,
+    color-mix(in srgb, var(--brand) 16%, var(--studio-surface)) 36%,
+    color-mix(in srgb, var(--mist-b, var(--brand)) 12%, var(--studio-surface)) 68%,
     color-mix(in srgb, var(--studio-surface) 97%, transparent) 100%
   );
+}
+.home-updates-card.is-open {
+  border-color: color-mix(in srgb, var(--brand) 38%, var(--studio-border));
+  box-shadow: 0 12px 28px -14px color-mix(in srgb, var(--brand) 20%, rgba(15, 23, 42, .14));
+  animation-play-state: paused;
 }
 .home-updates-card::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--brand) 0%, #38bdf8 34%, #818cf8 66%, var(--brand) 100%);
-  background-size: 220% 100%;
+  height: 2.5px;
+  background: linear-gradient(90deg, var(--brand) 0%, var(--mist-b, var(--accent, var(--brand))) 50%, var(--brand) 100%);
+  background-size: 200% 100%;
+  opacity: .85;
   pointer-events: none;
   z-index: 2;
-  animation: homeUpdatesRibbonFlow 6.5s ease-in-out infinite;
+  animation: homeUpdatesRibbonFlow 7.5s ease-in-out infinite;
+  transition: opacity .22s ease;
+}
+.home-updates-card.is-open::before {
+  opacity: .6;
 }
 .home-updates-card::after {
   content: "";
@@ -9296,7 +9395,7 @@ html.design-studio.theme-dark .home-updates-card {
   background: linear-gradient(
     108deg,
     transparent 24%,
-    color-mix(in srgb, #ffffff 62%, var(--brand-soft)) 49%,
+    color-mix(in srgb, #ffffff 55%, var(--brand-soft)) 49%,
     transparent 74%
   );
   transform: translateX(-120%);
@@ -9308,7 +9407,7 @@ html.design-studio.theme-dark .home-updates-card::after {
   background: linear-gradient(
     108deg,
     transparent 24%,
-    color-mix(in srgb, var(--brand-deep) 16%, transparent) 49%,
+    color-mix(in srgb, var(--brand-deep) 14%, transparent) 49%,
     transparent 74%
   );
 }
@@ -9325,8 +9424,8 @@ html.design-studio.theme-dark .home-updates-card::after {
   to { transform: translateX(120%); opacity: 0; }
 }
 .home-updates-card:hover {
-  border-color: color-mix(in srgb, var(--brand) 48%, var(--studio-border));
-  box-shadow: 0 8px 22px -10px color-mix(in srgb, var(--brand) 22%, rgba(15, 23, 42, .14));
+  border-color: color-mix(in srgb, var(--brand) 44%, var(--studio-border));
+  box-shadow: 0 8px 22px -10px color-mix(in srgb, var(--brand) 20%, rgba(15, 23, 42, .12));
 }
 .home-updates-heading {
   position: relative;
@@ -9340,17 +9439,21 @@ html.design-studio.theme-dark .home-updates-card::after {
   justify-content: space-between;
   gap: .5rem .85rem;
   width: 100%;
-  padding: .98rem 1.25rem .92rem;
+  padding: .94rem 1.25rem .9rem;
   border: 0;
   border-radius: 13px;
   background: transparent;
   color: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background-color .16s ease;
+  transition: background-color .18s ease, border-radius .2s ease;
+}
+.home-updates-card.is-open .home-updates-head {
+  border-radius: 13px 13px 0 0;
+  background: color-mix(in srgb, var(--brand-soft) 24%, transparent);
 }
 .home-updates-head:hover {
-  background: color-mix(in srgb, var(--brand-soft) 38%, transparent);
+  background: color-mix(in srgb, var(--brand-soft) 36%, transparent);
 }
 .home-updates-head:focus-visible {
   outline: 2px solid var(--brand);
@@ -9395,15 +9498,15 @@ html.design-studio.theme-dark .home-updates-card::after {
   gap: .36rem;
   padding: .22rem .66rem;
   border-radius: 999px;
-  border: 1.5px solid color-mix(in srgb, var(--brand) 44%, var(--studio-border));
-  background: color-mix(in srgb, var(--studio-surface) 90%, var(--brand-soft));
+  border: 1.5px solid color-mix(in srgb, var(--brand) 42%, var(--studio-border));
+  background: color-mix(in srgb, var(--studio-surface) 92%, var(--brand-soft));
   color: var(--brand-deep);
-  font-size: .77rem;
+  font-size: .76rem;
   font-weight: 800;
   letter-spacing: .01em;
   line-height: 1.2;
   white-space: nowrap;
-  box-shadow: 0 1px 4px color-mix(in srgb, var(--brand) 12%, transparent);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--brand) 10%, transparent);
 }
 .home-updates-date::before {
   content: "";
@@ -9414,13 +9517,25 @@ html.design-studio.theme-dark .home-updates-card::after {
   flex: 0 0 auto;
 }
 .home-updates-head .home-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 999px;
   color: var(--studio-text-muted);
-  font-size: .95rem;
-  transition: transform .24s cubic-bezier(.22, .68, .32, 1), color .16s ease;
+  background: transparent;
+  transition: transform .32s cubic-bezier(.22, 1, .36, 1), color .18s ease, background-color .18s ease;
+}
+.home-updates-head .home-chevron svg {
+  width: .95rem;
+  height: .95rem;
+  display: block;
 }
 .home-updates-head:hover .home-chevron,
 .home-updates-head[aria-expanded="true"] .home-chevron {
   color: var(--brand-deep);
+  background: color-mix(in srgb, var(--brand-soft) 72%, transparent);
 }
 .home-updates-collapse {
   position: relative;
@@ -9430,8 +9545,9 @@ html.design-studio.theme-dark .home-updates-card::after {
   height: 0;
   opacity: 0;
   pointer-events: none;
+  background: color-mix(in srgb, var(--studio-surface) 96%, transparent);
   will-change: height, opacity;
-  transition: height .28s cubic-bezier(.22, .68, .32, 1), opacity .22s ease;
+  transition: height .34s cubic-bezier(.22, 1, .36, 1), opacity .26s ease;
 }
 .home-updates-collapse.is-open {
   opacity: 1;
@@ -9439,26 +9555,52 @@ html.design-studio.theme-dark .home-updates-card::after {
 }
 .home-updates-collapse-inner {
   min-height: 0;
-  padding: 0 1.25rem 1.05rem;
+  padding: 0 1.25rem 1.1rem;
+  border-top: 1px solid color-mix(in srgb, var(--brand) 16%, var(--studio-border));
 }
 .home-updates-groups {
   display: grid;
-  gap: .9rem;
-  padding-top: .82rem;
-  border-top: 1px solid color-mix(in srgb, var(--brand) 18%, var(--studio-border));
-  transform: translateY(-4px);
-  transition: transform .28s cubic-bezier(.22, .68, .32, 1);
+  gap: .85rem;
+  padding-top: .9rem;
+  max-height: min(52vh, 420px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  transform: translateY(-6px);
+  transition: transform .34s cubic-bezier(.22, 1, .36, 1);
 }
 .home-updates-collapse.is-open .home-updates-groups {
   transform: translateY(0);
 }
 .home-updates-group {
   display: grid;
-  gap: .42rem;
+  gap: .46rem;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity .26s ease, transform .3s cubic-bezier(.22, 1, .36, 1);
+}
+.home-updates-collapse.is-open .home-updates-group {
+  opacity: 1;
+  transform: translateY(0);
+}
+.home-updates-collapse.is-open .home-updates-group:nth-child(2) {
+  transition-delay: 45ms;
+}
+.home-updates-collapse.is-open .home-updates-group:nth-child(3) {
+  transition-delay: 90ms;
+}
+.home-updates-group.is-latest {
+  padding: .68rem .85rem .72rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--brand-soft) 40%, var(--studio-surface-soft));
+  border: 1px solid color-mix(in srgb, var(--brand) 18%, var(--studio-border));
 }
 .home-updates-group + .home-updates-group {
   padding-top: .78rem;
   border-top: 1px dashed var(--studio-border);
+}
+.home-updates-group.is-latest + .home-updates-group {
+  padding-top: .25rem;
+  border-top: 0;
 }
 .home-updates-group-head {
   display: flex;
@@ -9519,7 +9661,7 @@ html.design-studio.theme-dark .home-updates-card::after {
   margin: 0;
   color: var(--studio-text-muted);
   font-size: .79rem;
-  line-height: 1.48;
+  line-height: 1.5;
 }
 .home-updates-item strong {
   color: var(--studio-text);
@@ -9532,7 +9674,7 @@ html.design-studio.theme-dark .home-updates-card::after {
 }
 @media (max-width: 560px) {
   .home-updates-head {
-    padding: .92rem 1rem .86rem;
+    padding: .9rem 1rem .86rem;
   }
   .home-updates-collapse-inner {
     padding: 0 1rem .95rem;
@@ -9545,10 +9687,12 @@ html.design-studio.theme-dark .home-updates-card::after {
 }
 html.reduce-motion .home-updates-collapse,
 html.reduce-motion .home-updates-groups,
+html.reduce-motion .home-updates-group,
 html.reduce-motion .home-updates-list,
 html.reduce-motion .home-updates-head,
 html.reduce-motion .home-updates-card {
   transition-duration: .01ms !important;
+  transition-delay: 0ms !important;
   animation: none !important;
 }
 html.reduce-motion .home-updates-card::before,

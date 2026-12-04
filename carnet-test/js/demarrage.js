@@ -44,9 +44,11 @@
       const panel = document.getElementById(panelId);
       if (!toggle || !panel) return;
       const isOpen = !!open;
+      const card = typeof panel.closest === 'function' ? panel.closest('.home-updates-card') : null;
       toggle.setAttribute('aria-expanded', String(isOpen));
       panel.setAttribute('aria-hidden', String(!isOpen));
       if ('inert' in panel) panel.inert = !isOpen;
+      if (card) card.classList.toggle('is-open', isOpen);
 
       if (typeof panel._collapseCleanup === 'function') {
         panel._collapseCleanup();
@@ -77,13 +79,22 @@
           panel._collapseCleanup = null;
           if (panel.classList.contains('is-open')) {
             panel.style.height = 'auto';
+            const scrollTarget = card || panel;
+            if (typeof scrollTarget.getBoundingClientRect === 'function' &&
+                typeof window.innerHeight === 'number' &&
+                typeof scrollTarget.scrollIntoView === 'function') {
+              const rect = scrollTarget.getBoundingClientRect();
+              if (rect.bottom > window.innerHeight - 16) {
+                scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              }
+            }
           }
         };
         const onEnd = event => {
           if (event.target === panel && event.propertyName === 'height') finishOpen();
         };
         panel.addEventListener('transitionend', onEnd);
-        const fallbackTimer = window.setTimeout(finishOpen, 340);
+        const fallbackTimer = window.setTimeout(finishOpen, 420);
         panel._collapseCleanup = () => {
           panel.removeEventListener('transitionend', onEnd);
           window.clearTimeout(fallbackTimer);
@@ -105,7 +116,7 @@
           if (event.target === panel && event.propertyName === 'height') finishClose();
         };
         panel.addEventListener('transitionend', onEnd);
-        const fallbackTimer = window.setTimeout(finishClose, 340);
+        const fallbackTimer = window.setTimeout(finishClose, 420);
         panel._collapseCleanup = () => {
           panel.removeEventListener('transitionend', onEnd);
           window.clearTimeout(fallbackTimer);

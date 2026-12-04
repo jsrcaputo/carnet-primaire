@@ -59,6 +59,7 @@
           session.selectedCustomRubricId ||
           (session.obsMode && session.obsMode !== 'portrait') ||
           (isRecord(session.criteriaWeights) && Object.keys(session.criteriaWeights).length > 0) ||
+          (Array.isArray(session.excludedCriteriaIds) && session.excludedCriteriaIds.length > 0) ||
           (Array.isArray(session.targetLevels) && session.targetLevels.length > 0) ||
           (Array.isArray(session.linkTargets) && session.linkTargets.length > 0)) return true;
       return isRecord(session.studentDrafts) && Object.values(session.studentDrafts).some(draft =>
