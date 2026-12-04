@@ -45,6 +45,7 @@
       if (!toggle || !panel) return;
       const isOpen = !!open;
       const card = typeof panel.closest === 'function' ? panel.closest('.home-updates-card') : null;
+      const isOverlaySheet = panelId === 'homeUpdatesPanel' || (panel.classList && panel.classList.contains('home-updates-collapse'));
       toggle.setAttribute('aria-expanded', String(isOpen));
       panel.setAttribute('aria-hidden', String(!isOpen));
       if ('inert' in panel) panel.inert = !isOpen;
@@ -53,6 +54,19 @@
       if (typeof panel._collapseCleanup === 'function') {
         panel._collapseCleanup();
         panel._collapseCleanup = null;
+      }
+
+      if (isOverlaySheet) {
+        if (panel.style && panel.style.height) panel.style.height = '';
+        panel.classList.toggle('is-open', isOpen);
+        if (isOpen && !immediate) {
+          const openedByKeyboard = typeof toggle.matches === 'function' && toggle.matches(':focus-visible');
+          const closeBtn = openedByKeyboard ? document.getElementById('homeUpdatesClose') : null;
+          if (closeBtn && typeof closeBtn.focus === 'function') {
+            window.setTimeout(() => closeBtn.focus({ preventScroll: true }), 40);
+          }
+        }
+        return;
       }
 
       const reduced = immediate || (typeof isReducedMotionEnabled === 'function' && isReducedMotionEnabled());
@@ -79,15 +93,6 @@
           panel._collapseCleanup = null;
           if (panel.classList.contains('is-open')) {
             panel.style.height = 'auto';
-            const scrollTarget = card || panel;
-            if (typeof scrollTarget.getBoundingClientRect === 'function' &&
-                typeof window.innerHeight === 'number' &&
-                typeof scrollTarget.scrollIntoView === 'function') {
-              const rect = scrollTarget.getBoundingClientRect();
-              if (rect.bottom > window.innerHeight - 16) {
-                scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-              }
-            }
           }
         };
         const onEnd = event => {

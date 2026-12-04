@@ -175,18 +175,25 @@
         if (!expanded) setDemoPanelOpen('homeUpdatesToggle', 'homeUpdatesPanel', false);
         setDemoPanelOpen('homeDemoToggle', 'homeDemoPanel', !expanded);
       });
+      const closeHomeUpdatesSheet = (restoreFocus = true) => {
+        const toggle = document.getElementById('homeUpdatesToggle');
+        if (!toggle || toggle.getAttribute('aria-expanded') !== 'true') return;
+        setDemoPanelOpen('homeUpdatesToggle', 'homeUpdatesPanel', false);
+        if (restoreFocus && typeof toggle.focus === 'function') {
+          toggle.focus({ preventScroll: true });
+        }
+      };
       bindClick('homeUpdatesToggle', event => {
         const expanded = event.currentTarget.getAttribute('aria-expanded') === 'true';
         if (!expanded) setDemoPanelOpen('homeDemoToggle', 'homeDemoPanel', false);
         setDemoPanelOpen('homeUpdatesToggle', 'homeUpdatesPanel', !expanded);
       });
-      document.getElementById('homeUpdatesCard')?.addEventListener('keydown', event => {
-        if (event.key !== 'Escape') return;
-        const toggle = document.getElementById('homeUpdatesToggle');
-        if (toggle && toggle.getAttribute('aria-expanded') === 'true') {
-          setDemoPanelOpen('homeUpdatesToggle', 'homeUpdatesPanel', false);
-          toggle.focus({ preventScroll: true });
-        }
+      bindClick('homeUpdatesClose', () => closeHomeUpdatesSheet(true));
+      document.getElementById('homeUpdatesPanel')?.addEventListener('click', event => {
+        if (event.target === event.currentTarget) closeHomeUpdatesSheet(true);
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeHomeUpdatesSheet(true);
       });
       bindClick('homeDemoLaunch', () => {
         const checked = document.querySelector('#homeDemoChoices input[type="radio"]:checked');
