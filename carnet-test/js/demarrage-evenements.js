@@ -166,7 +166,16 @@
           renderHomeDashboard();
         });
       });
-      bindClick('homeBtnPrivacy', () => document.getElementById('privacyPolicyDialog')?.showModal());
+      const openPrivacyPolicyModal = () => {
+        const dialog = document.getElementById('privacyPolicyDialog');
+        if (!dialog) return;
+        const frame = dialog.querySelector('iframe');
+        if (frame && !frame.getAttribute('src') && frame.dataset && frame.dataset.src) {
+          frame.src = frame.dataset.src;
+        }
+        if (!dialog.open) dialog.showModal();
+      };
+      bindClick('homeBtnPrivacy', openPrivacyPolicyModal);
       bindClick('homeBtnDownloadLegacy', () => document.getElementById('btnDownloadLegacyBrowser')?.click());
       bindClick('homeBtnDeleteLegacy', () => document.getElementById('btnDeleteLegacyBrowser')?.click());
 
@@ -1935,11 +1944,20 @@
         document.addEventListener(eventName, scheduleAppStateSave);
       });
       renderAll();
-      recordHistory();
-      initialEditableSnapshot = getEditableStateSnapshot();
-      lastSavedFileSnapshot = getBackupSnapshot();
+      const initialSnap = getEditableStateSnapshot();
+      history.last = initialSnap;
+      initialEditableSnapshot = initialSnap;
+      lastSavedFileSnapshot = JSON.stringify({
+        carnet: initialSnap,
+        annualWeightMode: appState.annualWeightMode,
+        displayPreferences: prefs,
+        customWeightedPresets: loadAllCustomWeightedPresets()
+      });
       updateHistoryButtons();
-      resetHomeDemoPanels();
+      const earlyPanelOpened =
+        document.getElementById('homeUpdatesToggle')?.getAttribute('aria-expanded') === 'true' ||
+        document.getElementById('homeDemoToggle')?.getAttribute('aria-expanded') === 'true';
+      if (!earlyPanelOpened) resetHomeDemoPanels();
 
       // Recherche et tri des élèves
       document.getElementById('studentSearch').addEventListener('input', e => {
@@ -2153,7 +2171,7 @@
       };
       privacyPolicyFrame?.addEventListener('load', syncPrivacyFrameTheme);
       document.getElementById('btnPrivacyPolicy').addEventListener('click', () => {
-        privacyPolicyDialog.showModal();
+        openPrivacyPolicyModal();
         syncPrivacyFrameTheme();
       });
       document.getElementById('homeBtnPrivacy')?.addEventListener('click', syncPrivacyFrameTheme);
@@ -2260,4 +2278,25 @@
           resetCarnetToBlank();
         });
       });
+
+      window.__carnetReady = true;
+      if (typeof window.__carnetCleanupEarlyBoot === 'function') {
+        window.__carnetCleanupEarlyBoot();
+      }
+      document.querySelectorAll('.is-boot-pending').forEach(el => {
+        el.classList.remove('is-boot-pending');
+        el.removeAttribute('aria-busy');
+      });
+      if (window.__carnetPendingImportFile) {
+        const earlyFile = window.__carnetPendingImportFile;
+        window.__carnetPendingImportFile = null;
+        fileOperation = true;
+        Promise.resolve(loadBackupFile(earlyFile, null, null)).finally(() => {
+          fileOperation = false;
+        });
+      } else if (window.__carnetPendingClickId) {
+        const pendingId = window.__carnetPendingClickId;
+        window.__carnetPendingClickId = null;
+        document.getElementById(pendingId)?.click();
+      }
     });
