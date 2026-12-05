@@ -1,7 +1,12 @@
     async function exportFormattedExcelWorkbook(encryption = null) {
       if (typeof XLSX === 'undefined') {
-        showToast('Bibliothèque Excel non chargée');
-        return;
+        try {
+          await loadExcelLibrary();
+        } catch (error) {
+          console.error('Échec du chargement de la bibliothèque Excel.', error);
+          showToast('Impossible de charger la bibliothèque Excel.');
+          return;
+        }
       }
 
       const wb = XLSX.utils.book_new();
@@ -410,6 +415,33 @@
       }
     }
 
+    let excelLibraryPromise = null;
+
+    function loadExcelLibrary() {
+      if (typeof XLSX !== 'undefined') return Promise.resolve();
+      if (!excelLibraryPromise) {
+        excelLibraryPromise = new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'carnet-test/vendor/xlsx.bundle.js';
+          script.onload = () => {
+            if (typeof XLSX === 'undefined') {
+              script.remove();
+              reject(new Error('La bibliothèque Excel est invalide.'));
+            } else resolve();
+          };
+          script.onerror = () => {
+            script.remove();
+            reject(new Error('Impossible de charger la bibliothèque Excel.'));
+          };
+          document.head.appendChild(script);
+        }).catch(error => {
+          excelLibraryPromise = null;
+          throw error;
+        });
+      }
+      return excelLibraryPromise;
+    }
+
     let encryptedExcelLibraryPromise = null;
 
     function loadEncryptedExcelLibrary() {
@@ -441,9 +473,8 @@
       const button = document.getElementById('btnExportExcel');
       if (button) button.disabled = true;
       try {
-        if (typeof XLSX === 'undefined') throw new Error('Bibliothèque Excel non chargée.');
         if (!window.crypto || !window.crypto.subtle) throw new Error('Le chiffrement nécessite un contexte sécurisé (HTTPS ou fichier local).');
-        await loadEncryptedExcelLibrary();
+        await Promise.all([loadExcelLibrary(), loadEncryptedExcelLibrary()]);
         const password = await requestBackupPassword(true, '', true);
         if (password === null) return;
         showToast('Création de l’Excel chiffré en cours…');

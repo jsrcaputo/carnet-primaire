@@ -9368,20 +9368,6 @@ html.design-studio.theme-dark .home-updates-card {
   box-shadow: 0 8px 22px -12px color-mix(in srgb, var(--brand) 22%, rgba(15, 23, 42, .14));
   animation-play-state: paused;
 }
-.home-updates-card::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 2.5px;
-  border-radius: 14px 14px 0 0;
-  background: linear-gradient(90deg, var(--brand) 0%, var(--mist-b, var(--accent, var(--brand))) 50%, var(--brand) 100%);
-  background-size: 200% 100%;
-  opacity: .85;
-  pointer-events: none;
-  z-index: 2;
-  animation: homeUpdatesRibbonFlow 7.5s ease-in-out infinite;
-  transition: opacity .22s ease;
-}
 .home-updates-card::after {
   content: "";
   position: absolute;
@@ -9412,10 +9398,6 @@ html.design-studio.theme-dark .home-updates-card::after {
   background-position: 140% 0;
 }
 @keyframes homeUpdatesColorDrift {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-}
-@keyframes homeUpdatesRibbonFlow {
   0%, 100% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
 }
@@ -9576,14 +9558,6 @@ html.design-studio.theme-dark .home-updates-collapse {
 html.design-studio.theme-dark .home-updates-collapse-inner {
   border-color: color-mix(in srgb, var(--brand) 36%, var(--studio-border));
   box-shadow: 0 28px 70px -18px rgba(0, 0, 0, .62);
-}
-.home-updates-collapse-inner::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--brand) 0%, var(--mist-b, var(--accent, var(--brand))) 55%, var(--brand) 100%);
-  pointer-events: none;
 }
 .home-updates-collapse.is-open .home-updates-collapse-inner {
   transform: translateY(0) scale(1);
@@ -9831,16 +9805,19 @@ html.reduce-motion .home-updates-card {
   transition-delay: 0ms !important;
   animation: none !important;
 }
-html.reduce-motion .home-updates-card::before,
 html.reduce-motion .home-updates-card::after {
   animation: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .home-updates-card,
-  .home-updates-card::before,
   .home-updates-card::after {
     animation: none !important;
   }
+}
+.home-btn.is-boot-pending,
+.home-portal-links button.is-boot-pending {
+  opacity: .76;
+  cursor: wait;
 }
 
 

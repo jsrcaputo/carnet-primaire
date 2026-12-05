@@ -7,7 +7,6 @@
   <meta name="referrer" content="no-referrer" />
   <title>Carnet de notes - 2026/2027</title>
   <script src="carnet-test/js/init-theme.js"></script>
-  <script src="echelles-niveaux.js"></script>
   <link rel="stylesheet" href="carnet-test/css/tailwind.css">
   <link rel="stylesheet" href="carnet-test/css/base.css">
   <link rel="stylesheet" href="carnet-test/css/design.css">
@@ -15,9 +14,62 @@
   <link rel="stylesheet" href="carnet-test/css/studio.css">
   <link rel="stylesheet" href="carnet-test/css/test.css">
   <link rel="stylesheet" href="carnet-test/css/tutoriel-erika.css">
+  <script src="echelles-niveaux.js" defer></script>
+  <script src="carnet-test/js/constantes.js" defer></script>
+  <script src="carnet-test/js/grilles-matieres.js" defer></script>
+  <script src="carnet-test/js/pedagogie/matieres-mathematiques.js" defer></script>
+  <script src="carnet-test/js/pedagogie/matieres-francais.js" defer></script>
+  <script src="carnet-test/js/pedagogie/matieres-ilss.js" defer></script>
+  <script src="carnet-test/js/pedagogie/matieres-ccq.js" defer></script>
+  <script src="carnet-test/js/pedagogie/matieres-sciences.js" defer></script>
+  <script src="carnet-test/js/pedagogie/matieres-univers-social.js" defer></script>
+  <script src="carnet-test/js/pedagogie/matieres-art-dramatique.js" defer></script>
+  <script src="carnet-test/js/pedagogie/matieres-arts-plastiques.js" defer></script>
+  <script src="carnet-test/js/pedagogie/matieres-musique.js" defer></script>
+  <script src="carnet-test/js/pedagogie/matieres-education-physique.js" defer></script>
+  <script src="carnet-test/js/pedagogie/matieres-anglais.js" defer></script>
+  <script src="carnet-test/js/pedagogie/matieres-prescolaire.js" defer></script>
+  <script src="carnet-test/js/grilles-cycles.js" defer></script>
+  <script src="carnet-test/js/pedagogie/cycles-mathematiques.js" defer></script>
+  <script src="carnet-test/js/pedagogie/cycles-francais.js" defer></script>
+  <script src="carnet-test/js/pedagogie/cycles-ccq.js" defer></script>
+  <script src="carnet-test/js/pedagogie/cycles-sciences.js" defer></script>
+  <script src="carnet-test/js/pedagogie/cycles-univers-social.js" defer></script>
+  <script src="carnet-test/js/pedagogie/cycles-art-dramatique.js" defer></script>
+  <script src="carnet-test/js/pedagogie/cycles-musique.js" defer></script>
+  <script src="carnet-test/js/pedagogie/cycles-education-physique.js" defer></script>
+  <script src="carnet-test/js/pedagogie/cycles-anglais.js" defer></script>
+  <script src="carnet-test/js/grilles-historiques.js" defer></script>
+  <script src="carnet-test/js/groupes.js" defer></script>
+  <script src="carnet-test/js/demo.js" defer></script>
+  <script src="carnet-test/js/etat.js" defer></script>
+  <script src="carnet-test/js/etat-ponderations.js" defer></script>
+  <script src="carnet-test/js/etat-session.js" defer></script>
+  <script src="carnet-test/js/sauvegarde.js" defer></script>
+  <script src="carnet-test/js/sauvegarde-modele.js" defer></script>
+  <script src="carnet-test/js/sauvegarde-fichier.js" defer></script>
+  <script src="carnet-test/js/calculs.js" defer></script>
+  <script src="carnet-test/js/competences.js" defer></script>
+  <script src="carnet-test/js/pedagogie/banque-commentaires.js" defer></script>
+  <script src="carnet-test/js/pedagogie/commentaires-ilss.js" defer></script>
+  <script src="carnet-test/js/pedagogie/commentaires-musique.js" defer></script>
+  <script src="carnet-test/js/commentaires.js" defer></script>
+  <script src="carnet-test/js/criteres.js" defer></script>
+  <script src="carnet-test/js/ui-carnet.js" defer></script>
+  <script src="carnet-test/js/ui-carnet-evaluations.js" defer></script>
+  <script src="carnet-test/js/ui-carnet-outils.js" defer></script>
+  <script src="carnet-test/js/ui-traces.js" defer></script>
+  <script src="carnet-test/js/ui-grilles.js" defer></script>
+  <script src="carnet-test/js/ui-observations.js" defer></script>
+  <script src="carnet-test/js/ui-eleves.js" defer></script>
+  <script src="carnet-test/js/ui-bulletin.js" defer></script>
+  <script src="carnet-test/js/export-excel.js" defer></script>
+  <script src="carnet-test/js/impression.js" defer></script>
+  <script src="carnet-test/js/accueil.js" defer></script>
+  <script src="carnet-test/js/tutoriel-erika-etapes.js" defer></script>
+  <script src="carnet-test/js/tutoriel-erika.js" defer></script>
   <script src="carnet-test/js/demarrage.js" defer></script>
   <script src="carnet-test/js/demarrage-evenements.js" defer></script>
-  <script src="carnet-test/vendor/xlsx.bundle.js" defer></script>
 </head>
 <body class="min-h-screen flex flex-col">
   <aside id="appSidebar" class="test-sidebar no-print" aria-label="Navigation principale">
@@ -1401,7 +1453,7 @@
       <h2 id="privacyPolicyTitle">Politique de confidentialité</h2>
       <button id="btnClosePrivacyPolicy" type="button" class="backup-dialog-close" aria-label="Fermer">×</button>
     </div>
-    <iframe src="politique-confidentialite.html" title="Politique de confidentialité" loading="lazy"></iframe>
+    <iframe data-src="politique-confidentialite.html" title="Politique de confidentialité"></iframe>
   </dialog>
 
   <dialog id="backupHelpDialog" class="backup-dialog no-print" aria-labelledby="backupHelpTitle">
@@ -2021,58 +2073,5 @@
     <span id="toastMessage">Action effectuée</span>
   </div>
 
-  <script src="carnet-test/js/constantes.js"></script>
-  <script src="carnet-test/js/grilles-matieres.js"></script>
-  <script src="carnet-test/js/pedagogie/matieres-mathematiques.js"></script>
-  <script src="carnet-test/js/pedagogie/matieres-francais.js"></script>
-  <script src="carnet-test/js/pedagogie/matieres-ilss.js"></script>
-  <script src="carnet-test/js/pedagogie/matieres-ccq.js"></script>
-  <script src="carnet-test/js/pedagogie/matieres-sciences.js"></script>
-  <script src="carnet-test/js/pedagogie/matieres-univers-social.js"></script>
-  <script src="carnet-test/js/pedagogie/matieres-art-dramatique.js"></script>
-  <script src="carnet-test/js/pedagogie/matieres-arts-plastiques.js"></script>
-  <script src="carnet-test/js/pedagogie/matieres-musique.js"></script>
-  <script src="carnet-test/js/pedagogie/matieres-education-physique.js"></script>
-  <script src="carnet-test/js/pedagogie/matieres-anglais.js"></script>
-  <script src="carnet-test/js/pedagogie/matieres-prescolaire.js"></script>
-  <script src="carnet-test/js/grilles-cycles.js"></script>
-  <script src="carnet-test/js/pedagogie/cycles-mathematiques.js"></script>
-  <script src="carnet-test/js/pedagogie/cycles-francais.js"></script>
-  <script src="carnet-test/js/pedagogie/cycles-ccq.js"></script>
-  <script src="carnet-test/js/pedagogie/cycles-sciences.js"></script>
-  <script src="carnet-test/js/pedagogie/cycles-univers-social.js"></script>
-  <script src="carnet-test/js/pedagogie/cycles-art-dramatique.js"></script>
-  <script src="carnet-test/js/pedagogie/cycles-musique.js"></script>
-  <script src="carnet-test/js/pedagogie/cycles-education-physique.js"></script>
-  <script src="carnet-test/js/pedagogie/cycles-anglais.js"></script>
-  <script src="carnet-test/js/grilles-historiques.js"></script>
-  <script src="carnet-test/js/groupes.js"></script>
-  <script src="carnet-test/js/demo.js"></script>
-  <script src="carnet-test/js/etat.js"></script>
-  <script src="carnet-test/js/etat-ponderations.js"></script>
-  <script src="carnet-test/js/etat-session.js"></script>
-  <script src="carnet-test/js/sauvegarde.js"></script>
-  <script src="carnet-test/js/sauvegarde-modele.js"></script>
-  <script src="carnet-test/js/sauvegarde-fichier.js"></script>
-  <script src="carnet-test/js/calculs.js"></script>
-  <script src="carnet-test/js/competences.js"></script>
-  <script src="carnet-test/js/pedagogie/banque-commentaires.js"></script>
-  <script src="carnet-test/js/pedagogie/commentaires-ilss.js"></script>
-  <script src="carnet-test/js/pedagogie/commentaires-musique.js"></script>
-  <script src="carnet-test/js/commentaires.js"></script>
-  <script src="carnet-test/js/criteres.js"></script>
-  <script src="carnet-test/js/ui-carnet.js"></script>
-  <script src="carnet-test/js/ui-carnet-evaluations.js"></script>
-  <script src="carnet-test/js/ui-carnet-outils.js"></script>
-  <script src="carnet-test/js/ui-traces.js"></script>
-  <script src="carnet-test/js/ui-grilles.js"></script>
-  <script src="carnet-test/js/ui-observations.js"></script>
-  <script src="carnet-test/js/ui-eleves.js"></script>
-  <script src="carnet-test/js/ui-bulletin.js"></script>
-  <script src="carnet-test/js/export-excel.js"></script>
-  <script src="carnet-test/js/impression.js"></script>
-  <script src="carnet-test/js/accueil.js"></script>
-  <script src="carnet-test/js/tutoriel-erika-etapes.js"></script>
-  <script src="carnet-test/js/tutoriel-erika.js"></script>
 </body>
 </html>
