@@ -277,7 +277,14 @@
     #btnBackToGradebookFromBareme:hover, #btnBackToGradebookFromTrace:hover, #btnBackToGradebookFromStudents:hover { background: var(--brand-soft) !important; }
     #gradebookHeaderRow .asg-title-view { display: inline-flex; align-items: flex-start; justify-content: center; gap: 4px; max-width: 11rem; padding: 3px 5px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: inherit; font: inherit; font-weight: 700; text-transform: uppercase; letter-spacing: 0; line-height: 1.25; text-align: center; cursor: pointer; transition: background-color .12s ease, border-color .12s ease, transform .12s ease, box-shadow .12s ease; }
     #gradebookHeaderRow .asg-title-view:hover { background: var(--brand-soft, rgba(255,255,255,.1)); border-color: var(--studio-border-strong, rgba(255,255,255,.22)); transform: translateY(-1px); box-shadow: 0 3px 8px rgba(15,23,42,.08); }
-    #gradebookHeaderRow .asg-title-text { overflow-wrap: break-word; word-break: normal; hyphens: manual; }
+    #gradebookHeaderRow .asg-title-text {
+      display: block;
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      hyphens: auto;
+    }
     #gradebookHeaderRow .asg-title-view:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
     .gb-assignment-column-header { position: relative; min-width: 178px; }
     .gb-assignment-column-header > div:first-child { min-width: 0; padding-right: 1.55rem !important; box-sizing: border-box; }

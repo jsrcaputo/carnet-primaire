@@ -235,6 +235,10 @@
       const hasSpecialistProfile = Boolean(appState.specialistProfile && appState.specialistProfile.active);
       const isLandingPortal = Boolean(landingPortalRequested);
       document.documentElement.classList.toggle('no-active-group', (!hasGroup && !hasSpecialistProfile) || isLandingPortal);
+      document.documentElement.classList.toggle(
+        'no-active-subject',
+        !hasGroup || !['viewGradebook', 'viewBareme', 'viewQuickObs'].includes(appState.activeView)
+      );
       const views = ['viewHome', 'viewGradebook', 'viewBareme', 'viewQuickObs', 'viewStudents', 'viewGlobalReport'];
       const activeView = hasGroup ? appState.activeView : 'viewHome';
       views.forEach(v => {

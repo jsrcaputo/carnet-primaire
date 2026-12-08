@@ -116,7 +116,7 @@
             { label: 'Note finale', sub: 'Modifiable', minW: 'min-w-[116px]', width: 116, colClass: 'gb-col-final' },
             { label: 'Commentaires au bulletin', sub: 'Rédaction ou banque de choix', minW: '', width: 230, colClass: 'gb-col-comment' }
           ];
-      const asgColWidth = 136;
+      const asgColWidth = 178;
       const extraColsWidth = extraHeaders.reduce((sum, eh) => sum + eh.width, 0);
       const gradebookTable = scrollContainerEl.querySelector('table');
       gradebookTable.style.width = `calc(var(--gradebook-student-width) + ${extraColsWidth + visibleAssignments.length * asgColWidth}px)`;
@@ -254,7 +254,7 @@
             </div>`;
         th.innerHTML = `
           <div class="flex items-center justify-center gap-1 px-1">
-            <button type="button" data-title-view="${escapeHtml(asg.id)}" class="asg-title-view" title="${asg.isObservation ? 'Modifier cette évaluation observable, sa grille et ses données' : (isPresco ? 'Modifier le nom ou la date' : 'Modifier le nom, le /sur ou la date')}"><span class="asg-title-text">${escapeHtml(asg.title || (isPresco ? 'Observation sans titre' : 'Évaluation sans titre'))}</span><svg class="asg-title-edit-ico no-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+            <button type="button" data-title-view="${escapeHtml(asg.id)}" class="asg-title-view" title="${escapeHtml((asg.title || (isPresco ? 'Observation sans titre' : 'Évaluation sans titre')) + ' — ' + (asg.isObservation ? 'modifier cette évaluation observable, sa grille et ses données' : (isPresco ? 'modifier le nom ou la date' : 'modifier le nom, le /sur ou la date')))}"><span class="asg-title-text">${escapeHtml(asg.title || (isPresco ? 'Observation sans titre' : 'Évaluation sans titre'))}</span><svg class="asg-title-edit-ico no-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
             ${prefs.coloredColumns ? `
               <button type="button" class="column-color-trigger no-print" data-column-color-trigger="${escapeHtml(asg.id)}" aria-label="Choisir la couleur de la colonne ${escapeHtml(asg.title || 'sans titre')}" title="Choisir une couleur de colonne" aria-expanded="false">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5 4 4L9 19H5v-4Z"/><path d="m12.5 7.5 4 4M5 21h3"/><path d="M19 3l2 2-2.5 2.5-2-2Z"/></svg>

@@ -441,6 +441,7 @@
       .test-sidebar-brand .brand-year { align-self: flex-start; white-space: nowrap; flex-shrink: 0; padding: .14rem .52rem; border: 1px solid var(--studio-border-strong); border-radius: 999px; background: var(--brand-soft); color: var(--brand-deep); font-size: .71rem; font-weight: 800; letter-spacing: .03em; }
       .test-sidebar-sections { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding-right: 2px; display: flex; flex-direction: column; gap: .55rem; }
       .test-sidebar-section { min-width: 0; padding-bottom: .5rem; border-bottom: 1px solid rgba(148, 163, 184, 0.28); }
+      html.design-studio.no-active-subject .test-sidebar-section { border-bottom-color: transparent; }
       .test-sidebar-label { padding: 0 .55rem; margin: 0 0 .25rem; color: var(--studio-text-muted); font-size: .73rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
       .test-sidebar-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; min-width: 0; margin-bottom: .35rem; }
       .test-sidebar-heading .test-sidebar-label { flex: 0 0 100%; margin-bottom: 0; padding: 0 .55rem; font-size: .72rem; }
