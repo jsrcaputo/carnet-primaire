@@ -8,16 +8,16 @@
         : CYCLE_OBSERVABLE_RUBRICS[cycle][subject.id] || [];
       return criteria.map(criterion => {
         if (subject.prescoOnly) {
+          const cells = {};
+          ['A', 'B', 'C', 'D', 'E'].forEach(level => {
+            const raw = criterion.cells && criterion.cells[level];
+            cells[level] = Array.isArray(raw) ? raw.slice() : (raw ? [String(raw)] : []);
+          });
+          if (!cells.B.length && cells.A.length) cells.B = cells.A.slice();
           return {
             ...criterion,
             title: criterion.id === 'presco_c3_3' ? '3. Trouve des solutions aux conflits' : criterion.title,
-            cells: Object.fromEntries(Object.entries(lv(
-              'Se développe très bien : manifeste cet élément de façon constante dans diverses situations.',
-              'Se développe très bien : manifeste cet élément régulièrement et avec aisance.',
-              'Se développe adéquatement : manifeste cet élément dans les situations habituelles.',
-              'Se développe avec certaines difficultés : manifeste cet élément de façon irrégulière ou partielle.',
-              'Se développe avec des difficultés importantes : manifeste encore très difficilement cet élément.'
-            )).map(([level, text]) => [level, [text]]))
+            cells
           };
         }
         const performance = cycle === 1 && criterion.id === 'us_org'

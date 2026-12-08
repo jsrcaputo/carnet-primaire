@@ -111,8 +111,9 @@
     function personalizeScaleSentences(sentencesArray, studentOrName, mode = 'prenom') {
       const firstName = extractStudentFirstName(studentOrName);
       const isFem = mode === 'elle' || mode === 'prenom_elle';
-      const pron = isFem ? 'elle' : 'il';
-      const useFirstNameInOpening = (mode === 'prenom' || mode === 'prenom_elle');
+      const isIel = mode === 'iel' || mode === 'prenom_iel';
+      const pron = isIel ? 'iel' : (isFem ? 'elle' : 'il');
+      const useFirstNameInOpening = (mode === 'prenom' || mode === 'prenom_elle' || mode === 'prenom_iel');
 
       return (sentencesArray || []).map((raw, idx) => {
         const useNameHere = useFirstNameInOpening && idx === 0;
@@ -297,7 +298,11 @@
 
       // 1. Phrase d'ouverture selon le portrait global / niveau de maîtrise
       const pct = summary.finalPct;
-      const partName = (displaySub.partLabel || displaySub.shortName || 'cette compétence').toLowerCase();
+      const rawPart = (displaySub.partLabel || displaySub.shortName || 'cette compétence')
+        .replace(/\s*\(C\d+\)\s*/gi, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const partName = rawPart ? rawPart.toLowerCase() : 'cette compétence';
       if (pct !== null) {
         if (pct >= 85) {
           sentences.push(`En ${partName}, l’élève démontre une maîtrise assurée et constante des attentes de l’étape (${pct} %).`);

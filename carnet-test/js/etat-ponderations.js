@@ -28,7 +28,8 @@
               tags: [],
               comment: '',
               strengths: '',
-              challenges: ''
+              challenges: '',
+              excludedCriteriaIds: []
             };
           }
           if (!td.subjectData[sub.id].studentRecords[st.id].scoreMeta) {
@@ -72,6 +73,12 @@
           const rec = subData.studentRecords[st.id];
           const meta = (rec.scoreMeta && rec.scoreMeta[asg.id]) ? rec.scoreMeta[asg.id] : null;
           if (meta && !meta.linkedCopy) {
+            const globalSet = new Set(session.excludedCriteriaIds || []);
+            const restoredStudentExcluded = Array.isArray(meta.studentExcludedCriteriaIds)
+              ? meta.studentExcludedCriteriaIds.slice()
+              : (Array.isArray(meta.excludedCriteriaIds)
+                ? meta.excludedCriteriaIds.filter(id => !globalSet.has(id))
+                : []);
             session.studentDrafts[st.id] = {
               checked: Array.isArray(meta.checked) ? meta.checked.slice() : [],
               overrideCode: meta.overrideCode || null,
@@ -80,7 +87,8 @@
               strengths: typeof meta.strengths === 'string' ? meta.strengths : '',
               challenges: typeof meta.challenges === 'string' ? meta.challenges : '',
               gradeLevel: meta.gradeLevel || st.gradeLevel || '',
-              notEvaluated: meta.notEvaluated === true
+              notEvaluated: meta.notEvaluated === true,
+              excludedCriteriaIds: restoredStudentExcluded
             };
           }
         });

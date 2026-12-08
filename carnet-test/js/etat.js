@@ -81,6 +81,7 @@
         firstName: typeof st.firstName === 'string' ? st.firstName.trim() : String(st.name || '').trim() || 'Élève',
         lastName: typeof st.lastName === 'string' ? st.lastName.trim() : '',
         gradeLevel: GRADE_LEVEL_LABELS[String(st.gradeLevel)] ? String(st.gradeLevel) : '',
+        pronoun: ['prenom', 'prenom_elle', 'prenom_iel', 'il', 'elle', 'iel'].includes(st.pronoun) ? st.pronoun : '',
         ...(st.ilssByTerm !== undefined && typeof normalizeAccueilData === 'function'
           ? { ilssByTerm: normalizeAccueilData(st.ilssByTerm) } : {}),
         adaptations: Array.isArray(st.adaptations) ? [...new Set(st.adaptations.map(a => a === 'WordQ Écriture' ? 'Prédicteur de mots' : a).filter(Boolean))] : [],
@@ -356,6 +357,13 @@
               } else {
                 delete m.excludedCriteriaIds;
               }
+              if (Array.isArray(m.studentExcludedCriteriaIds)) {
+                const cleanStuExcluded = [...new Set(m.studentExcludedCriteriaIds.map(id => String(id || '').trim()).filter(isSafeImportedId))];
+                if (cleanStuExcluded.length) m.studentExcludedCriteriaIds = cleanStuExcluded;
+                else delete m.studentExcludedCriteriaIds;
+              } else {
+                delete m.studentExcludedCriteriaIds;
+              }
               if (Array.isArray(m.flags)) {
                 m.flags = [...new Set(m.flags.filter(code => VALID_CELL_FLAG_CODES.has(code)))];
                 if (!m.flags.length) delete m.flags;
@@ -383,6 +391,9 @@
             draft.strengths = typeof draft.strengths === 'string' ? draft.strengths : '';
             draft.challenges = typeof draft.challenges === 'string' ? draft.challenges : '';
             draft.notEvaluated = draft.notEvaluated === true;
+            draft.excludedCriteriaIds = Array.isArray(draft.excludedCriteriaIds)
+              ? [...new Set(draft.excludedCriteriaIds.map(id => String(id || '').trim()).filter(isSafeImportedId))]
+              : [];
             draft.gradeLevel = GRADE_LEVEL_LABELS[String(draft.gradeLevel)]
               ? String(draft.gradeLevel)
               : imported.students.find(st => st.id === importedId).gradeLevel;
@@ -428,6 +439,9 @@
         ? imported.activeView
         : 'viewGradebook';
       imported.selectedStudentId = null;
+      imported.customCommentPhrases = Array.isArray(imported.customCommentPhrases)
+        ? [...new Set(imported.customCommentPhrases.map(p => String(p || '').trim().slice(0, 400)).filter(Boolean))].slice(0, 60)
+        : [];
       imported.tagCategories = JSON.parse(JSON.stringify(PIA_TAG_CATEGORIES));
       return imported;
     }

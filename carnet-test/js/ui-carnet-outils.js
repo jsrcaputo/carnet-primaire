@@ -133,6 +133,95 @@
       window.addEventListener('scroll', closeGradePicker, true);
     }
 
+    // #2 : Sélecteur natif des 4 constats MEQ au préscolaire (avec note courte optionnelle)
+    function openPreschoolConstatPicker(x, y, { title, currentRank, autoRank, note = '', allowNote = false, onPick }) {
+      closeGradePicker();
+      closeMouseBar();
+      closeCellFlagPicker();
+      hideNewEvalChoicesPopover();
+      const el = document.createElement('div');
+      el.className = 'grade-picker presco-constat-picker';
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-label', title || 'Choisir un constat MEQ');
+
+      const head = document.createElement('div');
+      head.className = 'grade-picker-head';
+      head.textContent = title || 'Choisir un constat (MEQ)';
+      el.appendChild(head);
+
+      let noteInput = null;
+      if (allowNote) {
+        noteInput = document.createElement('textarea');
+        noteInput.rows = 2;
+        noteInput.className = 'presco-picker-note';
+        noteInput.placeholder = 'Note d’observation courte (optionnel)…';
+        noteInput.value = note || '';
+        el.appendChild(noteInput);
+      }
+
+      const list = document.createElement('div');
+      list.className = 'presco-constat-picker-list';
+      const scale = typeof PRESCHOOL_CONSTAT_SCALE !== 'undefined' ? PRESCHOOL_CONSTAT_SCALE : [];
+      scale.forEach(c => {
+        const isCurrent = currentRank === c.rank;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `presco-constat-option ps-constat-pill ${c.tone}${isCurrent ? ' is-current' : ''}`;
+        btn.setAttribute('aria-pressed', String(isCurrent));
+        btn.innerHTML = `<strong>${escapeHtml(c.label)}</strong><small>${escapeHtml(c.sub)}</small>`;
+        btn.addEventListener('click', () => {
+          const enteredNote = noteInput ? noteInput.value : '';
+          closeGradePicker();
+          onPick(isCurrent && !allowNote ? null : c, enteredNote);
+        });
+        list.appendChild(btn);
+      });
+      el.appendChild(list);
+
+      const footer = document.createElement('div');
+      footer.className = 'presco-picker-footer';
+      if (allowNote) {
+        const saveNoteBtn = document.createElement('button');
+        saveNoteBtn.type = 'button';
+        saveNoteBtn.className = 'grade-picker-auto';
+        saveNoteBtn.textContent = 'Enregistrer la note';
+        saveNoteBtn.addEventListener('click', () => {
+          const picked = currentRank && typeof PRESCHOOL_CONSTAT_BY_RANK !== 'undefined' ? PRESCHOOL_CONSTAT_BY_RANK[currentRank] : null;
+          const enteredNote = noteInput ? noteInput.value : '';
+          closeGradePicker();
+          onPick(picked, enteredNote);
+        });
+        footer.appendChild(saveNoteBtn);
+      }
+      const clearBtn = document.createElement('button');
+      clearBtn.type = 'button';
+      clearBtn.className = 'grade-picker-auto';
+      const autoObj = autoRank && typeof PRESCHOOL_CONSTAT_BY_RANK !== 'undefined' ? PRESCHOOL_CONSTAT_BY_RANK[autoRank] : null;
+      clearBtn.textContent = allowNote
+        ? 'Effacer le constat'
+        : (autoObj ? `Revenir à la tendance (${autoObj.short})` : 'Revenir au calcul automatique');
+      clearBtn.addEventListener('click', () => {
+        closeGradePicker();
+        onPick(null, '');
+      });
+      footer.appendChild(clearBtn);
+      el.appendChild(footer);
+
+      el.style.visibility = 'hidden';
+      document.body.appendChild(el);
+      const w = el.offsetWidth, h = el.offsetHeight, m = 8;
+      let left = x + 10, top = y + 12;
+      if (left + w + m > window.innerWidth) left = Math.max(m, x - w - 10);
+      if (top + h + m > window.innerHeight) top = Math.max(m, y - h - 12);
+      el.style.left = Math.min(Math.max(m, left), Math.max(m, window.innerWidth - w - m)) + 'px';
+      el.style.top = Math.min(Math.max(m, top), Math.max(m, window.innerHeight - h - m)) + 'px';
+      el.style.visibility = '';
+      gradePickerEl = el;
+      document.addEventListener('mousedown', onGradePickerOutside, true);
+      document.addEventListener('keydown', onGradePickerKey, true);
+      window.addEventListener('scroll', closeGradePicker, true);
+    }
+
     // Sélecteur sobre et monochrome de marqueurs rapides sur cellule (AIDE, T+, REP, ABS, SUIVI)
     let cellFlagPickerEl = null;
     function closeCellFlagPicker() {
@@ -263,18 +352,52 @@
     // Modale Banque & Assistant de commentaires
     let activeCommentBankContext = null;
     let activeCommentBankCategoryId = '';
+    const CUSTOM_PHRASES_STORAGE_KEY = 'carnet_notes_custom_phrases_v1';
+
+    function getCustomCommentPhrases() {
+      const fromState = Array.isArray(appState && appState.customCommentPhrases)
+        ? appState.customCommentPhrases
+        : [];
+      let fromLocal = [];
+      try {
+        const raw = typeof localStorage !== 'undefined' && localStorage.getItem(CUSTOM_PHRASES_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) fromLocal = parsed;
+      } catch (_) {}
+      const merged = [...new Set([...fromState, ...fromLocal].map(s => String(s || '').trim()).filter(Boolean))];
+      if (appState) appState.customCommentPhrases = merged;
+      return merged;
+    }
+
+    function saveCustomCommentPhrases(list) {
+      const clean = [...new Set((Array.isArray(list) ? list : []).map(s => String(s || '').trim()).filter(Boolean))].slice(0, 60);
+      if (appState) appState.customCommentPhrases = clean;
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem(CUSTOM_PHRASES_STORAGE_KEY, JSON.stringify(clean));
+        }
+      } catch (_) {}
+      if (typeof scheduleAppStateSave === 'function') scheduleAppStateSave();
+      return clean;
+    }
 
     function syncCommentBankPronounControls(mode) {
-      const normalized = ['prenom', 'prenom_elle', 'il', 'elle'].includes(mode) ? mode : 'prenom';
-      const isFem = normalized === 'elle' || normalized === 'prenom_elle';
-      const useName = normalized === 'prenom' || normalized === 'prenom_elle';
+      const normalized = ['prenom', 'prenom_elle', 'prenom_iel', 'il', 'elle', 'iel'].includes(mode) ? mode : 'prenom';
+      const gender = (normalized === 'elle' || normalized === 'prenom_elle')
+        ? 'elle'
+        : (normalized === 'iel' || normalized === 'prenom_iel')
+          ? 'iel'
+          : 'il';
+      const useName = normalized === 'prenom' || normalized === 'prenom_elle' || normalized === 'prenom_iel';
       const select = document.getElementById('cbPronounSelect');
       if (select && select.value !== normalized) select.value = normalized;
-      document.querySelectorAll('#modalCommentBank [data-cb-gender]').forEach(btn => {
-        const active = btn.getAttribute('data-cb-gender') === (isFem ? 'elle' : 'il');
-        btn.setAttribute('aria-pressed', String(active));
-        btn.classList.toggle('is-active', active);
-      });
+      if (typeof document.querySelectorAll === 'function') {
+        document.querySelectorAll('#modalCommentBank [data-cb-gender]').forEach(btn => {
+          const active = btn.getAttribute('data-cb-gender') === gender;
+          btn.setAttribute('aria-pressed', String(active));
+          btn.classList.toggle('is-active', active);
+        });
+      }
       const firstNameCb = document.getElementById('cbUseFirstName');
       if (firstNameCb) firstNameCb.checked = useName;
     }
@@ -299,20 +422,30 @@
       if (!activeCommentBankContext || prevMode === nextMode) return;
       const st = appState.students.find(s => s.id === activeCommentBankContext.studentId);
       const area = document.getElementById('cbTextarea');
-      if (!st || !area || !area.value.trim()) return;
+      if (!st) return;
+      // #11 : mémoriser immédiatement le pronom choisi sur la fiche de l'élève
+      st.pronoun = nextMode;
+      if (typeof scheduleAppStateSave === 'function') scheduleAppStateSave();
+      if (!area || !area.value.trim()) return;
       const firstName = extractStudentFirstName(st);
-      const nextFem = nextMode === 'elle' || nextMode === 'prenom_elle';
-      const nextPron = nextFem ? 'elle' : 'il';
-      const wantName = nextMode === 'prenom' || nextMode === 'prenom_elle';
+      const nextPron = (nextMode === 'elle' || nextMode === 'prenom_elle')
+        ? 'elle'
+        : (nextMode === 'iel' || nextMode === 'prenom_iel')
+          ? 'iel'
+          : 'il';
+      const wantName = nextMode === 'prenom' || nextMode === 'prenom_elle' || nextMode === 'prenom_iel';
       const categories = getCommentBankCategories(st, activeCommentBankContext.subjectId);
+      const allRaw = [...categories.flatMap(c => c.phrases), ...getCustomCommentPhrases()];
       let text = area.value;
       let usedFirstName = false;
-      categories.flatMap(c => c.phrases).forEach(raw => {
+      allRaw.forEach(raw => {
         const variants = [
           personalizeSingleSentence(raw, firstName, 'il', true),
           personalizeSingleSentence(raw, firstName, 'il', false),
           personalizeSingleSentence(raw, firstName, 'elle', true),
-          personalizeSingleSentence(raw, firstName, 'elle', false)
+          personalizeSingleSentence(raw, firstName, 'elle', false),
+          personalizeSingleSentence(raw, firstName, 'iel', true),
+          personalizeSingleSentence(raw, firstName, 'iel', false)
         ];
         const matched = variants.find(v => v && text.includes(v));
         if (!matched) return;
@@ -322,6 +455,83 @@
       });
       area.value = text;
       updateCommentBankCharCount();
+    }
+
+    function renderCommentBankStudentTraces(st, sub, tId) {
+      const box = document.getElementById('cbStudentTracesBox');
+      if (!box) return;
+      box.replaceChildren();
+      const termData = appState.terms && appState.terms[tId];
+      const subData = termData && termData.subjectData && termData.subjectData[sub.id];
+      const rec = subData && subData.studentRecords && subData.studentRecords[st.id];
+      const strengths = new Set();
+      const challenges = new Set();
+      const notes = [];
+
+      if (subData && rec) {
+        (subData.assignments || []).forEach(asg => {
+          const meta = rec.scoreMeta && rec.scoreMeta[asg.id];
+          if (!meta) return;
+          if (Array.isArray(meta.tags)) {
+            const grp = groupObservationTags(meta.tags);
+            grp.strengths.forEach(t => strengths.add(t));
+            grp.challenges.forEach(t => challenges.add(t));
+          }
+          if (meta.strengths && meta.strengths.trim()) strengths.add(meta.strengths.trim());
+          if (meta.challenges && meta.challenges.trim()) challenges.add(meta.challenges.trim());
+          if (meta.comment && meta.comment.trim()) {
+            notes.push({ label: asg.title || 'Trace', text: meta.comment.trim() });
+          }
+        });
+      }
+      // Notes d'observation rapides (#12) pour cet élève et cette matière/étape
+      const quickNotes = (termData && Array.isArray(termData.observations) ? termData.observations : [])
+        .filter(o => o && o.studentId === st.id && o.subjectId === sub.id && (!o.asgId || o.traceType === 'Note rapide'));
+      quickNotes.forEach(qn => {
+        if (qn.comment && qn.comment.trim()) {
+          const prefix = qn.category === 'force' ? 'Force · ' : qn.category === 'defi' ? 'À soutenir · ' : '';
+          notes.push({ label: `${prefix}${qn.date || 'Note rapide'}`, text: qn.comment.trim() });
+        }
+      });
+
+      const hasAny = strengths.size > 0 || challenges.size > 0 || notes.length > 0;
+      box.classList.toggle('hidden', !hasAny);
+      if (!hasAny) return;
+
+      const summary = document.createElement('summary');
+      summary.className = 'cb-traces-summary';
+      const counts = [];
+      if (strengths.size) counts.push(`${strengths.size} force${strengths.size > 1 ? 's' : ''}`);
+      if (challenges.size) counts.push(`${challenges.size} défi${challenges.size > 1 ? 's' : ''}`);
+      if (notes.length) counts.push(`${notes.length} note${notes.length > 1 ? 's' : ''}`);
+      summary.textContent = `Rappel de vos observations de l’étape (${counts.join(' · ')})`;
+      box.appendChild(summary);
+
+      const body = document.createElement('div');
+      body.className = 'cb-traces-body';
+      if (strengths.size) {
+        const p = document.createElement('div');
+        p.className = 'cb-traces-line';
+        p.innerHTML = `<strong class="text-emerald-800">Forces :</strong> ${[...strengths].map(t => `<span class="cb-trace-chip is-strength">${escapeHtml(t)}</span>`).join(' ')}`;
+        body.appendChild(p);
+      }
+      if (challenges.size) {
+        const p = document.createElement('div');
+        p.className = 'cb-traces-line';
+        p.innerHTML = `<strong class="text-amber-800">Défis :</strong> ${[...challenges].map(t => `<span class="cb-trace-chip is-challenge">${escapeHtml(t)}</span>`).join(' ')}`;
+        body.appendChild(p);
+      }
+      if (notes.length) {
+        const ul = document.createElement('ul');
+        ul.className = 'cb-traces-notes';
+        notes.slice(0, 6).forEach(n => {
+          const li = document.createElement('li');
+          li.innerHTML = `<strong>${escapeHtml(n.label)} :</strong> ${escapeHtml(n.text)}`;
+          ul.appendChild(li);
+        });
+        body.appendChild(ul);
+      }
+      box.appendChild(body);
     }
 
     function renderCommentBankPhrases() {
@@ -336,8 +546,12 @@
       if (!listEl || !area) return;
       listEl.innerHTML = '';
       const firstName = extractStudentFirstName(st);
-      const isFem = mode === 'elle' || mode === 'prenom_elle';
-      const pron = isFem ? 'elle' : 'il';
+      const pron = (mode === 'elle' || mode === 'prenom_elle')
+        ? 'elle'
+        : (mode === 'iel' || mode === 'prenom_iel')
+          ? 'iel'
+          : 'il';
+      const wantsFirstName = mode === 'prenom' || mode === 'prenom_elle' || mode === 'prenom_iel';
       const currentTextNow = area.value.trim();
       const rawCategories = getCommentBankCategories(st, activeCommentBankContext.subjectId);
       const isTransversalPhrase = raw => /^Pour (?:organiser son travail|communiquer|exercer son jugement critique|travailler en équipe)\b/i.test(String(raw || '').trim());
@@ -402,11 +616,22 @@
         });
       });
 
+      // #11 : Onglet "Mes phrases" (phrases favorites personnelles)
+      const customPhrases = getCustomCommentPhrases();
+      tabGroups.push({
+        id: 'custom_favorites',
+        label: 'Mes phrases',
+        isCustomTab: true,
+        columns: [{ id: 'custom_fav', label: 'Mes phrases favorites', phrases: customPhrases }]
+      });
+
       const getPhraseVariants = (raw) => [
         personalizeSingleSentence(raw, firstName, 'il', true),
         personalizeSingleSentence(raw, firstName, 'il', false),
         personalizeSingleSentence(raw, firstName, 'elle', true),
-        personalizeSingleSentence(raw, firstName, 'elle', false)
+        personalizeSingleSentence(raw, firstName, 'elle', false),
+        personalizeSingleSentence(raw, firstName, 'iel', true),
+        personalizeSingleSentence(raw, firstName, 'iel', false)
       ];
 
       const findMatchedVariant = (text, raw) => {
@@ -429,10 +654,13 @@
           const tabBtn = document.createElement('button');
           tabBtn.type = 'button';
           tabBtn.role = 'tab';
+          tabBtn.dataset.cbTab = group.id;
           tabBtn.className = `cb-category-tab${isActive ? ' is-active' : ''}`;
           tabBtn.setAttribute('aria-selected', String(isActive));
           const labelSpan = document.createElement('span');
-          labelSpan.textContent = group.label;
+          labelSpan.textContent = group.isCustomTab && customPhrases.length
+            ? `${group.label} (${customPhrases.length})`
+            : group.label;
           tabBtn.appendChild(labelSpan);
           if (pickedCount > 0) {
             const countBadge = document.createElement('span');
@@ -451,7 +679,49 @@
 
       const activeGroup = tabGroups.find(t => t.id === activeCommentBankCategoryId) || tabGroups[0];
       const visibleColumns = activeGroup ? activeGroup.columns : [];
-      const allRawFlat = rawCategories.flatMap(c => c.phrases || []);
+      const allRawFlat = [...rawCategories.flatMap(c => c.phrases || []), ...customPhrases];
+
+      if (activeGroup && activeGroup.isCustomTab) {
+        const customBox = document.createElement('div');
+        customBox.className = 'cb-custom-phrase-box';
+        const formRow = document.createElement('div');
+        formRow.className = 'cb-custom-phrase-form';
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.id = 'cbNewCustomPhraseInput';
+        inp.className = 'cb-custom-phrase-input';
+        inp.placeholder = 'Ex. : L’élève fait preuve de créativité et de soin dans ses réalisations.';
+        inp.setAttribute('aria-label', 'Nouvelle phrase favorite');
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.id = 'btnCbAddCustomPhrase';
+        addBtn.className = 'cb-custom-phrase-add';
+        addBtn.textContent = '＋ Ajouter';
+        const doAdd = () => {
+          const val = inp.value.trim();
+          if (!val) {
+            if (typeof showToast === 'function') showToast('Écrivez d’abord une phrase favorite.');
+            inp.focus();
+            return;
+          }
+          saveCustomCommentPhrases([val, ...getCustomCommentPhrases()]);
+          if (typeof showToast === 'function') showToast('Phrase ajoutée à « Mes phrases »');
+          renderCommentBankPhrases();
+        };
+        addBtn.addEventListener('click', doAdd);
+        inp.addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            doAdd();
+          }
+        });
+        formRow.append(inp, addBtn);
+        const tip = document.createElement('p');
+        tip.className = 'cb-custom-phrase-tip';
+        tip.textContent = 'Astuce : utilisez « L’élève » ou « Il » pour que la phrase s’accorde automatiquement au prénom et au pronom (Il / Elle / Iel).';
+        customBox.append(formRow, tip);
+        listEl.appendChild(customBox);
+      }
 
       visibleColumns.forEach(col => {
         const column = document.createElement('fieldset');
@@ -459,22 +729,44 @@
         const legend = document.createElement('legend');
         legend.textContent = col.label;
         column.appendChild(legend);
+        if (activeGroup && activeGroup.isCustomTab && col.phrases.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'text-xs text-slate-500 py-2';
+          empty.textContent = 'Aucune phrase enregistrée pour l’instant. Ajoutez vos tournures favorites ci-dessus pour les réutiliser d’un élève à l’autre.';
+          column.appendChild(empty);
+        }
         col.phrases.forEach((rawPhrase, index) => {
           const previewWithPronoun = personalizeSingleSentence(rawPhrase, firstName, pron, false);
-          const previewWithName = personalizeSingleSentence(rawPhrase, firstName, pron, mode === 'prenom' || mode === 'prenom_elle');
+          const previewWithName = personalizeSingleSentence(rawPhrase, firstName, pron, wantsFirstName);
           const matchedNow = findMatchedVariant(currentTextNow, rawPhrase);
           const isAlreadyInText = Boolean(matchedNow);
 
           const choice = document.createElement('label');
-          choice.className = 'qo-choice';
+          choice.className = `qo-choice${activeGroup && activeGroup.isCustomTab ? ' is-custom-phrase' : ''}`;
           const checkbox = document.createElement('input');
           checkbox.type = 'checkbox';
           checkbox.id = `cb-${col.id}-${index}`;
           checkbox.checked = isAlreadyInText;
           choice.appendChild(checkbox);
-          choice.insertAdjacentHTML('beforeend', `
-            <span>${escapeHtml(previewWithName)}</span>
-          `);
+          const textSpan = document.createElement('span');
+          textSpan.className = 'flex-1';
+          textSpan.textContent = previewWithName;
+          choice.appendChild(textSpan);
+          if (activeGroup && activeGroup.isCustomTab) {
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'cb-custom-phrase-del';
+            delBtn.textContent = '×';
+            delBtn.title = 'Supprimer cette phrase favorite';
+            delBtn.setAttribute('aria-label', 'Supprimer cette phrase favorite');
+            delBtn.addEventListener('click', e => {
+              e.preventDefault();
+              e.stopPropagation();
+              saveCustomCommentPhrases(getCustomCommentPhrases().filter(p => p !== rawPhrase));
+              renderCommentBankPhrases();
+            });
+            choice.appendChild(delBtn);
+          }
           checkbox.addEventListener('change', () => {
             hideCommentBankConfirmBar();
             const scrollTop = listEl.scrollTop;
@@ -483,7 +775,7 @@
             const existingMatch = findMatchedVariant(textNow, rawPhrase);
             if (existingMatch) {
               let nextText = textNow.replace(existingMatch, '').replace(/\s{2,}/g, ' ').trim();
-              if (nextText && (mode === 'prenom' || mode === 'prenom_elle') && !nextText.toLowerCase().includes(firstName.toLowerCase())) {
+              if (nextText && wantsFirstName && !nextText.toLowerCase().includes(firstName.toLowerCase())) {
                 for (const candidateRaw of allRawFlat) {
                   const pronVar = personalizeSingleSentence(candidateRaw, firstName, pron, false);
                   if (pronVar && nextText.startsWith(pronVar)) {
@@ -496,7 +788,7 @@
               area.value = nextText;
             } else {
               const alreadyHasFirstName = textNow.length > 0 && textNow.toLowerCase().includes(firstName.toLowerCase());
-              const useNameNow = (mode === 'prenom' || mode === 'prenom_elle') && !alreadyHasFirstName && textNow.length === 0;
+              const useNameNow = wantsFirstName && !alreadyHasFirstName && textNow.length === 0;
               const sentenceToInsert = useNameNow ? previewWithName : previewWithPronoun;
               area.value = textNow ? `${textNow} ${sentenceToInsert}` : sentenceToInsert;
             }
@@ -564,6 +856,7 @@
         ? (st.ilssByTerm?.[tId]?.judgments?.[sub.ilssCompetency]?.comment || '')
         : ((rec && rec.comment) || '');
       updateCommentBankCharCount();
+      renderCommentBankStudentTraces(st, sub, tId);
       renderCommentBankPhrases();
 
       modal.classList.remove('hidden');
@@ -646,20 +939,30 @@
 
     function updateGradebookRowSummaryOnly() {
       const sub = getCurrentSubjectConfig();
+      const isPresco = Boolean(sub && sub.prescoOnly);
+      const includeMod = Boolean(typeof prefs !== 'undefined' && prefs && prefs.includeModifiedInAverage);
       const allFinalPcts = [];
       const pctsByLevel = {};
+      let excludedModAll = 0;
+      const excludedModByLevel = {};
       const presentLevels = getPresentStudentLevels();
       const isMulti = presentLevels.length > 1;
       const activeLvlFilter = isMulti ? ensureValidGbLevelFilter() : 'ALL';
 
       appState.students.forEach(st => {
         const summary = computeStudentSubjectSummary(appState.activeTerm, sub.id, st.id);
+        const isMod = typeof isSubjectModifiedForStudent === 'function' && isSubjectModifiedForStudent(st, sub);
         if (summary.finalPct !== null) {
-          allFinalPcts.push(summary.finalPct);
           const lvl = String(st.gradeLevel || '');
-          if (lvl) {
-            if (!pctsByLevel[lvl]) pctsByLevel[lvl] = [];
-            pctsByLevel[lvl].push(summary.finalPct);
+          if (isMod && !includeMod) {
+            excludedModAll += 1;
+            if (lvl) excludedModByLevel[lvl] = (excludedModByLevel[lvl] || 0) + 1;
+          } else {
+            allFinalPcts.push(summary.finalPct);
+            if (lvl) {
+              if (!pctsByLevel[lvl]) pctsByLevel[lvl] = [];
+              pctsByLevel[lvl].push(summary.finalPct);
+            }
           }
         }
         const avgCell = document.getElementById(`cell_avg_${st.id}`);
@@ -670,25 +973,72 @@
         if (finalBadge) {
           const recNow = appState.terms[appState.activeTerm].subjectData[sub.id].studentRecords[st.id];
           const isAdj = recNow && recNow.finalJudgmentOverride !== '';
-          finalBadge.className = `final-grade-btn final-grade-btn--unified px-2.5 py-1 rounded-lg border text-xs font-extrabold whitespace-nowrap cursor-pointer ${getBadgeColorClasses(summary.finalLetter)}`;
-          finalBadge.textContent = summary.finalPct !== null
-            ? `${summary.finalLetter} · ${summary.finalPct} %${isAdj ? '*' : ''}`
-            : 'Choisir';
-          finalBadge.title = isAdj
-            ? `Note finale ajustée manuellement${summary.autoCombinedPct !== null ? ` (calcul auto : ${summary.autoCombinedPct} %)` : ''} — cliquer pour modifier`
-            : 'Cliquer pour ajuster la note finale';
+          if (isPresco) {
+            const finalConstat = typeof getPreschoolConstatFromCodeOrPct === 'function'
+              ? getPreschoolConstatFromCodeOrPct(summary.finalPct)
+              : null;
+            finalBadge.className = `final-grade-btn final-grade-btn--unified px-2.5 py-1 rounded-lg border text-xs font-extrabold whitespace-nowrap cursor-pointer ${finalConstat ? `ps-constat-pill ${finalConstat.tone}` : 'grade-badge grade-badge-neutral'}`;
+            finalBadge.textContent = finalConstat
+              ? `${finalConstat.short}${isAdj ? '*' : ''}`
+              : 'Choisir';
+            finalBadge.title = finalConstat
+              ? `${finalConstat.label}${isAdj ? ' (choisi manuellement)' : ' (suggéré selon vos traces)'} — cliquer pour choisir le constat`
+              : 'Cliquer pour choisir le constat de l’étape (4 constats MEQ)';
+          } else {
+            finalBadge.className = `final-grade-btn final-grade-btn--unified px-2 py-1 rounded-lg border text-xs font-extrabold whitespace-nowrap cursor-pointer ${getBadgeColorClasses(summary.finalLetter)}`;
+            finalBadge.textContent = summary.finalPct !== null
+              ? `${summary.finalLetter} · ${summary.finalPct} %${isAdj ? '*' : ''}`
+              : 'Choisir';
+            finalBadge.title = isAdj
+              ? `Note finale ajustée manuellement${summary.autoCombinedPct !== null ? ` (calcul auto : ${summary.autoCombinedPct} %)` : ''} — cliquer pour modifier`
+              : 'Cliquer pour ajuster la note finale';
+          }
         }
       });
       const kpiAvg = document.getElementById('kpiClassAverage');
       if (kpiAvg) {
-        const targetList = (isMulti && activeLvlFilter !== 'ALL')
-          ? (pctsByLevel[activeLvlFilter] || [])
-          : allFinalPcts;
-        if (targetList.length > 0) {
-          const avg = Math.round(targetList.reduce((a, b) => a + b, 0) / targetList.length);
-          kpiAvg.textContent = `${avg}% (${pctToClosestGradeCode(avg)})${isMulti && activeLvlFilter !== 'ALL' ? ` · ${formatShortLevelTag(activeLvlFilter)}` : ''}`;
-        } else {
+        if (isPresco) {
           kpiAvg.textContent = '—';
+          return;
+        }
+        const avgOf = list => Math.round(list.reduce((a, b) => a + b, 0) / list.length);
+        if (isMulti && activeLvlFilter === 'ALL') {
+          const perLevelParts = presentLevels
+            .filter(lvl => pctsByLevel[lvl] && pctsByLevel[lvl].length > 0)
+            .map(lvl => `${formatShortLevelTag(lvl)} : ${avgOf(pctsByLevel[lvl])} %`);
+          if (perLevelParts.length > 1) {
+            kpiAvg.textContent = `${perLevelParts.join(' · ')}${excludedModAll > 0 ? ` (hors ${excludedModAll} MOD.)` : ''}`;
+            kpiAvg.title = excludedModAll > 0
+              ? `Moyennes calculées par niveau scolaire, hors ${excludedModAll} élève${excludedModAll > 1 ? 's' : ''} en bulletin modifié (modifiable dans Options).`
+              : 'Moyennes calculées séparément par niveau scolaire.';
+          } else if (allFinalPcts.length > 0) {
+            const avg = avgOf(allFinalPcts);
+            const singleLvl = presentLevels.find(lvl => pctsByLevel[lvl] && pctsByLevel[lvl].length > 0);
+            kpiAvg.textContent = `${singleLvl ? `${formatShortLevelTag(singleLvl)} : ` : ''}${avg} % (${pctToClosestGradeCode(avg)})${excludedModAll > 0 ? ` · hors ${excludedModAll} MOD.` : ''}`;
+            kpiAvg.title = excludedModAll > 0
+              ? `Hors ${excludedModAll} élève${excludedModAll > 1 ? 's' : ''} en bulletin modifié (modifiable dans Options).`
+              : '';
+          } else {
+            kpiAvg.textContent = excludedModAll > 0 ? `— (hors ${excludedModAll} MOD.)` : '—';
+            kpiAvg.title = excludedModAll > 0 ? 'Seuls des élèves en bulletin modifié ont une note pour l’instant.' : '';
+          }
+        } else {
+          const targetList = (isMulti && activeLvlFilter !== 'ALL')
+            ? (pctsByLevel[activeLvlFilter] || [])
+            : allFinalPcts;
+          const modExclCount = (isMulti && activeLvlFilter !== 'ALL')
+            ? (excludedModByLevel[activeLvlFilter] || 0)
+            : excludedModAll;
+          if (targetList.length > 0) {
+            const avg = avgOf(targetList);
+            kpiAvg.textContent = `${avg} % (${pctToClosestGradeCode(avg)})${isMulti && activeLvlFilter !== 'ALL' ? ` · ${formatShortLevelTag(activeLvlFilter)}` : ''}${modExclCount > 0 ? ` · hors ${modExclCount} MOD.` : ''}`;
+            kpiAvg.title = modExclCount > 0
+              ? `Moyenne calculée hors ${modExclCount} élève${modExclCount > 1 ? 's' : ''} en bulletin modifié (modifiable dans Options).`
+              : '';
+          } else {
+            kpiAvg.textContent = modExclCount > 0 ? `— (hors ${modExclCount} MOD.)` : '—';
+            kpiAvg.title = modExclCount > 0 ? 'Seuls des élèves en bulletin modifié ont une note pour l’instant.' : '';
+          }
         }
       }
     }

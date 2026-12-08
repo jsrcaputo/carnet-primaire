@@ -776,7 +776,7 @@ test('Vague 4 : pastilles sauvegarde colorées, 12 couleurs, jauge de texte éla
   assert.match(uiElevesSrc, /student-pimod-btn/);
   assert.doesNotMatch(uiElevesSrc, /student-move-controls/);
   assert.match(uiElevesSrc, /isSpecialistSubjectOnlyStep/);
-  assert.match(html, /Pour respecter la confidentialité des élèves, veuillez utiliser des noms fictifs ou anonymisés dans vos listes\./);
+  assert.match(html, /Vos listes restent uniquement sur votre appareil \(rien n’est envoyé en ligne\)\./);
   assert.match(html, /id="studentDiffHelpDialog"/);
   assert.match(html, /cb-choices--two-col/);
   assert.doesNotMatch(html, /btnSummaryPresetParents/);
@@ -865,7 +865,8 @@ test('Correctifs ILSS forces/défis, note chiffrée, affichage tous les élèves
   assert.match(html, /data-gr-student-view="select"[^>]*>Un élève<\/button>/);
   assert.match(html, /data-gr-student-view="grid"[^>]*>Tous les élèves<\/button>/);
   assert.match(html, /data-qo-student-view="single"[^>]*>Un élève<\/button>/);
-  assert.match(html, /data-qo-student-view="grid"[^>]*>Tous les élèves<\/button>/);
+  assert.match(html, /data-qo-student-view="grid"[^>]*>Barre d’élèves<\/button>/);
+  assert.match(html, /data-qo-student-view="table"[^>]*>Tableau<\/button>/);
 
   const qoRosterBtn = makeMockElement('button', 'btnQoToggleRoster');
   const qoStudentBox = makeMockElement('div', 'qoStudentBox');
@@ -919,7 +920,8 @@ test('Page d’accueil : espace visible Mise à jour cliquable/déroulant avec d
   const items = updatesBlock[0].match(/<li class="home-updates-item">/g) || [];
   assert.ok(items.length >= 9, 'La section doit présenter les changements du 8 décembre, du 3 décembre, du 2 décembre et du 29 novembre 2026');
   assert.match(updatesBlock[0], /Grilles d’évaluation ciblées/);
-  assert.match(updatesBlock[0], /Sauvegarde unifiée et en direct/);
+  assert.match(updatesBlock[0], /Préscolaire entièrement adapté/);
+  assert.match(updatesBlock[0], /Sauvegarde plus claire/);
   assert.doesNotMatch(updatesBlock[0], /Nouvelle page d’accueil/);
   assert.doesNotMatch(updatesBlock[0], /\bvague\b|UX\/UI|\bDOM\b|\bJSON\b|\bILSS\b|commentaires en 2 colonnes/i);
   assert.match(portalMatch[0], /id="homeWelcomeTitle">Évaluez, simplement<\/h2>/);
@@ -1379,6 +1381,347 @@ test('Sauvegarde intuitive : synchronisation en direct des grilles, auto-enregis
   assert.match(eventsSrc, /ensureActiveObservationCommittedBeforeFileSave/);
   assert.match(eventsSrc, /if \(activeFileHandle && !fileWriteBlocked\)/);
   assert.match(eventsSrc, /if \(mod && key === 's' && !e\.altKey\)/);
+});
+
+test('Vague P0 (#1 à #9) : fin d’Exempté par défaut, préscolaire 4 constats natif, exclusion individuelle, MOD hors moyenne et création de groupe intelligente', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const cssTest = fs.readFileSync(path.join(ROOT, 'carnet-test', 'css', 'test.css'), 'utf8');
+  const constantesSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'constantes.js'), 'utf8');
+  const grillesMatSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'grilles-matieres.js'), 'utf8');
+  const prescoSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'pedagogie', 'matieres-prescolaire.js'), 'utf8');
+  const criteresSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'criteres.js'), 'utf8');
+  const calculsSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'calculs.js'), 'utf8');
+  const groupesSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'groupes.js'), 'utf8');
+  const uiGrillesSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'ui-grilles.js'), 'utf8');
+  const uiObsSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'ui-observations.js'), 'utf8');
+  const uiCarnetOutilsSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'ui-carnet-outils.js'), 'utf8');
+  const uiElevesSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'ui-eleves.js'), 'utf8');
+  const erikaStepsSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'tutoriel-erika-etapes.js'), 'utf8');
+
+  // #2 & #3 : 4 constats MEQ officiels + vrais observables préscolaires (sans texte générique)
+  const prescoCtx = vm.createContext({
+    OWN: Object.prototype.hasOwnProperty,
+    lv: (A, B, C, D, E) => ({ A, B, C, D, E }),
+    isRecord: v => v !== null && typeof v === 'object' && !Array.isArray(v),
+    isSafeImportedId: id => /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(String(id || ''))
+  });
+  vm.runInContext(constantesSrc, prescoCtx);
+  vm.runInContext(grillesMatSrc, prescoCtx);
+  vm.runInContext(prescoSrc, prescoCtx);
+  vm.runInContext(calculsSrc, prescoCtx);
+  vm.runInContext(criteresSrc, prescoCtx);
+
+  const prescoScale = vm.runInContext('PRESCHOOL_CONSTAT_SCALE', prescoCtx);
+  assert.equal(prescoScale.length, 4, 'Le préscolaire doit utiliser exactement 4 constats MEQ');
+  const langSub = vm.runInContext('ALL_SUBJECTS_CONFIG', prescoCtx).find(s => s.id === 'presco_c4');
+  const langCriteria = prescoCtx.getCriteriaForGradeLevel(langSub, 'P');
+  assert.equal(langCriteria.length, 3);
+  assert.doesNotMatch(langCriteria[0].cells.A[0], /manifeste cet élément/, 'Les observables préscolaires doivent être authentiques et non génériques');
+  assert.match(langCriteria[0].cells.A[0], /consignes/i);
+
+  // Calcul d'une grille préscolaire 4 constats (A=Très bien, C=Adéquatement, D=Certaines difficultés, E=Difficultés importantes)
+  const prescoRes = prescoCtx.computeObservableResult(
+    ['presco_c4_1_A_0', 'presco_c4_2_A_0', 'presco_c4_3_C_0'],
+    null,
+    langCriteria,
+    false,
+    { obsMode: 'portrait', subjectId: 'presco_c4', isPresco: true, cycle: 'P' }
+  );
+  assert.equal(prescoRes.hasFinalGrade, true);
+  assert.equal(prescoRes.prescoRank, 4);
+  assert.equal(prescoRes.prescoConstat.label, 'Se développe très bien');
+
+  // #1 & #5 : Élève non évalué reste vierge (pas Exempté) + exclusion individuelle par élève
+  const byId = new Map();
+  const getEl = id => {
+    if (!byId.has(id)) byId.set(id, makeMockElement('div', id));
+    return byId.get(id);
+  };
+  const students = [
+    { id: 's1', name: 'Noah', firstName: 'Noah', gradeLevel: '6' },
+    { id: 's2', name: 'Chloé', firstName: 'Chloé', gradeLevel: '6' },
+    { id: 's3', name: 'Mathis', firstName: 'Mathis', gradeLevel: '6', adaptations: ['Bulletin modifié'], modifiedExpectations: { math_resoudre: '4' } }
+  ];
+  const mathC1 = {
+    id: 'math_resoudre',
+    fullName: 'Mathématiques — Résoudre (C1)',
+    shortName: 'Math. C1',
+    group: 'maths',
+    criteria: [
+      { id: 'c1_comp', title: '1. Compréhension', cells: { A: ['A1'], B: ['B1'], C: ['C1'], D: ['D1'], E: ['E1'] } },
+      { id: 'c1_mob', title: '2. Mobilisation', cells: { A: ['A2'], B: ['B2'], C: ['C2'], D: ['D2'], E: ['E2'] } },
+      { id: 'c1_traces', title: '3. Traces', cells: { A: ['A3'], B: ['B3'], C: ['C3'], D: ['D3'], E: ['E3'] } }
+    ]
+  };
+  const obsCtx = vm.createContext({
+    console,
+    window: { setTimeout: () => 0, clearTimeout: () => {}, localStorage: { getItem: () => null, setItem: () => {} } },
+    ALL_SUBJECTS_CONFIG: [mathC1],
+    SUBJECTS_CONFIG: [mathC1],
+    CYCLE_RUBRIC_UNAVAILABLE_MESSAGES: {},
+    OWN: Object.prototype.hasOwnProperty,
+    isRecord: v => v !== null && typeof v === 'object' && !Array.isArray(v),
+    isSafeImportedId: id => /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(String(id || '')),
+    showToast: () => {},
+    notifyUpdate: () => {},
+    scheduleAppStateSave: () => {},
+    renderAll: () => {},
+    rebalanceWeightsTo100: () => {},
+    getAssignmentTargetLevels: () => [],
+    getCurrentObservationSessionSnapshot: () => '{}',
+    getPresentStudentLevels: () => ['6'],
+    isAssignmentForStudent: () => true,
+    getVisibleSubjectsForContext: list => list,
+    getSubjectContextDisplay: sub => ({ partLabel: sub.shortName }),
+    getSubjectDisplayConfig: sub => sub,
+    getObservationCriteria: () => mathC1.criteria,
+    getCriteriaForGradeLevel: () => mathC1.criteria,
+    toggleSingleChoiceInRow: (arr, p, k) => arr.includes(k) ? arr.filter(x => x !== k) : [...arr.filter(x => !x.startsWith(p + '_')), k],
+    restoreRubricFocus: () => {},
+    getActiveTermData: () => obsCtx.appState.terms['1'],
+    document: { activeElement: null, createElement: tag => makeMockElement(tag), createTextNode: text => ({ textContent: text }), getElementById: id => getEl(id), querySelectorAll: () => [] }
+  });
+  vm.runInContext(constantesSrc, obsCtx);
+  vm.runInContext(groupesSrc, obsCtx);
+  vm.runInContext(calculsSrc, obsCtx);
+  vm.runInContext(uiGrillesSrc, obsCtx);
+  vm.runInContext(uiObsSrc, obsCtx);
+
+  const session = obsCtx.createBlankObsSession(students);
+  session.title = 'Situation test';
+  session.studentDrafts.s1.checked = ['c1_comp_A_0', 'c1_mob_A_0'];
+  session.studentDrafts.s1.excludedCriteriaIds = ['c1_traces']; // Exclusion individuelle pour Noah seulement !
+  obsCtx.appState = {
+    activeGroupId: 'g1',
+    groups: [{ id: 'g1', name: '601', subjectIds: ['math_resoudre'], level: '6' }],
+    activeTerm: '1',
+    activeSubjectId: 'math_resoudre',
+    activeView: 'viewQuickObs',
+    selectedStudentId: 's1',
+    students,
+    terms: {
+      '1': {
+        subjectData: {
+          math_resoudre: {
+            assignments: [],
+            customRubrics: [],
+            currentObsSession: session,
+            studentRecords: {
+              s1: { scores: {}, scoreMeta: {}, finalJudgmentOverride: '' },
+              s2: { scores: {}, scoreMeta: {}, finalJudgmentOverride: '' },
+              s3: { scores: {}, scoreMeta: {}, finalJudgmentOverride: '' }
+            }
+          }
+        },
+        observations: []
+      }
+    }
+  };
+  obsCtx.commitObservationSessionToGradebook({ navigateAfter: false });
+  const savedAsg = obsCtx.appState.terms['1'].subjectData.math_resoudre.assignments[0];
+  const recS1 = obsCtx.appState.terms['1'].subjectData.math_resoudre.studentRecords.s1;
+  const recS2 = obsCtx.appState.terms['1'].subjectData.math_resoudre.studentRecords.s2;
+  // Noah a eu 2/2 critères évalués (c1_traces exclu individuellement) -> note finale 95 sans exclure c1_traces du groupe
+  assert.equal(recS1.scores[savedAsg.id], 95);
+  assert.equal(savedAsg.excludedCriteriaIds, undefined, 'L’exclusion individuelle ne doit pas exclure le critère pour toute la classe');
+  assert.deepEqual(JSON.parse(JSON.stringify(recS1.scoreMeta[savedAsg.id].studentExcludedCriteriaIds)), ['c1_traces']);
+  // Chloé non évaluée -> score undefined (pas '-' Exempté !)
+  assert.equal(recS2.scores[savedAsg.id], undefined, 'Un élève non évalué ne doit plus être enregistré comme "-" (Exempté)');
+
+  // #6 : Exclusion par défaut des élèves MOD. de la moyenne du groupe + moyennes par niveau
+  const kpiAvgEl = makeMockElement('strong', 'kpiClassAverage');
+  const avgCtx = vm.createContext({
+    prefs: { includeModifiedInAverage: false },
+    appState: {
+      activeTerm: '1',
+      activeSubjectId: 'math_resoudre',
+      students: [
+        { id: 's1', name: 'Noah', gradeLevel: '6' },
+        { id: 's3', name: 'Mathis', gradeLevel: '6', adaptations: ['Bulletin modifié'], modifiedExpectations: { math_resoudre: '4' } }
+      ],
+      terms: { '1': { subjectData: { math_resoudre: { studentRecords: { s1: { finalJudgmentOverride: '' }, s3: { finalJudgmentOverride: '' } } } } } }
+    },
+    getCurrentSubjectConfig: () => mathC1,
+    getPresentStudentLevels: () => ['6'],
+    ensureValidGbLevelFilter: () => 'ALL',
+    computeStudentSubjectSummary: (_t, _s, stId) => stId === 's1'
+      ? { assignmentsAvg: 90, finalPct: 90, finalLetter: 'A-', autoCombinedPct: 90 }
+      : { assignmentsAvg: 50, finalPct: 50, finalLetter: 'D', autoCombinedPct: 50 },
+    isSubjectModifiedForStudent: (st) => st.id === 's3',
+    renderAssignmentAverage: s => `${s.assignmentsAvg} %`,
+    pctToClosestGradeCode: pct => pct >= 90 ? 'A-' : 'C+',
+    getBadgeColorClasses: () => 'grade-badge-A',
+    document: { getElementById: id => id === 'kpiClassAverage' ? kpiAvgEl : null }
+  });
+  vm.runInContext(uiCarnetOutilsSrc, avgCtx);
+  avgCtx.updateGradebookRowSummaryOnly();
+  assert.match(kpiAvgEl.textContent, /90 %.*hors 1 MOD\./, 'La moyenne doit exclure Mathis (MOD.) par défaut');
+
+  // #4, #7, #8, #9 : Éléments UI, accueil inclusif, aide sauvegarde ?, Exporter Excel, Erika étape 3, confidentialité nuancée
+  assert.match(html, /id="btnToggleSidebarCollapse"/);
+  assert.match(html, /data-gb-density="grading"/);
+  assert.match(html, /id="qoModCycleSwitchBanner"/);
+  assert.match(html, /Édition préscolaire et primaire/);
+  assert.match(html, /option value="P4">Préscolaire 4 ans/);
+  assert.match(html, /option value="P5">Préscolaire 5 ans/);
+  assert.match(html, /option value="PM">Préscolaire multiâge/);
+  assert.match(html, /id="groupMultiLevelsRow"/);
+  assert.match(html, /id="btnTopbarBackupHelp"/);
+  assert.match(html, /<span>Exporter Excel<\/span>/);
+  assert.match(html, /id="spPersonalDeviceDraft"/);
+  assert.match(html, /id="homePersonalDraftNotice"/);
+  assert.doesNotMatch(html, /Charger un fichier|avec <strong>Charger<\/strong>/);
+  assert.match(erikaStepsSrc, /id: 'portal-save'/);
+  assert.match(uiElevesSrc, /getDefaultTitulaireDisciplineKeys/);
+  assert.match(cssTest, /sidebar-collapsed/);
+});
+
+test('Vague P1 (#10 à #19) : préscolaire poli, pronom Iel + banque enrichie, note rapide, multi-niveau, aperçu impression, tableau rapide et saisie clavier', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const cssTest = fs.readFileSync(path.join(ROOT, 'carnet-test', 'css', 'test.css'), 'utf8');
+  const constantesSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'constantes.js'), 'utf8');
+  const commentairesSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'commentaires.js'), 'utf8');
+  const uiCarnetSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'ui-carnet.js'), 'utf8');
+  const uiCarnetEvalSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'ui-carnet-evaluations.js'), 'utf8');
+  const uiCarnetOutilsSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'ui-carnet-outils.js'), 'utf8');
+  const uiElevesSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'ui-eleves.js'), 'utf8');
+  const uiBulletinSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'ui-bulletin.js'), 'utf8');
+  const uiObsSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'ui-observations.js'), 'utf8');
+  const impressionSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'impression.js'), 'utf8');
+  const eventsSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'demarrage-evenements.js'), 'utf8');
+
+  // #10 : Ménage lexical et visuel au préscolaire (5 icônes distinctes, Domaines, singulier, zéro tableau % préscolaire)
+  assert.match(html, /id="sidebarSubjectsHeading"/);
+  assert.match(uiCarnetSrc, /Domaines de développement/);
+  for (const domainId of ['presco_c1', 'presco_c2', 'presco_c3', 'presco_c4', 'presco_c5']) {
+    assert.match(uiCarnetSrc, new RegExp(`${domainId}:`), `Icône dédiée attendue pour ${domainId}`);
+  }
+  assert.match(uiBulletinSrc, /Voir 1 observation écrite/);
+  assert.match(uiBulletinSrc, /domaine\$\{populatedSubjects\.length > 1 \? 's' : ''\} observé/);
+  assert.doesNotMatch(uiBulletinSrc, /Voir les résultats numériques conservés/);
+  assert.match(impressionSrc, /Portrait de domaine/);
+
+  // #11 : Pronom Iel + retrait de (C2) + traces dans la banque + Mes phrases favorites
+  const commCtx = vm.createContext({});
+  vm.runInContext(commentairesSrc, commCtx);
+  const ielRes = commCtx.personalizeScaleSentences(['L’élève participe bien. Il progresse constamment.'], { firstName: 'Sacha' }, 'prenom_iel');
+  assert.match(ielRes, /^Sacha participe bien\. Iel progresse constamment\.$/);
+  assert.match(commentairesSrc, /replace\(\/\\s\*\\\(C\\d\+\\\)\\s\*\/gi,\s*''\)/);
+  assert.match(html, /data-cb-gender="iel"/);
+  assert.match(html, /id="cbStudentTracesBox"/);
+  assert.match(uiCarnetOutilsSrc, /id:\s*'custom_favorites'/);
+  assert.match(uiCarnetOutilsSrc, /carnet_notes_custom_phrases_v1/);
+
+  // #12 : Note d'observation rapide (3 clics) accessible depuis Carnet et Bilan de classe
+  assert.match(html, /id="quickNoteDialog"/);
+  assert.match(html, /id="btnQuickNoteFromGb"/);
+  assert.match(html, /id="btnDashQuickNote"/);
+  assert.match(eventsSrc, /traceType:\s*'Note rapide'/);
+  assert.match(uiBulletinSrc, /o\.traceType === 'Note rapide'/);
+
+  // #13 : Liste d'élèves moderne (grille CSS, pilules niveau/pronom, Entrée = Ajouter et continuer, collage avec niveau)
+  const bulkMatch = eventsSrc.match(/const parseBulkStudentLines = raw => String\(raw \|\| ''\)[\s\S]*?\.filter\(item => item\.firstName\);/);
+  assert.ok(bulkMatch, 'parseBulkStudentLines doit être présent');
+  const parseBulk = vm.runInNewContext(`(() => { ${bulkMatch[0]}; return parseBulkStudentLines; })()`, {});
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(parseBulk('Léo Gagnon, 3e\nMia L. - 4e\nTremblay, Noah, 3e année\nZara, Présco'))),
+    [
+      { firstName: 'Léo', lastName: 'Gagnon', gradeLevel: '3' },
+      { firstName: 'Mia', lastName: 'L.', gradeLevel: '4' },
+      { firstName: 'Noah', lastName: 'Tremblay', gradeLevel: '3' },
+      { firstName: 'Zara', lastName: '', gradeLevel: 'P' }
+    ]
+  );
+  assert.match(html, /id="btnAddStudentNext" type="submit"/);
+  assert.match(eventsSrc, /submitSingleStudent\(true\);/);
+  assert.match(uiElevesSrc, /student-row-grid/);
+  assert.match(uiElevesSrc, /data-student-level-pill|studentLevelPill/);
+  assert.match(uiElevesSrc, /data-student-pronoun|studentPronoun/);
+
+  // #14 : Filtres 3e / 4e en Synthèse et dans les modales Imprimer
+  assert.match(html, /id="grLevelFilterBar"/);
+  assert.match(html, /id="summaryPrintLevelShortcuts"/);
+  assert.match(uiBulletinSrc, /let grLevelFilter = 'ALL'/);
+  assert.match(impressionSrc, /function renderPrintLevelShortcuts/);
+
+  // #15 : Aperçu avant impression avec estimation des pages par élève
+  assert.match(html, /id="printPreviewDialog"/);
+  assert.match(html, /id="btnPreviewSummaryPrint"/);
+  assert.match(html, /id="btnPreviewObservablePrint"/);
+  assert.match(html, /id="btnPreviewGradebookPrint"/);
+  assert.match(impressionSrc, /function openPrintPreviewDialog/);
+  assert.match(impressionSrc, /function estimateSummaryPagesPerStudent/);
+
+  // #16 : Date sortie des Options avancées dans #modalAddAssignment
+  const dateIdx = html.indexOf('id="inputAssignmentDate"');
+  const advIdx = html.indexOf('id="asgAdvancedOptions"');
+  assert.ok(dateIdx > 0 && advIdx > 0 && dateIdx < advIdx, 'Le champ Date doit apparaître AVANT Options avancées');
+
+  // #17 : PI / Suivi au préscolaire (orthophonie, TES, psychoéducation, ergothérapie, aide préscolaire, badge PI en Synthèse)
+  assert.match(constantesSrc, /PRESCHOOL_SUPPORT_PRESETS/);
+  assert.match(uiElevesSrc, /'PI \/ Suivi'/);
+  assert.match(html, /id="studentDiffHelpPresco"/);
+  assert.match(uiBulletinSrc, /gr-student-pill-pi/);
+
+  // #18 : Préscolaire « Compte aussi pour » sans copie de constat + Tableau rapide (élèves × critères)
+  assert.match(uiObsSrc, /if \(sub\.prescoOnly \|\| \(otherSubObj && otherSubObj\.prescoOnly\)\)/);
+  assert.match(uiObsSrc, /qo-quick-matrix-table/);
+  assert.match(html, /id="qoQuickMatrixWrap"/);
+
+  // #19 : Saisie chiffrée fluide (Tab ignore •••, virgule 15,5, ABS documenté, badge NR visible)
+  assert.match(uiCarnetEvalSrc, /flagTrigger\.tabIndex = -1/);
+  assert.match(uiCarnetEvalSrc, /formatDisplayScore/);
+  assert.match(uiCarnetEvalSrc, /formatScoreNumber\(n\)/);
+  assert.match(uiCarnetEvalSrc, /gb-score-nr/);
+  assert.match(uiCarnetEvalSrc, /ABS/);
+  assert.match(cssTest, /\.gb-score-nr/);
+});
+
+test('Vague P2 (#20 à #26) : finitions UX, auto-sélection Synthèse, CTA accueil, Ctrl+K / 1-5, favicon, garde-fou sauvegarde et noms PFEQ', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const baseCss = fs.readFileSync(path.join(ROOT, 'carnet-test', 'css', 'base.css'), 'utf8');
+  const designCss = fs.readFileSync(path.join(ROOT, 'carnet-test', 'css', 'design.css'), 'utf8');
+  const cssTest = fs.readFileSync(path.join(ROOT, 'carnet-test', 'css', 'test.css'), 'utf8');
+  const uiBulletinSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'ui-bulletin.js'), 'utf8');
+  const eventsSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'demarrage-evenements.js'), 'utf8');
+  const sciSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'pedagogie', 'matieres-sciences.js'), 'utf8');
+  const usSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'pedagogie', 'matieres-univers-social.js'), 'utf8');
+  const ccqSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'pedagogie', 'matieres-ccq.js'), 'utf8');
+
+  // #20 : Indicateur de défilement latéral, Échap ferme #topbarMoreMenu, backdrop opaque, toast non bloquant
+  assert.match(cssTest, /\.test-sidebar-sections\.has-more-below/);
+  assert.match(cssTest, /dialog::backdrop/);
+  assert.match(cssTest, /#toastNotification\s*\{[\s\S]*pointer-events:\s*none/);
+  assert.match(eventsSrc, /updateSidebarScrollCue/);
+  assert.match(eventsSrc, /closeTopbarMoreMenu\(\);/);
+
+  // #21 : Pré-sélection automatique du 1er élève en Synthèse
+  assert.match(uiBulletinSrc, /if \(!st && orderedStudents\.length > 0\)/);
+
+  // #22 : Hiérarchie CTA principal bleu plein sur l'accueil + z-index is-open préservé
+  assert.match(cssTest, /#homePortal \.home-pill-btn--primary\s*\{\s*background:\s*var\(--brand\)\s*!important/);
+  assert.match(cssTest, /\.home-bottom-bar \.home-updates-card\.is-open\s*\{\s*z-index:\s*80/);
+
+  // #23 : Raccourcis Ctrl+K et cotation clavier 1-5 / 1-4 en grille
+  assert.match(eventsSrc, /if \(mod && key === 'k' && !e\.altKey\)/);
+  assert.match(eventsSrc, /\/\^\[1-5\]\$\/\.test\(e\.key\)/);
+  assert.match(html, /Ctrl\+K/);
+
+  // #24 : favicon.ico présent + link rel="icon" + zéro référence fantôme à Plus Jakarta Sans
+  assert.equal(fs.existsSync(path.join(ROOT, 'favicon.ico')), true, 'favicon.ico doit exister à la racine');
+  assert.match(html, /rel="icon" type="image\/svg\+xml"/);
+  assert.doesNotMatch(baseCss, /Plus Jakarta Sans/);
+  assert.doesNotMatch(designCss, /Plus Jakarta Sans/);
+  assert.doesNotMatch(cssTest, /Plus Jakarta Sans/);
+
+  // #25 : Garde-fou beforeunload renforcé + incitation 1-clic liaison Chrome/Edge
+  assert.match(eventsSrc, /hasUnlinkedWork/);
+  assert.match(eventsSrc, /Enregistrer et lier mon carnet \(recommandé\)/);
+
+  // #26 : Libellés officiels PFEQ harmonisés
+  assert.match(sciSrc, /groupLabel:\s*'Science et technologie',\s*tabLabel:\s*'Science et technologie'/);
+  assert.match(usSrc, /groupLabel:\s*'Univers social — GHEC',\s*tabLabel:\s*'Univers social — GHEC'/);
+  assert.match(ccqSrc, /tabLabel:\s*'Culture et citoyenneté québécoise'/);
 });
 
 

@@ -105,7 +105,8 @@
           strengths: '',
           challenges: '',
           gradeLevel: st.gradeLevel || '',
-          notEvaluated: false
+          notEvaluated: false,
+          excludedCriteriaIds: []
         };
       });
       return {
@@ -199,11 +200,19 @@
         const isAccueil = g.classType === 'accueil' || g.level === 'accueil';
         const normalizedSubjectIds = (Array.isArray(g.subjectIds) ? g.subjectIds : LEGACY_DEFAULT_GROUP_SUBJECT_IDS)
           .filter(id => valid.has(id));
+        const normalizedLevel = isAccueil ? 'accueil' : (GRADE_LEVEL_LABELS[String(g.level)] ? String(g.level) : '');
+        const cleanPrescoVariant = normalizedLevel === 'P' && ['4ans', '5ans', 'multi'].includes(g.prescoVariant) ? g.prescoVariant : '';
+        const cleanMultiLevels = !normalizedLevel && Array.isArray(g.multiLevels)
+          ? [...new Set(g.multiLevels.map(l => String(l || '')).filter(l => GRADE_LEVEL_LABELS[l]))]
+          : [];
         return {
           id: item.importedId,
           name: String(g.name || '').trim() || 'Groupe',
           subjectIds: isAccueil ? ensureAccueilSubjectIds(normalizedSubjectIds) : normalizedSubjectIds,
-          level: isAccueil ? 'accueil' : (GRADE_LEVEL_LABELS[String(g.level)] ? String(g.level) : ''),
+          level: normalizedLevel,
+          ...(cleanPrescoVariant ? { prescoVariant: cleanPrescoVariant } : {}),
+          ...(cleanMultiLevels.length ? { multiLevels: cleanMultiLevels } : {}),
+          ...(g.role === 'titulaire' || g.role === 'specialiste' ? { role: g.role } : {}),
           ...(g.placeholder ? { placeholder: true } : {})
         };
       });
@@ -285,12 +294,25 @@
       else renderAll();
     }
 
-    function createGroup(name, subjectIds, copyFromGroupId, level) {
+    function createGroup(name, subjectIds, copyFromGroupId, level, extraOptions = {}) {
       expandedSubjectGroup = null;
       const id = 'g' + Date.now();
       const groupLevel = level === 'accueil' || GRADE_LEVEL_LABELS[String(level)] ? String(level) : '';
       const groupSubjectIds = groupLevel === 'accueil' ? ensureAccueilSubjectIds(subjectIds) : subjectIds;
-      appState.groups.push({ id, name: name || 'Nouveau groupe', subjectIds: groupSubjectIds, level: groupLevel });
+      const cleanPrescoVariant = groupLevel === 'P' && extraOptions && ['4ans', '5ans', 'multi'].includes(extraOptions.prescoVariant)
+        ? extraOptions.prescoVariant
+        : '';
+      const cleanMultiLevels = !groupLevel && extraOptions && Array.isArray(extraOptions.multiLevels)
+        ? [...new Set(extraOptions.multiLevels.map(l => String(l || '')).filter(l => GRADE_LEVEL_LABELS[l]))]
+        : [];
+      appState.groups.push({
+        id,
+        name: name || 'Nouveau groupe',
+        subjectIds: groupSubjectIds,
+        level: groupLevel,
+        ...(cleanPrescoVariant ? { prescoVariant: cleanPrescoVariant } : {}),
+        ...(cleanMultiLevels.length ? { multiLevels: cleanMultiLevels } : {})
+      });
       const data = createBlankGroupData();
       if (copyFromGroupId) {
         const src = copyFromGroupId === appState.activeGroupId

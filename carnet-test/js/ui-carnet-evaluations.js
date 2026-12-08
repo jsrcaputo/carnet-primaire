@@ -41,16 +41,38 @@
         return;
       }
       if (typeof setIlssGradebookChrome === 'function') setIlssGradebookChrome(false);
+      const isPresco = Boolean(sub && sub.prescoOnly);
       const termData = getActiveTermData();
       const subData = termData.subjectData[sub.id];
 
+      // #2 : Habillage natif du carnet préscolaire (zéro %, zéro A-E, zéro pondération, zéro moyenne de groupe)
+      const addLabelEl = document.getElementById('btnOpenAddAssignmentLabel');
+      const addSubEl = document.getElementById('btnOpenAddAssignmentSub');
+      const obsLabelEl = document.getElementById('btnAddVisualTraceLabel');
+      const obsSubEl = document.getElementById('btnAddVisualTraceSub');
+      const newEvalBtnText = typeof document.querySelector === 'function' ? document.querySelector('#btnNewEvaluation span') : null;
+      if (newEvalBtnText) newEvalBtnText.textContent = isPresco ? '＋ Nouvelle observation' : '＋ Nouvelle évaluation';
+      if (addLabelEl) addLabelEl.textContent = isPresco ? 'Constat rapide daté' : 'Note chiffrée';
+      if (addSubEl) addSubEl.textContent = isPresco ? 'Consigner un constat MEQ et une note courte' : 'Travail, dictée ou examen déjà corrigé';
+      if (obsLabelEl) obsLabelEl.textContent = isPresco ? 'Grille d’observation (4 constats)' : 'Grille d’observation';
+      if (obsSubEl) obsSubEl.textContent = isPresco ? 'Composantes du Programme-cycle à cocher' : 'Critères à cocher directement à l’écran';
+      const kpiAvgEl = document.getElementById('kpiClassAverage');
+      const avgMetricEl = kpiAvgEl && kpiAvgEl.closest ? kpiAvgEl.closest('.gradebook-metric') : null;
+      if (avgMetricEl) avgMetricEl.classList.toggle('hidden', isPresco);
+      const kpiCountEl = document.getElementById('kpiAssignmentCount');
+      const countLblEl = kpiCountEl && kpiCountEl.previousElementSibling;
+      if (countLblEl) countLblEl.textContent = isPresco ? 'Traces observables' : 'Travaux et traces observables';
+
       const displaySub = getSubjectContextDisplay(sub);
-      const subjectTitle = displaySub.officialWeightLabel
-        ? `${displaySub.fullName} — ${displaySub.officialWeightLabel}${displaySub.bulletinName && displaySub.bulletinName !== displaySub.partLabel ? ` · Bulletin : ${displaySub.bulletinName}` : ''}`
-        : displaySub.fullName;
+      const subjectTitle = isPresco
+        ? (sub.shortName || sub.partLabel || sub.fullName)
+        : displaySub.officialWeightLabel
+          ? `${displaySub.fullName} — ${displaySub.officialWeightLabel}${displaySub.bulletinName && displaySub.bulletinName !== displaySub.partLabel ? ` · Bulletin : ${displaySub.bulletinName}` : ''}`
+          : displaySub.fullName;
       document.getElementById('gbSubjectTitle').textContent = subjectTitle;
       document.getElementById('gbSubjectTitle').title = subjectTitle;
-      document.getElementById('gbSubjectIcon').innerHTML = subjectIcons[sub.group || (sub.id === 'ccq_global' ? 'ccq' : 'maths')] || '';
+      const iconKey = isPresco && subjectIcons[sub.id] ? sub.id : (sub.group || (sub.id === 'ccq_global' ? 'ccq' : 'maths'));
+      document.getElementById('gbSubjectIcon').innerHTML = subjectIcons[iconKey] || subjectIcons.presco || '';
       const presentLevels = getPresentStudentLevels();
       const isMulti = presentLevels.length > 1;
       const activeLvlFilter = isMulti ? ensureValidGbLevelFilter() : 'ALL';
@@ -64,7 +86,7 @@
       if (weightLevel && weightLevel !== 'ALL' && !presentLevels.includes(weightLevel)) {
         weightLevel = '';
       }
-      const canUseWeightMode = subData.assignments.length > 1;
+      const canUseWeightMode = !isPresco && subData.assignments.length > 1;
       if (!canUseWeightMode && weightMode) weightMode = false;
       const btnWeightModeEl = document.getElementById('btnWeightMode');
       if (btnWeightModeEl) {
@@ -80,24 +102,36 @@
       filterButton.classList.toggle('hidden', !gbFilter);
       filterButton.textContent = gbFilter ? `Recherche : ${gbFilter} ✕` : '';
 
+      const isGradingCompact = Boolean(typeof prefs !== 'undefined' && prefs && prefs.gradebookDensity === 'grading');
       const visibleAssignments = (isMulti && activeLvlFilter !== 'ALL')
         ? subData.assignments.filter(a => isAssignmentForLevel(a, activeLvlFilter))
         : subData.assignments;
-      const extraHeaders = [
-        { label: 'Jugement professionnel', sub: 'Barème et repères', minW: 'min-w-[145px]', width: 145, colClass: 'gb-col-bareme' },
-        { label: 'Moy. Travaux', sub: 'Pondérée /100', minW: 'min-w-[115px]', width: 115, colClass: 'gb-col-avg' },
-        { label: 'Note finale', sub: 'Modifiable', minW: 'min-w-[135px]', width: 135, colClass: 'gb-col-final' },
-        { label: 'Commentaires au bulletin', sub: 'Rédaction ou banque de choix', minW: '', width: 420, colClass: 'gb-col-comment' }
-      ];
+      const extraHeaders = isPresco
+        ? [
+            { label: 'Constat de l’étape', sub: '4 constats MEQ', minW: 'min-w-[148px]', width: 148, colClass: 'gb-col-final' },
+            { label: isGradingCompact ? 'Comm.' : 'Commentaires au bulletin', sub: isGradingCompact ? 'Banque' : 'Rédaction ou banque de choix', minW: '', width: isGradingCompact ? 68 : 300, colClass: 'gb-col-comment' }
+          ]
+        : [
+            { label: 'Repères', sub: 'Jugement', minW: 'min-w-[106px]', width: 106, colClass: 'gb-col-bareme' },
+            { label: 'Moyenne', sub: 'Travaux /100', minW: 'min-w-[92px]', width: 92, colClass: 'gb-col-avg' },
+            { label: 'Note finale', sub: 'Modifiable', minW: 'min-w-[116px]', width: 116, colClass: 'gb-col-final' },
+            { label: isGradingCompact ? 'Comm.' : 'Commentaires au bulletin', sub: isGradingCompact ? 'Banque' : 'Rédaction ou banque de choix', minW: '', width: isGradingCompact ? 68 : 300, colClass: 'gb-col-comment' }
+          ];
+      const asgColWidth = 148;
       const extraColsWidth = extraHeaders.reduce((sum, eh) => sum + eh.width, 0);
       const gradebookTable = scrollContainerEl.querySelector('table');
-      gradebookTable.style.width = `calc(var(--gradebook-student-width) + ${extraColsWidth + visibleAssignments.length * 162}px)`;
+      gradebookTable.style.width = `calc(var(--gradebook-student-width) + ${extraColsWidth + visibleAssignments.length * asgColWidth}px)`;
+      const gbFrameEl = document.getElementById('gradebookFrame');
+      if (gbFrameEl) {
+        gbFrameEl.classList.toggle('is-grading-compact', isGradingCompact);
+        gbFrameEl.classList.toggle('is-presco-gradebook', isPresco);
+      }
 
       const hasWorks = subData.assignments.length > 0;
       const totalW = hasWorks ? getTotalAssignmentWeights(subData) : 0;
-      const valid100 = isWeightSumValid100(subData);
+      const valid100 = isPresco ? true : isWeightSumValid100(subData);
 
-      updateWeightIndicatorsUI(totalW, valid100, hasWorks, subData);
+      updateWeightIndicatorsUI(totalW, valid100, isPresco ? false : hasWorks, subData);
       document.getElementById('emptyRosterNotice').classList.toggle('hidden', appState.students.length > 0);
       const hasGroup = hasActiveGroup();
       document.getElementById('emptyRosterTitle').textContent = hasGroup ? 'Votre carnet est prêt.' : 'Créez d’abord un groupe.';
@@ -166,10 +200,10 @@
       };
       visibleAssignments.forEach(asg => {
         const th = document.createElement('th');
-        th.className = 'p-2 font-semibold text-center min-w-[162px] border-l border-slate-800 gb-assignment-column-header';
-        th.style.width = '162px';
+        th.className = 'p-2 font-semibold text-center min-w-[148px] border-l border-slate-800 gb-assignment-column-header';
+        th.style.width = `${asgColWidth}px`;
         applyColumnTint(th, asg);
-        const boxValid = isAssignmentWeightBoxValid(subData, asg);
+        const boxValid = isPresco ? true : isAssignmentWeightBoxValid(subData, asg);
         const weightBoxClasses = boxValid
           ? 'bg-slate-800 border-slate-700 text-indigo-200 focus-within:ring-1 focus-within:ring-indigo-400'
           : (weightMode
@@ -179,20 +213,20 @@
         const targets = getAssignmentTargetLevels(asg);
         const linkedReadonly = asg.linkId && asg.linkOrigin === false && activeSub.singleResult;
         const isPinned = isWeightPinned(asg.id);
-        const canEditWeight = !linkedReadonly;
+        const canEditWeight = !isPresco && !linkedReadonly;
         const lockTitle = linkedReadonly ? 'Pondération définie dans la compétence d’origine'
           : isPinned ? 'Pondération fixée (conservée même en quittant) — cliquer pour libérer'
           : 'Pondération libre (s’ajuste automatiquement) — cliquer pour fixer';
-        const weightTools = weightMode ? `
+        const weightTools = !isPresco && weightMode ? `
           <span class="weight-tools no-print">
             <button type="button" class="weight-lock${isPinned ? ' is-pinned' : ''}" data-weight-lock="${escapeHtml(asg.id)}" aria-label="${escapeHtml(lockTitle + ' : ' + asg.title)}" aria-pressed="${isPinned}" title="${escapeHtml(lockTitle)}" ${linkedReadonly ? 'disabled' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="${isPinned ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.7-1.5'}"/><path d="M12 15v2"/></svg><span>${isPinned ? 'Fixé' : 'Libre'}</span></button>
             ${canEditWeight ? `<button type="button" data-weight-step="-1" data-weight-id="${escapeHtml(asg.id)}" aria-label="Diminuer la pondération de ${escapeHtml(asg.title)}" title="Diminuer de 1 %">▼</button><button type="button" data-weight-step="1" data-weight-id="${escapeHtml(asg.id)}" aria-label="Augmenter la pondération de ${escapeHtml(asg.title)}" title="Augmenter de 1 %">▲</button>` : ''}
           </span>` : '';
-        const targetBadgeHtml = isMulti
+        const targetBadgeHtml = isMulti && !isPresco
           ? `<button type="button" data-cycle-target-asg="${escapeHtml(asg.id)}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border transition shadow-2xs cursor-pointer ${targets.length ? 'bg-indigo-500/20 border-indigo-400/40 text-indigo-200 hover:bg-indigo-500/30' : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'}" title="Niveau(x) visé(s) — Cliquer pour choisir avec des cases à cocher">${escapeHtml(formatAssignmentTargetBadge(asg))} ▾</button>`
           : '';
         let multiWeightSubHtml = '';
-        if (isMulti && activeLvlFilter === 'ALL') {
+        if (isMulti && !isPresco && activeLvlFilter === 'ALL') {
           const applicableLvls = presentLevels.filter(lvl => isAssignmentForLevel(asg, lvl));
           if (applicableLvls.length > 1) {
             const wList = applicableLvls.map(lvl => ({ lvl, w: getAssignmentWeightForLevel(asg, lvl) }));
@@ -201,9 +235,27 @@
             }
           }
         }
+        const prescoDateText = isPresco && asg.date
+          ? (() => { try { return new Date(asg.date + 'T12:00:00').toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' }); } catch (_) { return asg.date; } })()
+          : '';
+        const metaRowHtml = isPresco
+          ? `<div class="mt-1 flex items-center justify-center gap-1 flex-wrap">
+              <span class="text-[10px] font-semibold text-slate-400 normal-case tracking-normal">${asg.isObservation ? 'Grille' : 'Constat rapide'}${prescoDateText ? ` · ${escapeHtml(prescoDateText)}` : ''}</span>
+              ${asg.linkId ? `<span class="text-[10px] font-bold text-indigo-400" title="${escapeHtml('Activité partagée avec : ' + (getLinkedAssignments(asg).map(l => getSubjectContextDisplay(l.sub).partLabel || l.sub.shortName).join(', ') || '—'))}">🔗</span>` : ''}
+            </div>`
+          : `<div class="mt-1 flex items-center justify-center gap-1 flex-wrap">
+              ${targetBadgeHtml}
+              ${!asg.isObservation && getAssignmentOutOf(asg) !== 100 ? `<span class="text-[10px] font-bold text-slate-500" title="Note maximale de cette évaluation">/${formatScoreNumber(getAssignmentOutOf(asg))}</span>` : ''}
+              ${asg.linkId ? `<span class="text-[10px] font-bold text-indigo-500" title="${escapeHtml('Évaluation partagée avec : ' + (getLinkedAssignments(asg).map(l => getSubjectContextDisplay(l.sub).partLabel || l.sub.shortName).join(', ') || '—'))}">🔗 aussi en ${escapeHtml(getLinkedAssignments(asg).map(l => (getSubjectContextDisplay(l.sub).partLabel || l.sub.shortName).match(/C\d/) ? (getSubjectContextDisplay(l.sub).partLabel || l.sub.shortName).match(/C\d/)[0] : (getSubjectContextDisplay(l.sub).partLabel || l.sub.shortName)).join(', '))}</span>` : ''}
+              <div data-weight-box="${escapeHtml(asg.id)}" class="inline-flex items-center justify-center rounded-md border px-1.5 py-0.5 transition ${canEditWeight && !weightMode ? 'cursor-pointer ' : ''}${weightBoxClasses}" title="${canEditWeight && !weightMode ? 'Cliquer pour modifier la pondération (%)' : ''}">
+                ${weightMode && canEditWeight ? `<input type="text" inputmode="numeric" pattern="[0-9]*" data-weight-input="${escapeHtml(asg.id)}" class="weight-input" value="${Math.round(Number(displayedWeight) || 0)}" aria-label="Pondération en pourcentage de ${escapeHtml(asg.title)}" title="Saisir un entier entre 0 et 100 %">` : `<span data-weight-asg="${escapeHtml(asg.id)}" class="text-[11px] font-bold" title="Pondération (%) — cliquer pour modifier">${Math.round(Number(displayedWeight) || 0)}</span>`}
+                <span class="text-[10px] font-bold ml-0.5">%</span>
+              </div>
+              ${weightTools}
+            </div>`;
         th.innerHTML = `
           <div class="flex items-center justify-center gap-1 px-1">
-            <button type="button" data-title-view="${escapeHtml(asg.id)}" class="asg-title-view" title="${asg.isObservation ? 'Modifier cette évaluation observable, sa grille et ses données' : 'Modifier le nom, le /sur ou la date'}"><span class="asg-title-text">${escapeHtml(asg.title || 'Évaluation sans titre')}</span><svg class="asg-title-edit-ico no-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+            <button type="button" data-title-view="${escapeHtml(asg.id)}" class="asg-title-view" title="${asg.isObservation ? 'Modifier cette évaluation observable, sa grille et ses données' : (isPresco ? 'Modifier le nom ou la date' : 'Modifier le nom, le /sur ou la date')}"><span class="asg-title-text">${escapeHtml(asg.title || (isPresco ? 'Observation sans titre' : 'Évaluation sans titre'))}</span><svg class="asg-title-edit-ico no-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
             ${prefs.coloredColumns ? `
               <button type="button" class="column-color-trigger no-print" data-column-color-trigger="${escapeHtml(asg.id)}" aria-label="Choisir la couleur de la colonne ${escapeHtml(asg.title || 'sans titre')}" title="Choisir une couleur de colonne" aria-expanded="false">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5 4 4L9 19H5v-4Z"/><path d="m12.5 7.5 4 4M5 21h3"/><path d="M19 3l2 2-2.5 2.5-2-2Z"/></svg>
@@ -211,16 +263,7 @@
             ` : ''}
             <button type="button" data-del-asg="${escapeHtml(asg.id)}" class="assignment-delete-button text-slate-400 hover:text-red-400 text-xs cursor-pointer no-print" aria-label="Supprimer l’évaluation ${escapeHtml(asg.title)}" title="Supprimer cette colonne">✕</button>
           </div>
-          <div class="mt-1 flex items-center justify-center gap-1 flex-wrap">
-            ${targetBadgeHtml}
-            ${!asg.isObservation && getAssignmentOutOf(asg) !== 100 ? `<span class="text-[10px] font-bold text-slate-500" title="Note maximale de cette évaluation">/${formatScoreNumber(getAssignmentOutOf(asg))}</span>` : ''}
-            ${asg.linkId ? `<span class="text-[10px] font-bold text-indigo-500" title="${escapeHtml('Évaluation partagée avec : ' + (getLinkedAssignments(asg).map(l => getSubjectContextDisplay(l.sub).partLabel || l.sub.shortName).join(', ') || '—'))}">🔗 aussi en ${escapeHtml(getLinkedAssignments(asg).map(l => (getSubjectContextDisplay(l.sub).partLabel || l.sub.shortName).match(/C\d/) ? (getSubjectContextDisplay(l.sub).partLabel || l.sub.shortName).match(/C\d/)[0] : (getSubjectContextDisplay(l.sub).partLabel || l.sub.shortName)).join(', '))}</span>` : ''}
-            <div data-weight-box="${escapeHtml(asg.id)}" class="inline-flex items-center justify-center rounded-md border px-1.5 py-0.5 transition ${canEditWeight && !weightMode ? 'cursor-pointer ' : ''}${weightBoxClasses}" title="${canEditWeight && !weightMode ? 'Cliquer pour modifier la pondération (%)' : ''}">
-              ${weightMode && canEditWeight ? `<input type="text" inputmode="numeric" pattern="[0-9]*" data-weight-input="${escapeHtml(asg.id)}" class="weight-input" value="${Math.round(Number(displayedWeight) || 0)}" aria-label="Pondération en pourcentage de ${escapeHtml(asg.title)}" title="Saisir un entier entre 0 et 100 %">` : `<span data-weight-asg="${escapeHtml(asg.id)}" class="text-[11px] font-bold" title="Pondération (%) — cliquer pour modifier">${Math.round(Number(displayedWeight) || 0)}</span>`}
-              <span class="text-[10px] font-bold ml-0.5">%</span>
-            </div>
-            ${weightTools}
-          </div>
+          ${metaRowHtml}
           ${multiWeightSubHtml}
           ${prefs.coloredColumns ? `
             <div class="column-color-popover hidden no-print" data-column-color-popover="${escapeHtml(asg.id)}" role="group" aria-label="Couleur de la colonne ${escapeHtml(asg.title || 'sans titre')}">
@@ -664,9 +707,17 @@
         const studentCycle = getStudentCycle(effLevel);
         if (!showGradeGroupLabels) {
           const levelSpan = document.createElement('span');
-          levelSpan.textContent = studentCycle
-            ? `${GRADE_LEVEL_LABELS[st.gradeLevel] || GRADE_LEVEL_LABELS[effLevel]} • ${CYCLE_LABELS[studentCycle]}`
-            : 'Niveau à choisir';
+          if (studentCycle === 'P') {
+            const activeGrp = (appState.groups || []).find(g => g.id === appState.activeGroupId);
+            const variantLbl = activeGrp && activeGrp.prescoVariant && typeof PRESCHOOL_VARIANT_LABELS !== 'undefined'
+              ? PRESCHOOL_VARIANT_LABELS[activeGrp.prescoVariant]
+              : 'Préscolaire';
+            levelSpan.textContent = variantLbl || 'Préscolaire';
+          } else {
+            levelSpan.textContent = studentCycle
+              ? `${GRADE_LEVEL_LABELS[st.gradeLevel] || GRADE_LEVEL_LABELS[effLevel]} • ${CYCLE_LABELS[studentCycle]}`
+              : 'Niveau à choisir';
+          }
           studentLevel.appendChild(levelSpan);
         }
         if (isMod) {
@@ -705,6 +756,7 @@
 
           const flagTrigger = document.createElement('button');
           flagTrigger.type = 'button';
+          flagTrigger.tabIndex = -1;
           flagTrigger.className = `cell-flag-trigger no-print${currentFlags.length ? ' has-flags' : ''}`;
           flagTrigger.textContent = '•••';
           flagTrigger.title = 'Marqueurs rapides';
@@ -736,18 +788,28 @@
               getStatus: () => {
                 const s = String(rec.scores[asg.id] ?? '').trim().toUpperCase();
                 if (s === 'NR' || s === 'JUST' || s === 'REP') return s;
-                if (s === '-' || (meta && meta.notEvaluated)) return '-';
+                if (asg.isObservation) {
+                  return (meta && meta.notEvaluated === true) ? '-' : '';
+                }
+                if (s === '-') return '-';
                 return '';
               },
               onStatusChange: (statusCode) => {
-                const curStatus = String(rec.scores[asg.id] ?? '').trim().toUpperCase();
+                const curStatus = (asg.isObservation && meta && meta.notEvaluated === true && statusCode === '-')
+                  ? '-'
+                  : String(rec.scores[asg.id] ?? '').trim().toUpperCase();
                 const nextVal = (curStatus === statusCode || statusCode === '') ? '' : statusCode;
                 if (nextVal === '') delete rec.scores[asg.id];
                 else rec.scores[asg.id] = nextVal;
-                if (asg.isObservation && rec.scoreMeta && rec.scoreMeta[asg.id]) {
-                  rec.scoreMeta[asg.id].notEvaluated = (nextVal === '-');
+                if (asg.isObservation) {
+                  rec.scoreMeta = rec.scoreMeta || {};
+                  if (nextVal === '-') {
+                    rec.scoreMeta[asg.id] = { ...(rec.scoreMeta[asg.id] || {}), notEvaluated: true };
+                  } else if (rec.scoreMeta[asg.id]) {
+                    rec.scoreMeta[asg.id].notEvaluated = false;
+                  }
                 }
-                syncLinkedScore(asg, st.id, nextVal);
+                syncLinkedScore(asg, st.id, nextVal === '' ? undefined : nextVal);
                 scheduleAppStateSave();
                 renderGradebookView();
               },
@@ -793,6 +855,7 @@
                 : (Array.isArray(asg.excludedCriteriaIds) ? asg.excludedCriteriaIds : []),
               customRubric: (meta && meta.customRubric) || asg.customRubric || null,
               subjectId: sub.id,
+              isPresco,
               cycle: getStudentCycle(traceEffLvl)
             };
             const traceObsRes = meta ? computeObservableResult(meta.checked, meta.overrideCode, traceCriteria, meta.notEvaluated, traceObsOptions) : null;
@@ -800,11 +863,14 @@
               ? traceObsRes.requiredCriteriaCount
               : getScoredObservableCriteria(traceCriteria).length;
             const hasPartialTrace = !hasScore && !isStatusNR && !isStatusJUST && !isStatusREP && traceObsRes && traceObsRes.hasData;
-            const hasNotEvaluatedTrace = Boolean((meta && meta.notEvaluated) ||
-              (upperRaw === '-' && !(traceObsRes && (traceObsRes.hasEvidence || hasObservationFeedback(meta)))));
+            // #1 : Réserver « Exempté » uniquement aux élèves explicitement marqués non évalués (notEvaluated === true)
+            const hasNotEvaluatedTrace = Boolean(meta && meta.notEvaluated === true);
             const hasFormativeOnlyTrace = !hasScore && !hasPartialTrace && !hasNotEvaluatedTrace && !isStatusNR && !isStatusJUST && !isStatusREP &&
               traceObsRes && (traceObsRes.hasEvidence || hasObservationFeedback(meta));
             const codeStr = (meta && meta.code) ? String(meta.code) : (hasScore ? pctToClosestGradeCode(scoreNumber) : '-');
+            const prescoConstat = isPresco && hasScore && typeof getPreschoolConstatFromCodeOrPct === 'function'
+              ? getPreschoolConstatFromCodeOrPct(codeStr !== '-' ? codeStr : scoreNumber)
+              : null;
             const badgeStyle = isStatusNR
               ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
               : isStatusJUST
@@ -814,12 +880,12 @@
                   : hasNotEvaluatedTrace
                     ? 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200'
                     : hasScore
-                      ? getBadgeColorClasses(codeStr)
+                      ? (prescoConstat ? `ps-constat-pill ${prescoConstat.tone}` : getBadgeColorClasses(codeStr))
                       : hasPartialTrace
                         ? 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200'
                         : hasFormativeOnlyTrace
                           ? 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100'
-                          : 'bg-slate-100 text-slate-400 border-slate-200 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-300';
+                          : 'bg-slate-50 text-slate-500 border-dashed border-slate-300 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-300';
             btnTrace.className = `px-2.5 py-1.5 rounded-lg border text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap ${badgeStyle}`;
             btnTrace.title = isStatusNR
               ? 'Non remis (NR) — exclu de la moyenne en attendant la remise'
@@ -828,15 +894,21 @@
                 : isStatusREP
                   ? 'En reprise (REP) — exclu de la moyenne en attendant la reprise'
                   : hasNotEvaluatedTrace
-                    ? 'Élève coté N/A pour cette trace — cliquez pour modifier son évaluation'
+                    ? (isPresco ? 'Enfant absent ou non observé — cliquez pour modifier' : 'Élève exempté / non évalué — cliquez pour modifier')
                     : hasPartialTrace
-                      ? 'Trace partielle : cliquez pour compléter les critères cotés'
+                      ? 'Trace partielle : cliquez pour compléter les critères'
                       : hasFormativeOnlyTrace
-                        ? 'Rétroaction formative consignée (non comptabilisée dans la moyenne)'
-                        : 'Cliquez pour consulter ou modifier la trace observable de cet élève';
+                        ? 'Observation consignée — cliquez pour consulter ou compléter'
+                        : hasScore && prescoConstat
+                          ? `${prescoConstat.label} — cliquez pour consulter ou modifier l’observation`
+                          : (isPresco ? 'À observer — cliquez pour ouvrir la grille d’observation' : 'À évaluer — cliquez pour ouvrir la grille d’évaluation');
             if (meta && meta.linkedCopy && hasScore) {
-              btnTrace.title = 'Note recopiée d’une autre compétence : remplissez cette grille pour confirmer le résultat.';
-              btnTrace.setAttribute('aria-label', `${st.name}, ${asg.title} : ${codeStr}, ${rawScore} %. Note recopiée d’une autre compétence, grille à remplir.`);
+              btnTrace.title = isPresco
+                ? 'Activité liée d’un autre domaine : cliquez pour observer cet enfant dans ce domaine.'
+                : 'Note recopiée d’une autre compétence : remplissez cette grille pour confirmer le résultat.';
+              btnTrace.setAttribute('aria-label', isPresco && prescoConstat
+                ? `${st.name}, ${asg.title} : ${prescoConstat.label}. Activité liée, à confirmer.`
+                : `${st.name}, ${asg.title} : ${codeStr}, ${rawScore} %. Note recopiée d’une autre compétence, grille à remplir.`);
             }
             btnTrace.innerHTML = isStatusNR
               ? `<span>NR · Non remis</span>`
@@ -845,14 +917,16 @@
                 : isStatusREP
                   ? `<span>REP · En reprise</span>`
                   : hasNotEvaluatedTrace
-                    ? `<span>Exempté</span>`
+                    ? `<span>${isPresco ? 'Non observé' : 'Exempté'}</span>`
                     : hasScore
-                      ? `<span>${escapeHtml(codeStr)} (${escapeHtml(rawScore)}%)${meta && meta.overrideCode ? '<span class="adj-star" title="Note ajustée manuellement par l’enseignant">*</span>' : ''}</span>`
+                      ? (prescoConstat
+                        ? `<span>${escapeHtml(prescoConstat.short)}</span>`
+                        : `<span>${escapeHtml(codeStr)} (${escapeHtml(rawScore)}%)${meta && meta.overrideCode ? '<span class="adj-star" title="Note ajustée manuellement par l’enseignant">*</span>' : ''}</span>`)
                       : hasPartialTrace
                         ? `<span>En cours (${traceObsRes.total}/${scoredTraceCriteriaCount})</span>`
                         : hasFormativeOnlyTrace
-                          ? `<span>Rétroaction</span>`
-                          : `<span>À remplir</span>`;
+                          ? `<span>${isPresco ? 'Note' : 'Rétroaction'}</span>`
+                          : `<span>${isPresco ? 'À observer' : 'À évaluer'}</span>`;
             if (meta && meta.linkedCopy && hasScore) {
               btnTrace.insertAdjacentHTML('beforeend', '<span class="linked-grade-warning" aria-hidden="true">!</span>');
             }
@@ -860,12 +934,106 @@
               openVisualTraceForEditing(asg.id, st.id);
             });
             cellTop.append(btnTrace, flagTrigger);
+          } else if (isPresco) {
+            // #2 : Constat rapide daté au préscolaire (4 constats MEQ + note courte, zéro champ /100)
+            const btnQuick = document.createElement('button');
+            btnQuick.type = 'button';
+            const upperRaw = rawScore.trim().toUpperCase();
+            const isStatusJUST = upperRaw === 'JUST' || upperRaw === 'JUS';
+            const isExempt = upperRaw === '-';
+            const quickConstat = (!isStatusJUST && !isExempt && typeof getPreschoolConstatFromCodeOrPct === 'function')
+              ? getPreschoolConstatFromCodeOrPct(rawScore)
+              : null;
+            const quickNote = (meta && typeof meta.comment === 'string') ? meta.comment.trim() : '';
+            const btnTone = isStatusJUST
+              ? 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100'
+              : isExempt
+                ? 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200'
+                : quickConstat
+                  ? `ps-constat-pill ${quickConstat.tone}`
+                  : 'bg-slate-50 text-slate-500 border-dashed border-slate-300 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-300';
+            btnQuick.className = `px-2.5 py-1.5 rounded-lg border text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap ${btnTone}`;
+            btnQuick.title = quickConstat
+              ? `${quickConstat.label}${quickNote ? ` — « ${quickNote} »` : ''} (cliquer pour modifier)`
+              : (quickNote ? `Note : ${quickNote} — cliquer pour choisir un constat` : 'Cliquer pour choisir un constat MEQ ou ajouter une note');
+            btnQuick.innerHTML = isStatusJUST
+              ? '<span>Absent (justifié)</span>'
+              : isExempt
+                ? '<span>Non observé</span>'
+                : quickConstat
+                  ? `<span>${escapeHtml(quickConstat.short)}${quickNote ? ' · ✎' : ''}</span>`
+                  : (quickNote ? '<span>Note · ✎</span>' : '<span>À observer</span>');
+            btnQuick.addEventListener('click', ev => {
+              const rect = btnQuick.getBoundingClientRect();
+              openPreschoolConstatPicker(ev.clientX || rect.left, ev.clientY || rect.bottom, {
+                title: `${st.name} · ${asg.title || 'Constat rapide'}`,
+                currentRank: quickConstat ? quickConstat.rank : null,
+                note: quickNote,
+                allowNote: true,
+                onPick: (pickedConstat, nextNote) => {
+                  rec.scoreMeta = rec.scoreMeta || {};
+                  const cleanNote = String(nextNote || '').trim();
+                  if (pickedConstat) {
+                    rec.scores[asg.id] = pickedConstat.pct;
+                    rec.scoreMeta[asg.id] = {
+                      ...(rec.scoreMeta[asg.id] || {}),
+                      code: pickedConstat.key,
+                      pct: pickedConstat.pct,
+                      prescoRank: pickedConstat.rank,
+                      comment: cleanNote
+                    };
+                  } else {
+                    delete rec.scores[asg.id];
+                    if (cleanNote) {
+                      rec.scoreMeta[asg.id] = { ...(rec.scoreMeta[asg.id] || {}), comment: cleanNote };
+                      delete rec.scoreMeta[asg.id].code;
+                      delete rec.scoreMeta[asg.id].pct;
+                      delete rec.scoreMeta[asg.id].prescoRank;
+                    } else if (rec.scoreMeta[asg.id]) {
+                      delete rec.scoreMeta[asg.id].code;
+                      delete rec.scoreMeta[asg.id].pct;
+                      delete rec.scoreMeta[asg.id].prescoRank;
+                      delete rec.scoreMeta[asg.id].comment;
+                      if (!Object.keys(rec.scoreMeta[asg.id]).length) delete rec.scoreMeta[asg.id];
+                    }
+                  }
+                  if (Array.isArray(termData.observations)) {
+                    termData.observations = termData.observations.filter(o => !(o.asgId === asg.id && o.studentId === st.id));
+                    if (pickedConstat || cleanNote) {
+                      termData.observations.push({
+                        id: `obs_${asg.id}_${st.id}`,
+                        asgId: asg.id,
+                        studentId: st.id,
+                        subjectId: sub.id,
+                        date: asg.date || new Date().toISOString().slice(0, 10),
+                        traceType: 'Constat rapide',
+                        activity: asg.title || 'Constat rapide',
+                        gradeCode: pickedConstat ? pickedConstat.short : 'Observation',
+                        tags: [],
+                        comment: cleanNote,
+                        strengths: '',
+                        challenges: ''
+                      });
+                    }
+                  }
+                  scheduleAppStateSave();
+                  renderGradebookView();
+                }
+              });
+            });
+            cellTop.append(btnQuick, flagTrigger);
           } else {
             const outOf = getAssignmentOutOf(asg);
+            const formatDisplayScore = val => {
+              const s = String(val ?? '').trim();
+              if (!s) return '';
+              const n = Number(s.replace(',', '.'));
+              return /^\d+(?:[.,]\d+)?$/.test(s) && Number.isFinite(n) ? formatScoreNumber(n) : s;
+            };
             const input = document.createElement('input');
             input.type = 'text';
             input.placeholder = `/${formatScoreNumber(outOf)}`;
-            input.value = rawScore;
+            input.value = formatDisplayScore(rawScore);
             input.setAttribute('data-score-asg', asg.id);
             input.setAttribute('data-score-stu', st.id);
             const pctPill = document.createElement('span');
@@ -889,26 +1057,26 @@
             };
             const updateInputStyle = () => {
               const val = String(rec.scores[asg.id] ?? '').trim().toUpperCase();
-              input.classList.remove('bg-amber-50', 'text-amber-800', 'border-amber-300',
+              input.classList.remove('bg-amber-50', 'text-amber-800', 'border-amber-300', 'gb-score-nr',
                                      'bg-blue-50', 'text-blue-800', 'border-blue-200',
                                      'bg-purple-50', 'text-purple-800', 'border-purple-200',
                                      'bg-slate-100', 'text-slate-400', 'border-slate-200',
                                      'bg-white', 'text-slate-900', 'border-slate-300');
               if (val === 'NR') {
-                input.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-300');
-                input.title = "Non remis — exclu du calcul en attendant la remise";
+                input.classList.add('gb-score-nr', 'bg-amber-50', 'text-amber-800', 'border-amber-300');
+                input.title = 'Non remis (NR) — suivi requis · exclu de la moyenne en attendant la remise';
               } else if (val === 'JUST') {
                 input.classList.add('bg-blue-50', 'text-blue-800', 'border-blue-200');
-                input.title = "Absence justifiée / motivée — exclu du calcul de la moyenne";
+                input.title = 'Absence justifiée / motivée (JUST ou ABS) — exclu du calcul de la moyenne';
               } else if (val === 'REP') {
                 input.classList.add('bg-purple-50', 'text-purple-800', 'border-purple-200');
-                input.title = "En reprise — exclu du calcul en attendant la nouvelle note";
+                input.title = 'En reprise (REP) — exclu du calcul en attendant la nouvelle note';
               } else if (val === '-') {
                 input.classList.add('bg-slate-100', 'text-slate-400', 'border-slate-200');
-                input.title = "Non évalué / dispensé";
+                input.title = 'Non évalué / dispensé';
               } else {
                 input.classList.add('bg-white', 'text-slate-900', 'border-slate-300');
-                input.title = `Entrez une note de 0 à ${formatScoreNumber(outOf)}, ou NR (non remis), JUST (justifié), REP (en reprise), - (non évalué)`;
+                input.title = `Entrez une note de 0 à ${formatScoreNumber(outOf)}, ou NR (non remis), JUST / ABS (absence justifiée), REP (en reprise), - (non évalué)`;
               }
             };
             input.inputMode = 'decimal';
@@ -946,10 +1114,10 @@
             input.addEventListener('blur', () => {
               const parsed = parsePercentageInput(input.value, outOf);
               if (!parsed.valid) {
-                input.value = rec.scores[asg.id] === undefined ? '' : String(rec.scores[asg.id]);
-                showToast(`La note doit être entre 0 et ${formatScoreNumber(outOf)}, ou un statut : NR (non remis), JUST (justifié), REP (en reprise), - (non évalué).`);
+                input.value = rec.scores[asg.id] === undefined ? '' : formatDisplayScore(rec.scores[asg.id]);
+                showToast(`La note doit être entre 0 et ${formatScoreNumber(outOf)}, ou un statut : NR (non remis), JUST / ABS (justifié), REP (en reprise), - (non évalué).`);
               } else if (!parsed.empty) {
-                input.value = parsed.value;
+                input.value = formatDisplayScore(parsed.value);
               }
               input.setAttribute('aria-invalid', 'false');
               refreshPct();
@@ -972,37 +1140,38 @@
           tr.appendChild(td);
         });
 
-        // 3. Barème button
-        const tdBareme = document.createElement('td');
-        tdBareme.className = 'p-2 text-center border-r border-slate-100 gb-col-bareme';
-        const btnBareme = document.createElement('button');
-        btnBareme.type = 'button';
-        const barBadgeClass = summary.baremeRes.hasFinalGrade
-          ? getBadgeColorClasses(summary.baremeRes.code)
-          : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-indigo-50 hover:text-indigo-700';
-        btnBareme.className = `px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap ${barBadgeClass}`;
-        btnBareme.title = 'Ouvrir la grille Jugement professionnel — Barème et repères';
-        btnBareme.innerHTML = summary.baremeRes.hasFinalGrade
-          ? `<span>${summary.baremeRes.code} (${summary.baremeRes.pct}%)${rec.baremeOverrideCode ? '<span class="adj-star" title="Note ajustée manuellement par l’enseignant">*</span>' : ''}</span>`
-          : summary.baremeRes.hasData
-            ? `<span>En cours (${summary.baremeRes.total}/${BAREME_ECOLE_ROWS.length})</span>`
-            : `<span>Repères</span>`;
-        btnBareme.addEventListener('click', () => {
-          navigateToView('viewBareme', () => {
-            appState.selectedStudentId = st.id;
+        // 3 & 4. Barème + Moyenne Travaux (masqués au préscolaire natif)
+        if (!isPresco) {
+          const tdBareme = document.createElement('td');
+          tdBareme.className = 'p-2 text-center border-r border-slate-100 gb-col-bareme';
+          const btnBareme = document.createElement('button');
+          btnBareme.type = 'button';
+          const barBadgeClass = summary.baremeRes.hasFinalGrade
+            ? getBadgeColorClasses(summary.baremeRes.code)
+            : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-indigo-50 hover:text-indigo-700';
+          btnBareme.className = `px-2 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap ${barBadgeClass}`;
+          btnBareme.title = 'Ouvrir la grille Jugement professionnel — Barème et repères';
+          btnBareme.innerHTML = summary.baremeRes.hasFinalGrade
+            ? `<span>${summary.baremeRes.code} (${summary.baremeRes.pct}%)${rec.baremeOverrideCode ? '<span class="adj-star" title="Note ajustée manuellement par l’enseignant">*</span>' : ''}</span>`
+            : summary.baremeRes.hasData
+              ? `<span>${summary.baremeRes.total}/${BAREME_ECOLE_ROWS.length}</span>`
+              : `<span>Repères</span>`;
+          btnBareme.addEventListener('click', () => {
+            navigateToView('viewBareme', () => {
+              appState.selectedStudentId = st.id;
+            });
           });
-        });
-        tdBareme.appendChild(btnBareme);
-        tr.appendChild(tdBareme);
+          tdBareme.appendChild(btnBareme);
+          tr.appendChild(tdBareme);
 
-        // 4. Moyenne Travaux
-        const tdAvg = document.createElement('td');
-        tdAvg.className = 'p-2 text-center font-bold text-slate-800 border-r border-slate-100 whitespace-nowrap gb-col-avg';
-        tdAvg.id = `cell_avg_${st.id}`;
-        tdAvg.innerHTML = renderAssignmentAverage(summary);
-        tr.appendChild(tdAvg);
+          const tdAvg = document.createElement('td');
+          tdAvg.className = 'p-2 text-center font-bold text-slate-800 border-r border-slate-100 whitespace-nowrap gb-col-avg';
+          tdAvg.id = `cell_avg_${st.id}`;
+          tdAvg.innerHTML = renderAssignmentAverage(summary);
+          tr.appendChild(tdAvg);
+        }
 
-        // 5. Note finale : bouton unique et clair (sans faux champ texte lecture seule)
+        // 5. Note finale (primaire) OU Constat de l'étape (préscolaire natif)
         const tdFinal = document.createElement('td');
         tdFinal.className = 'p-2 text-center border-r border-slate-100 gb-col-final';
         const finalWrap = document.createElement('div');
@@ -1012,56 +1181,94 @@
         badgeFinal.type = 'button';
         badgeFinal.id = `cell_final_badge_${st.id}`;
         const isFinalAdjusted = rec.finalJudgmentOverride !== '';
-        badgeFinal.title = isFinalAdjusted
-          ? `Note finale ajustée manuellement${summary.autoCombinedPct !== null ? ` (calcul auto : ${summary.autoCombinedPct} %)` : ''} — cliquer pour modifier`
-          : 'Cliquer pour ajuster la note finale';
-        badgeFinal.setAttribute('aria-label', `Modifier la note finale de ${st.name}`);
-        badgeFinal.className = `final-grade-btn final-grade-btn--unified px-2.5 py-1 rounded-lg border text-xs font-extrabold whitespace-nowrap cursor-pointer ${getBadgeColorClasses(summary.finalLetter)}`;
-        badgeFinal.textContent = summary.finalPct !== null
-          ? `${summary.finalLetter} · ${summary.finalPct} %${isFinalAdjusted ? '*' : ''}`
-          : 'Choisir';
-        const openFinalPicker = (ev) => {
-          const r = badgeFinal.getBoundingClientRect();
-          const x = ev && ev.clientX ? ev.clientX : r.left;
-          const y = ev && ev.clientY ? ev.clientY : r.bottom;
-          const liveSummary = computeStudentSubjectSummary(appState.activeTerm, sub.id, st.id);
-          openGradePicker(x, y, {
-            current: rec.finalJudgmentOverride !== '' ? liveSummary.finalLetter : null,
-            autoPct: liveSummary.autoCombinedPct,
-            onPick: (g) => {
-              rec.finalJudgmentOverride = g ? g.pct : '';
-              updateGradebookRowSummaryOnly();
-              notifyUpdate(g ? `Note finale de ${st.name} : ${g.code} (${g.pct}%)` : `Note finale de ${st.name} : calcul automatique`);
-            }
+        if (isPresco) {
+          const finalConstat = typeof getPreschoolConstatFromCodeOrPct === 'function'
+            ? getPreschoolConstatFromCodeOrPct(summary.finalPct)
+            : null;
+          badgeFinal.title = finalConstat
+            ? `${finalConstat.label}${isFinalAdjusted ? ' (choisi manuellement)' : ' (suggéré selon vos traces)'} — cliquer pour choisir le constat`
+            : 'Cliquer pour choisir le constat de l’étape (4 constats MEQ)';
+          badgeFinal.setAttribute('aria-label', `Modifier le constat de l’étape de ${st.name}`);
+          badgeFinal.className = `final-grade-btn final-grade-btn--unified px-2.5 py-1 rounded-lg border text-xs font-extrabold whitespace-nowrap cursor-pointer ${finalConstat ? `ps-constat-pill ${finalConstat.tone}` : 'grade-badge grade-badge-neutral'}`;
+          badgeFinal.textContent = finalConstat
+            ? `${finalConstat.short}${isFinalAdjusted ? '*' : ''}`
+            : 'Choisir';
+          badgeFinal.addEventListener('click', (ev) => {
+            const r = badgeFinal.getBoundingClientRect();
+            const liveSummary = computeStudentSubjectSummary(appState.activeTerm, sub.id, st.id);
+            const autoC = typeof getPreschoolConstatFromCodeOrPct === 'function' ? getPreschoolConstatFromCodeOrPct(liveSummary.autoCombinedPct) : null;
+            const curC = rec.finalJudgmentOverride !== '' && typeof getPreschoolConstatFromCodeOrPct === 'function'
+              ? getPreschoolConstatFromCodeOrPct(liveSummary.finalPct)
+              : null;
+            openPreschoolConstatPicker(ev.clientX || r.left, ev.clientY || r.bottom, {
+              title: `Constat de l’étape — ${st.name}`,
+              currentRank: curC ? curC.rank : null,
+              autoRank: autoC ? autoC.rank : null,
+              allowNote: false,
+              onPick: (picked) => {
+                rec.finalJudgmentOverride = picked ? picked.pct : '';
+                updateGradebookRowSummaryOnly();
+                notifyUpdate(picked ? `Constat de ${st.name} : ${picked.label}` : `Constat de ${st.name} : tendance automatique`);
+              }
+            });
           });
-        };
-        badgeFinal.addEventListener('click', openFinalPicker);
+        } else {
+          badgeFinal.title = isFinalAdjusted
+            ? `Note finale ajustée manuellement${summary.autoCombinedPct !== null ? ` (calcul auto : ${summary.autoCombinedPct} %)` : ''} — cliquer pour modifier`
+            : 'Cliquer pour ajuster la note finale';
+          badgeFinal.setAttribute('aria-label', `Modifier la note finale de ${st.name}`);
+          badgeFinal.className = `final-grade-btn final-grade-btn--unified px-2 py-1 rounded-lg border text-xs font-extrabold whitespace-nowrap cursor-pointer ${getBadgeColorClasses(summary.finalLetter)}`;
+          badgeFinal.textContent = summary.finalPct !== null
+            ? `${summary.finalLetter} · ${summary.finalPct} %${isFinalAdjusted ? '*' : ''}`
+            : 'Choisir';
+          const openFinalPicker = (ev) => {
+            const r = badgeFinal.getBoundingClientRect();
+            const x = ev && ev.clientX ? ev.clientX : r.left;
+            const y = ev && ev.clientY ? ev.clientY : r.bottom;
+            const liveSummary = computeStudentSubjectSummary(appState.activeTerm, sub.id, st.id);
+            openGradePicker(x, y, {
+              current: rec.finalJudgmentOverride !== '' ? liveSummary.finalLetter : null,
+              autoPct: liveSummary.autoCombinedPct,
+              onPick: (g) => {
+                rec.finalJudgmentOverride = g ? g.pct : '';
+                updateGradebookRowSummaryOnly();
+                notifyUpdate(g ? `Note finale de ${st.name} : ${g.code} (${g.pct}%)` : `Note finale de ${st.name} : calcul automatique`);
+              }
+            });
+          };
+          badgeFinal.addEventListener('click', openFinalPicker);
+        }
 
         finalWrap.appendChild(badgeFinal);
         tdFinal.appendChild(finalWrap);
         tr.appendChild(tdFinal);
 
-        // 6. Comment input + Banque de commentaires button
+        // 6. Comment input + Banque de commentaires button (repliable en mode Vue saisie)
         const tdComm = document.createElement('td');
         tdComm.className = 'p-2 gb-col-comment';
         const commWrap = document.createElement('div');
-        commWrap.className = 'comment-cell-wrap';
+        commWrap.className = `comment-cell-wrap${isGradingCompact ? ' is-compact' : ''}`;
+        const hasCommentText = Boolean(rec.comment && String(rec.comment).trim());
         const inputComm = document.createElement('input');
         inputComm.type = 'text';
         inputComm.autocomplete = 'off';
         inputComm.placeholder = 'Commentaire au bulletin…';
         inputComm.value = rec.comment || '';
         inputComm.id = `cell_comm_${st.id}`;
-        inputComm.className = 'w-full px-2 py-1 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500';
+        inputComm.className = `w-full px-2 py-1 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500${isGradingCompact ? ' hidden' : ''}`;
         inputComm.addEventListener('input', (e) => {
           rec.comment = e.target.value;
         });
         const btnCb = document.createElement('button');
         btnCb.type = 'button';
-        btnCb.className = 'btn-open-cb no-print';
-        btnCb.title = 'Ouvrir la banque et l’assistant de commentaires';
+        btnCb.className = `btn-open-cb no-print${isGradingCompact && hasCommentText ? ' has-comment' : ''}`;
+        btnCb.title = hasCommentText && isGradingCompact
+          ? `Commentaire rédigé — cliquer pour lire ou modifier : ${String(rec.comment).slice(0, 90)}`
+          : 'Ouvrir la banque et l’assistant de commentaires';
         btnCb.setAttribute('aria-label', `Ouvrir la banque de commentaires pour ${st.name}`);
-        btnCb.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg><span>Banque</span>`;
+        btnCb.innerHTML = isGradingCompact
+          ? `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg>${hasCommentText ? '<span class="cb-compact-dot" aria-hidden="true"></span>' : ''}`
+          : `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg><span>Banque</span>`;
         btnCb.addEventListener('click', () => {
           openCommentBankModal(st.id, sub.id, appState.activeTerm);
         });

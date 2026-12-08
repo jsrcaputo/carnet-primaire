@@ -6,6 +6,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; frame-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="no-referrer" />
   <title>Carnet de notes - 2026/2027</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='2' y='2' width='24' height='24' rx='6.5' fill='%231d4ed8'/%3E%3Crect x='6.5' y='7' width='6.5' height='4' rx='1.5' fill='%23ffffff' fill-opacity='.9'/%3E%3Crect x='15' y='7' width='6.5' height='4' rx='1.5' fill='%2393c5fd'/%3E%3Crect x='6.5' y='13' width='6.5' height='4' rx='1.5' fill='%23bfdbfe'/%3E%3Cpath d='M15.4 15.2l1.8 1.8 3.8-4.1' fill='none' stroke='%2386efac' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='6.5' y='19' width='11' height='2.6' rx='1.3' fill='%23ffffff' fill-opacity='.85'/%3E%3C/svg%3E" />
+  <link rel="shortcut icon" href="favicon.ico" />
   <script src="carnet-test/js/init-theme.js"></script>
   <link rel="stylesheet" href="carnet-test/css/tailwind.css">
   <link rel="stylesheet" href="carnet-test/css/base.css">
@@ -125,7 +127,7 @@
         <nav id="testReportNavigation" class="test-sidebar-nav" aria-label="Bulletin"></nav>
       </section>
       <section class="test-sidebar-section">
-        <h2 class="test-sidebar-label">Matières</h2>
+        <h2 id="sidebarSubjectsHeading" class="test-sidebar-label">Matières</h2>
         <nav id="testSubjectNavigation" aria-label="Matières et compétences">
           <div id="subjectSubTabsContainer" class="hidden no-print flex flex-wrap items-center gap-1.5" aria-label="Compétences de la matière"></div>
         </nav>
@@ -173,6 +175,9 @@
 
         <!-- ÉTAPE 1, 2, 3 + BULLETIN GLOBAL -->
         <div class="flex flex-wrap items-center gap-2 sm:mr-6">
+          <button id="btnToggleSidebarCollapse" type="button" class="desktop-sidebar-toggle hdr-icobtn" aria-label="Replier le menu latéral" aria-pressed="false" aria-controls="appSidebar" title="Replier le menu latéral pour gagner de la largeur">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+          </button>
           <button id="btnMobileSidebarToggle" type="button" class="mobile-sidebar-toggle" aria-label="Ouvrir le menu de navigation" aria-expanded="false" aria-controls="appSidebar">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
             <span>Menu</span>
@@ -186,7 +191,7 @@
             <button id="btnStudentSearch" type="button" aria-label="Ouvrir la fiche d’un élève" title="Ouvrir la fiche d’un élève">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
             </button>
-            <input id="headerStudentSearch" type="text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="studentSearchDropdown" aria-label="Ouvrir la fiche d’un élève" placeholder="Ouvrir la fiche d’un élève…">
+            <input id="headerStudentSearch" type="text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="studentSearchDropdown" aria-label="Ouvrir la fiche d’un élève" title="Rechercher un élève (Ctrl+K ou /)" placeholder="Ouvrir la fiche d’un élève… (Ctrl+K)">
             <div id="studentSearchDropdown" class="student-search-dropdown hidden" role="listbox" aria-label="Élèves correspondants"></div>
             <div id="studentSearchMessage" aria-live="polite"></div>
           </div>
@@ -212,12 +217,12 @@
             </button>
             <div id="printMenu" class="print-menu hidden no-print" role="menu" aria-label="Options d’impression"></div>
           </div>
-          <button id="btnExportExcel" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-white shadow-2xs cursor-pointer" aria-label="Exporter ce groupe en Excel" title="Exporter le groupe affiché en fichier Excel (.xlsx)">
+          <button id="btnExportExcel" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-white shadow-2xs cursor-pointer" aria-label="Exporter ce groupe en Excel" title="Exporter le groupe affiché en fichier Excel (.xlsx) — pour consulter ou imprimer">
             <svg class="hdr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 10h17M3.5 15h17M10 4v16"/></svg>
-            <span>Excel</span>
+            <span>Exporter Excel</span>
           </button>
 
-          <button id="btnExportJSON" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer" aria-label="Sauvegarder le carnet" title="Sauvegarder votre carnet sur cet appareil">
+          <button id="btnExportJSON" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer" aria-label="Sauvegarder le carnet" title="Sauvegarder votre carnet sur cet appareil (Ctrl+S)">
             <svg class="hdr-ico ico-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3"/><rect x="7.5" y="13" width="9" height="6" rx="1"/></svg>
             <span>Sauvegarder</span>
           </button>
@@ -227,6 +232,7 @@
           </button>
           <input id="inputImportJSON" type="file" accept=".json,application/json" class="hidden" />
           <button id="fileSyncStatus" type="button" class="file-sync-status" data-status="unlinked" role="status" aria-live="polite" title="Cliquer pour sauvegarder votre carnet">À sauvegarder</button>
+          <button id="btnTopbarBackupHelp" type="button" class="topbar-backup-help-btn" aria-label="Comment fonctionne la sauvegarde ?" title="Comment fonctionne la sauvegarde ?">?</button>
 
         </div>
 
@@ -257,6 +263,16 @@
                 </span>
                 <span class="sp-switch">
                   <input type="checkbox" role="switch" data-pref-check="coloredColumns">
+                  <span class="sp-switch-track" aria-hidden="true"></span>
+                </span>
+              </label>
+              <label class="sp-row sp-color-columns-toggle">
+                <span class="sp-toggle-copy">
+                  <span class="sp-toggle-label">Inclure les MOD. dans la moyenne</span>
+                  <small>Exclus par défaut de la moyenne du groupe</small>
+                </span>
+                <span class="sp-switch">
+                  <input id="spIncludeModAverage" type="checkbox" role="switch" data-pref-check="includeModifiedInAverage">
                   <span class="sp-switch-track" aria-hidden="true"></span>
                 </span>
               </label>
@@ -300,9 +316,20 @@
                 </div>
               </div>
               <div class="sp-title" style="margin-top:.65rem">Sauvegarde</div>
+              <label class="sp-row sp-color-columns-toggle">
+                <span class="sp-toggle-copy">
+                  <span class="sp-toggle-label">Mode appareil personnel</span>
+                  <small id="spPersonalDraftHint">Mode poste partagé — aucune donnée d’élève n’est conservée à la fermeture.</small>
+                </span>
+                <span class="sp-switch">
+                  <input id="spPersonalDeviceDraft" type="checkbox" role="switch" data-pref-check="personalDeviceDraft">
+                  <span class="sp-switch-track" aria-hidden="true"></span>
+                </span>
+              </label>
               <div class="sp-backup-actions">
                 <button id="btnSettingsEncryptedBackup" type="button" class="sort-btn">Sauvegarde avec mot de passe…</button>
                 <button id="btnUnlinkJSON" type="button" class="sort-btn" disabled hidden>Délier le fichier</button>
+                <button id="btnClearPersonalDraft" type="button" class="sort-btn" hidden>Effacer le brouillon local</button>
                 <button id="btnSettingsBackupHelp" type="button" class="sp-backup-help-link">Comment fonctionne la sauvegarde ?</button>
               </div>
               <p id="backupEncryptionNotice" class="sp-backup-notice" aria-live="polite">Vos données restent sur votre appareil : cliquez sur Sauvegarder avant de fermer la page.</p>
@@ -371,7 +398,7 @@
               </span>
               <h1>Carnet de notes</h1>
               <span class="home-year-pill">2026-2027</span>
-              <span class="home-edition">Édition primaire</span>
+              <span class="home-edition">Édition préscolaire et primaire</span>
             </div>
             <nav class="home-portal-links" aria-label="Informations et aide">
               <button id="homeBtnReturnDashboard" type="button" hidden>Revenir au tableau de bord</button>
@@ -391,12 +418,20 @@
             </div>
           </div>
 
+          <div id="homePersonalDraftNotice" class="home-legacy-banner home-personal-draft-banner hidden" role="status">
+            <p>Un brouillon local (mode appareil personnel) est disponible sur cet appareil.</p>
+            <div class="home-legacy-actions">
+              <button id="homeBtnRestorePersonalDraft" type="button" class="home-btn home-btn-primary home-btn-sm">Reprendre mon brouillon</button>
+              <button id="homeBtnDismissPersonalDraft" type="button" class="home-btn home-btn-secondary home-btn-sm">Effacer</button>
+            </div>
+          </div>
+
           <section class="home-hero" aria-labelledby="homeWelcomeTitle">
             <div class="home-welcome">
               <div class="home-welcome-copy">
                 <h2 id="homeWelcomeTitle">Évaluez, simplement</h2>
                 <p class="home-welcome-sub">
-                  <span>Grilles d’évaluation, observations et commentaires au primaire.</span>
+                  <span>Grilles d’évaluation, observations et commentaires au préscolaire et au primaire.</span>
                   <span>Sans compte — vos données restent sur votre appareil.</span>
                 </p>
               </div>
@@ -552,7 +587,19 @@
                       <ul class="home-updates-list">
                         <li class="home-updates-item">
                           <span class="home-updates-marker" aria-hidden="true"></span>
-                          <p><strong>Sauvegarde unifiée et en direct</strong> — Modifier une grille d’évaluation met le carnet à jour instantanément ; cliquer sur <em>Sauvegarder</em> (ou <em>Ctrl+S</em>) enregistre tout en un seul clic, avec le nom du fichier actif affiché en haut.</p>
+                          <p><strong>Préscolaire entièrement adapté</strong> — Parcours qualitatif sans pourcentage ni lettres : grilles à 4 constats du Programme-cycle, suivis (PI, orthophonie, TES…) et <em>Note d’observation rapide</em> sur le vif.</p>
+                        </li>
+                        <li class="home-updates-item">
+                          <span class="home-updates-marker" aria-hidden="true"></span>
+                          <p><strong>Confort d’écran et classes multi-niveaux</strong> — Menu latéral repliable, <em>Vue saisie</em> compacte, pilules 1-clic <em>3e | 4e</em>, moyennes par niveau (hors bulletins modifiés) et <em>Tableau rapide</em> dans les grilles.</p>
+                        </li>
+                        <li class="home-updates-item">
+                          <span class="home-updates-marker" aria-hidden="true"></span>
+                          <p><strong>Commentaires et impression</strong> — Pronom <em>Il / Elle / Iel</em> mémorisé, rappel de vos observations et <em>Mes phrases</em> favorites dans la banque, <em>Aperçu avant impression</em> avec nombre de pages.</p>
+                        </li>
+                        <li class="home-updates-item">
+                          <span class="home-updates-marker" aria-hidden="true"></span>
+                          <p><strong>Sauvegarde plus claire</strong> — Mise à jour en direct des grilles, bouton d’aide <em>?</em> près du statut, <em>Ouvrir</em> et <em>Exporter Excel</em>, et <em>Mode appareil personnel</em> facultatif dans les Options.</p>
                         </li>
                       </ul>
                     </div>
@@ -670,6 +717,9 @@
             <h2 id="dashTitle" class="dash-title">Bilan de classe</h2>
           </div>
           <div class="dash-header-controls">
+            <button id="btnDashQuickNote" type="button" class="dash-quick-note-btn" title="Consigner une observation rapide datée (ateliers, jeux, classe)">
+              <span>＋ Note rapide</span>
+            </button>
             <div class="dash-term-picker" role="group" aria-label="Étape affichée dans le bilan">
               <button type="button" data-dash-term="1" aria-pressed="false">Étape 1</button>
               <button type="button" data-dash-term="2" aria-pressed="false">Étape 2</button>
@@ -706,7 +756,7 @@
             <div class="dash-empty-copy">
               <h4>Votre groupe est prêt à démarrer</h4>
               <ol>
-                <li>Ajoutez vos élèves et choisissez leur niveau scolaire (avec des prénoms ou initiales anonymisés).</li>
+                <li>Ajoutez vos élèves (un à la fois ou en collant votre liste de classe).</li>
                 <li>Créez une première évaluation ou une grille d’observation dans une compétence.</li>
                 <li>Enregistrez une copie sur votre appareil avec <strong>Sauvegarder</strong> dans la barre du haut.</li>
               </ol>
@@ -802,6 +852,10 @@
             <button id="btnAddVisualTraceFromGb" type="button" class="new-eval-choice-btn" title="Remplir une grille d’observation">
               <strong id="btnAddVisualTraceLabel">Grille d’observation</strong>
               <small id="btnAddVisualTraceSub">Critères à cocher directement à l’écran</small>
+            </button>
+            <button id="btnQuickNoteFromGb" type="button" class="new-eval-choice-btn" title="Noter une observation rapide datée sur le vif">
+              <strong>Note d’observation rapide</strong>
+              <small>Force, défi ou remarque datée en 3 clics</small>
             </button></div>
           </div>
           <div class="gradebook-metrics">
@@ -836,6 +890,10 @@
               </div>
             </div>
             <button id="btnWeightMode" type="button" aria-expanded="false" aria-controls="weightControls">Pondération (%)</button>
+            <div class="gb-density-toggle no-print" role="group" aria-label="Affichage du tableau">
+              <button type="button" data-gb-density="full" class="is-active" aria-pressed="true" title="Afficher les commentaires directement dans le tableau">Vue bulletin</button>
+              <button type="button" data-gb-density="grading" aria-pressed="false" title="Replier les commentaires en icône pour voir plus d’évaluations à la fois">Vue saisie</button>
+            </div>
             <span id="weightWarningBanner" class="hidden px-2 py-0.5 rounded-md text-[11px] font-bold bg-red-100 text-red-800 border border-red-300" role="alert">
               Total : <span id="weightTotalVal">0</span> % / 100 %
             </span>
@@ -1062,7 +1120,8 @@
               <div class="qo-progress-track" aria-hidden="true"><div id="qoProgressFill" class="qo-progress-fill" style="width:0%"></div></div>
               <div class="gr-student-view-toggle qo-student-view-toggle" role="group" aria-label="Affichage des élèves">
                 <button type="button" data-qo-student-view="single" class="is-active" aria-pressed="true" aria-label="Afficher un élève à la fois" title="Afficher un élève à la fois">Un élève</button>
-                <button type="button" data-qo-student-view="grid" aria-pressed="false" aria-label="Afficher tous les élèves" title="Afficher tous les élèves en grille">Tous les élèves</button>
+                <button type="button" data-qo-student-view="grid" aria-pressed="false" aria-label="Afficher la barre d’élèves" title="Afficher la barre d’élèves au-dessus de la grille">Barre d’élèves</button>
+                <button type="button" data-qo-student-view="table" aria-pressed="false" aria-label="Afficher la grille rapide en tableau" title="Coter toute la classe d’un coup (élèves × critères)">Tableau</button>
               </div>
               <button id="btnQoToggleRoster" type="button" class="qo-roster-toggle" aria-expanded="false" aria-controls="qoStudentBox">
                 <span>Changer d’élève</span>
@@ -1084,7 +1143,11 @@
         </div>
       </div>
 
+      <!-- Vue Tableau rapide (élèves × critères #18) -->
+      <div id="qoQuickMatrixWrap" class="qo-quick-matrix-wrap bg-white rounded-xl border border-slate-200 p-4 shadow-xs hidden no-print"></div>
+
       <!-- Étape 2 : Grille d'évaluation de l'élève actif -->
+      <div id="qoSingleRubricWrap" class="space-y-3.5">
       <div id="observationPrintGrid" class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-3">
         <div class="qo-rubric-toolbar">
           <div class="qo-rubric-summary bg-indigo-950 text-white p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -1101,6 +1164,8 @@
             </div>
           </div>
         </div>
+
+        <div id="qoModCycleSwitchBanner" class="qo-mod-switch-banner hidden no-print" role="status"></div>
 
         <!-- Fluid 5-Column Subject Rubric Table (1 Choice Per Row, Printable) -->
         <div id="qoMatrixScrollWrap" class="observation-matrix w-full overflow-x-auto custom-scrollbar" tabindex="0" role="region" aria-label="Grille d'évaluation">
@@ -1138,8 +1203,9 @@
         <details class="qo-info-disclosure no-print">
           <summary><span class="qo-info-dot" aria-hidden="true">i</span> À propos de cette grille</summary>
           <p id="qoInspirationCaption" class="qo-help-note">Grille locale inspirée des cadres MEQ conçue pour évaluer les apprentissages selon les attentes et le contexte.</p>
+          <p class="qo-help-note mt-1">Raccourcis clavier discrets : touches <strong>1 à 5</strong> (ou <strong>1 à 4</strong> au préscolaire) pour coter les critères, <strong>Alt + ← / →</strong> pour changer d’élève.</p>
         </details>
-        <p id="prescoRubricNotice" class="hidden qo-help-note">Préscolaire : le bulletin utilise quatre constats qualitatifs, sans pourcentage officiel. Dans cette grille locale, A et B correspondent au même constat « se développe très bien »; C, D et E correspondent respectivement à « adéquatement », « avec certaines difficultés » et « avec des difficultés importantes ». La cote et le pourcentage calculés ici ne sont pas un constat ministériel : utilisez vos observations et votre jugement pour le bulletin.</p>
+        <p id="prescoRubricNotice" class="hidden qo-help-note">Préscolaire : cette grille qualitative utilise les quatre constats officiels du Programme-cycle de l’éducation préscolaire, sans note chiffrée ni pourcentage. Le constat suggéré soutient votre jugement professionnel pour le bulletin.</p>
         <p id="firstCycleExplorationNotice" class="hidden qo-help-note">Au 1er cycle, cette grille est un outil local d’exploration : le cadre d’évaluation de cette discipline vise les 2e et 3e cycles. La cote affichée ici n’est pas un résultat disciplinaire ministériel pour le 1er cycle.</p>
       </div>
 
@@ -1186,6 +1252,7 @@
           </div>
         </div>
       </aside>
+      </div>
 
     </section>
 
@@ -1458,6 +1525,7 @@
           </div>
         </div>
 
+        <div id="grLevelFilterBar" class="gr-level-filter-bar hidden" role="group" aria-label="Filtrer par niveau scolaire"></div>
         <div id="grStudentBand" class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 w-full">
           <!-- Populated dynamically -->
         </div>
@@ -1508,14 +1576,23 @@
       <button id="btnCloseStudentDiffHelp" type="button" class="backup-dialog-close" aria-label="Fermer">×</button>
     </div>
     <div class="backup-help-content">
-      <h4>Plan d’intervention (PI) et adaptation</h4>
-      <p><strong>Plan d’intervention :</strong> démarche concertée visant à soutenir un élève qui rencontre des obstacles dans ses apprentissages ou son adaptation scolaire. Les mesures détaillées demeurent dans le document officiel du PI de l’école.</p>
-      <p><strong>Adaptation :</strong> on ajuste les moyens ou les conditions pour répondre aux besoins de l’élève, <strong>sans changer les attentes du PFEQ</strong> (ex. temps supplémentaire, outil d’aide compatible avec ce qui est évalué). Le bulletin demeure celui de son année scolaire.</p>
-      <h4>Bulletin modifié (modification des attentes)</h4>
-      <p><strong>Modification :</strong> on change les exigences du PFEQ pour une ou plusieurs matières (ex. évaluer selon les attentes d’un niveau ou d’un cycle antérieur). Ce n’est pas simplement une tâche plus courte ou un outil différent.</p>
-      <p>La modification est exceptionnelle : elle découle d’une analyse concertée dans le cadre du plan d’intervention et peut avoir des répercussions sur le parcours scolaire et la communication des résultats. Dans le carnet, cocher <em>Bulletin modifié</em> permet d’afficher les bonnes grilles et échelles pour les matières concernées.</p>
-      <p class="backup-help-tip">La flexibilité pédagogique (offerte au quotidien à tous), l’adaptation et la modification ne forment pas une suite obligatoire d’étapes. Vérifiez toujours les règles applicables avec votre équipe-école.</p>
-      <p><a class="text-indigo-600 underline" href="https://cdn-contenu.quebec.ca/cdn-contenu/education/pfeq/ressources-pedagogiques/Differencitation-pedago-outil-complementaire3.pdf" target="_blank" rel="noopener noreferrer">MEQ — outil sur l’adaptation et la modification ↗</a></p>
+      <div id="studentDiffHelpPrimary">
+        <h4>Plan d’intervention (PI) et adaptation</h4>
+        <p><strong>Plan d’intervention :</strong> démarche concertée visant à soutenir un élève qui rencontre des obstacles dans ses apprentissages ou son adaptation scolaire. Les mesures détaillées demeurent dans le document officiel du PI de l’école.</p>
+        <p><strong>Adaptation :</strong> on ajuste les moyens ou les conditions pour répondre aux besoins de l’élève, <strong>sans changer les attentes du PFEQ</strong> (ex. temps supplémentaire, outil d’aide compatible avec ce qui est évalué). Le bulletin demeure celui de son année scolaire.</p>
+        <h4>Bulletin modifié (modification des attentes)</h4>
+        <p><strong>Modification :</strong> on change les exigences du PFEQ pour une ou plusieurs matières (ex. évaluer selon les attentes d’un niveau ou d’un cycle antérieur). Ce n’est pas simplement une tâche plus courte ou un outil différent.</p>
+        <p>La modification est exceptionnelle : elle découle d’une analyse concertée dans le cadre du plan d’intervention et peut avoir des répercussions sur le parcours scolaire et la communication des résultats. Dans le carnet, cocher <em>Bulletin modifié</em> permet d’afficher les bonnes grilles et échelles pour les matières concernées.</p>
+        <p class="backup-help-tip">La flexibilité pédagogique (offerte au quotidien à tous), l’adaptation et la modification ne forment pas une suite obligatoire d’étapes. Vérifiez toujours les règles applicables avec votre équipe-école.</p>
+        <p><a class="text-indigo-600 underline" href="https://cdn-contenu.quebec.ca/cdn-contenu/education/pfeq/ressources-pedagogiques/Differencitation-pedago-outil-complementaire3.pdf" target="_blank" rel="noopener noreferrer">MEQ — outil sur l’adaptation et la modification ↗</a></p>
+      </div>
+      <div id="studentDiffHelpPresco" class="hidden">
+        <h4>Plan d’intervention (PI) au préscolaire</h4>
+        <p><strong>Plan d’intervention :</strong> démarche concertée visant à soutenir le développement global de l’enfant (physique et moteur, affectif, social, langagier ou cognitif) et son bien-être en classe. Les objectifs officiels demeurent dans le document du PI de l’école.</p>
+        <h4>Suivis professionnels et soutien</h4>
+        <p>Vous pouvez indiquer des repères rapides (ex. <strong>Orthophonie</strong>, <strong>TES</strong>, <strong>Psychoéducation</strong>, <strong>Ergothérapie</strong>) ou une courte précision d’accompagnement. Ces repères s’affichent en badge dans la <em>Synthèse</em> pour préparer les rencontres avec les parents et l’équipe-école.</p>
+        <p class="backup-help-tip">À l’éducation préscolaire, il n’y a pas de <em>bulletin modifié</em> : on observe le développement de chaque enfant à son rythme selon les quatre constats du Programme-cycle.</p>
+      </div>
     </div>
     <div class="backup-dialog-actions">
       <button id="btnDoneStudentDiffHelp" type="button" class="backup-dialog-primary">Compris</button>
@@ -1594,36 +1671,37 @@
       <p>Carnet de notes n’enregistre pas vos élèves sur un serveur en ligne ni dans votre navigateur : tout reste dans votre onglet ouvert. Pour conserver votre travail d’une séance à l’autre, enregistrez-le dans un <strong>fichier de sauvegarde</strong> (<code>.json</code>) : il contient <strong>tous vos groupes</strong>, vos élèves, vos résultats, vos observations et vos commentaires.</p>
 
       <h4>1. Enregistrer la première fois</h4>
-      <p>Cliquez sur <strong>Sauvegarder</strong> dans la barre du haut, puis choisissez <strong>Sauvegarde normale</strong> (ou <strong>Sauvegarde chiffrée</strong> avec mot de passe). Rangez le fichier dans un dossier dédié sur votre appareil ou dans l’espace approuvé par votre établissement.</p>
+      <p>Cliquez sur <strong>Sauvegarder</strong> dans la barre du haut, puis choisissez <strong>Enregistrer mon carnet</strong> (ou <strong>Sauvegarde protégée par mot de passe</strong>). Rangez le fichier dans un dossier dédié sur votre appareil ou dans l’espace approuvé par votre établissement.</p>
 
       <h4>2. En cours de travail : selon votre navigateur</h4>
       <p>Vérifiez le statut affiché à droite des boutons en haut :</p>
       <ul>
-        <li><strong>Sur Chrome ou Edge (sur ordinateur) :</strong> une fois enregistré, votre fichier reste normalement <strong>lié</strong> au carnet (<em>« Fichier lié »</em>) et vos changements suivants s’y enregistrent automatiquement. <em>(Si le statut indique « Lecture seule », cliquez sur <strong>Sauvegarder</strong> pour autoriser la mise à jour.)</em></li>
-        <li><strong>Sur Safari, Firefox, tablette ou poste restreint :</strong> chaque clic sur <strong>Sauvegarder</strong> télécharge une nouvelle copie dans votre dossier <strong>Téléchargements</strong> (<em>« Copie téléchargée : non liée »</em>). Recliquez sur <strong>Sauvegarder</strong> après vos modifications importantes et gardez la copie la plus récente.</li>
+        <li><strong>Sur Chrome ou Edge (sur ordinateur) :</strong> une fois enregistré, votre fichier reste normalement <strong>lié</strong> au carnet (<em>« Auto · nom du fichier »</em>) et vos changements suivants s’y enregistrent automatiquement. <em>(Si le statut indique « Autoriser la sauvegarde », cliquez dessus pour autoriser la mise à jour.)</em></li>
+        <li><strong>Sur Safari, Firefox, tablette ou poste restreint :</strong> chaque clic sur <strong>Sauvegarder</strong> télécharge une nouvelle copie dans votre dossier <strong>Téléchargements</strong>. Recliquez sur <strong>Sauvegarder</strong> après vos modifications importantes et gardez la copie la plus récente.</li>
+        <li><strong>Mode appareil personnel (optionnel) :</strong> dans <strong>Options</strong> (engrenage en haut à droite), vous pouvez activer un brouillon de secours local sur votre ordinateur ou tablette personnelle. Par défaut, le mode <em>poste partagé</em> ne conserve rien à la fermeture.</li>
       </ul>
       <p class="backup-help-tip">Avant de fermer ou d’actualiser la page, le navigateur vous avertit s’il reste des changements non enregistrés.</p>
 
       <h4>3. Reprendre votre carnet — ou changer d’appareil</h4>
       <ul>
-        <li><strong>Sur l’écran d’accueil :</strong> cliquez sur <strong>Charger un fichier</strong> ou glissez-déposez votre fichier <code>.json</code> dans <em>Reprendre un carnet</em>.</li>
-        <li><strong>Si un carnet est déjà ouvert :</strong> cliquez sur <strong>Charger</strong> en haut (le fichier choisi remplace alors le carnet affiché).</li>
-        <li><strong>Classe ↔ maison :</strong> transférez votre fichier <code>.json</code> par un moyen autorisé par votre établissement (espace infonuagique de votre établissement, clé USB), puis ouvrez-le avec <strong>Charger</strong>. Évitez d’ouvrir le même fichier dans deux onglets en même temps.</li>
+        <li><strong>Sur l’écran d’accueil :</strong> cliquez sur <strong>Ouvrir un carnet</strong> ou glissez-déposez votre fichier <code>.json</code> dans <em>Mon carnet de notes</em>.</li>
+        <li><strong>Si un carnet est déjà ouvert :</strong> cliquez sur <strong>Ouvrir</strong> en haut (le fichier choisi remplace alors le carnet affiché).</li>
+        <li><strong>Classe ↔ maison :</strong> transférez votre fichier <code>.json</code> par un moyen autorisé par votre organisation scolaire (espace infonuagique approuvé, clé USB), puis ouvrez-le avec <strong>Ouvrir</strong>. Évitez d’ouvrir le même fichier dans deux onglets en même temps.</li>
       </ul>
 
       <h4>4. Faire une copie de sécurité</h4>
-      <p>Une fois par semaine — ou avant les bulletins — enregistrez une deuxième copie de votre fichier <code>.json</code> à un autre endroit sûr (espace OneDrive ou Google Drive de votre établissement, ou clé USB rangée en sécurité).</p>
+      <p>Une fois par semaine — ou avant les bulletins — enregistrez une deuxième copie de votre fichier <code>.json</code> à un autre endroit sûr (espace OneDrive ou Google Drive approuvé, ou clé USB rangée en sécurité).</p>
 
-      <h4>Sauvegarde vs Excel : quelle différence ?</h4>
-      <p>Le bouton <strong>Exporter</strong> crée un fichier Excel (<code>.xlsx</code>) pour consulter ou imprimer les résultats du <strong>groupe affiché</strong>. Il ne permet pas de rouvrir le carnet : seul le fichier de sauvegarde (<code>.json</code>) permet de reprendre votre travail.</p>
+      <h4>Sauvegarder vs Exporter Excel : quelle différence ?</h4>
+      <p>Le bouton <strong>Exporter Excel</strong> crée un classeur (<code>.xlsx</code>) pour consulter ou imprimer les résultats du <strong>groupe affiché</strong>. Il ne permet pas de rouvrir votre carnet : seul le fichier enregistré avec <strong>Sauvegarder</strong> (<code>.json</code>) permet de reprendre votre travail.</p>
 
       <details><summary><strong>Protéger mes fichiers avec un mot de passe</strong></summary>
-        <p><strong>Sauvegarde chiffrée (<code>.json</code>) :</strong> cliquez sur <strong>Sauvegarder</strong>, puis <strong>Sauvegarde chiffrée</strong>. Choisissez un mot de passe d’au moins 12 caractères et confirmez-le. Il sera demandé lorsque vous rouvrirez ce fichier avec <strong>Charger</strong>. Un mot de passe oublié rend le fichier irrécupérable ; les copies non chiffrées créées auparavant restent inchangées.</p>
-        <p><strong>Excel protégé (<code>.xlsx</code>) :</strong> cliquez sur <strong>Exporter</strong>, puis <strong>Excel protégé</strong> (12 à 255 caractères). Le mot de passe sera demandé directement à l’ouverture dans Excel.</p>
+        <p><strong>Sauvegarde protégée (<code>.json</code>) :</strong> cliquez sur <strong>Sauvegarder</strong>, puis <strong>Sauvegarde protégée par mot de passe</strong>. Choisissez un mot de passe d’au moins 12 caractères et confirmez-le. Il sera demandé lorsque vous rouvrirez ce fichier avec <strong>Ouvrir</strong>. Un mot de passe oublié rend le fichier irrécupérable ; les copies non chiffrées créées auparavant restent inchangées.</p>
+        <p><strong>Excel protégé (<code>.xlsx</code>) :</strong> cliquez sur <strong>Exporter Excel</strong>, puis <strong>Excel protégé</strong> (12 à 255 caractères). Le mot de passe sera demandé directement à l’ouverture dans Excel.</p>
       </details>
 
       <details><summary><strong>Sur un poste partagé ou pour délier un fichier</strong></summary>
-        <p>Avant de quitter un ordinateur partagé, enregistrez votre fichier à l’endroit prévu, cliquez sur <strong>Fermer</strong> dans la barre du haut puis <strong>fermez l’onglet du navigateur</strong>. Si une copie a été téléchargée sur ce poste, supprimez-la du dossier <strong>Téléchargements</strong>.</p>
+        <p>Avant de quitter un ordinateur partagé, enregistrez votre fichier à l’endroit prévu, cliquez sur <strong>… → Fermer ce carnet (poste partagé)</strong> puis <strong>fermez l’onglet du navigateur</strong>. Si une copie a été téléchargée sur ce poste, supprimez-la du dossier <strong>Téléchargements</strong>.</p>
         <p>Pour arrêter la sauvegarde automatique vers un fichier lié, ouvrez les <strong>Options</strong> (icône d’engrenage en haut à droite) et cliquez sur <strong>Délier le fichier</strong>.</p>
       </details>
     </div>
@@ -1685,6 +1763,7 @@
           <div class="print-section-label">
             <span>Élèves</span>
             <span class="print-section-shortcuts">
+              <span id="observablePrintLevelShortcuts" class="print-level-shortcuts"></span>
               <button id="btnObservableCurrentStudent" type="button">Élève affiché seulement</button>
               <button id="btnToggleObservableStudents" type="button">Tout désélectionner</button>
             </span>
@@ -1703,6 +1782,7 @@
         <span id="observablePrintSummary" role="status"></span>
         <div>
           <button id="btnCancelObservablePrint" type="button" class="print-dialog-secondary">Annuler</button>
+          <button id="btnPreviewObservablePrint" type="button" class="print-dialog-secondary">Aperçu</button>
           <button type="submit" class="print-dialog-primary">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><path d="M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/></svg>
             Imprimer les grilles
@@ -1736,6 +1816,7 @@
           <div class="print-section-label">
             <span>Élèves</span>
             <span class="print-section-shortcuts">
+              <span id="gradebookPrintLevelShortcuts" class="print-level-shortcuts"></span>
               <button id="btnGradebookCurrentStudent" type="button">Élève affiché seulement</button>
               <button id="btnToggleGradebookStudents" type="button">Tout désélectionner</button>
             </span>
@@ -1747,6 +1828,7 @@
         <span id="gradebookPrintSummary" role="status"></span>
         <div>
           <button id="btnCancelGradebookPrint" type="button" class="print-dialog-secondary">Annuler</button>
+          <button id="btnPreviewGradebookPrint" type="button" class="print-dialog-secondary">Aperçu</button>
           <button type="submit" class="print-dialog-primary">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><path d="M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/></svg>
             Imprimer le carnet
@@ -1776,6 +1858,7 @@
           <div class="print-section-label">
             <span>Élèves</span>
             <span class="print-section-shortcuts">
+              <span id="summaryPrintLevelShortcuts" class="print-level-shortcuts"></span>
               <button id="btnSummaryCurrentStudent" type="button">Élève affiché seulement</button>
               <button id="btnToggleSummaryStudents" type="button">Toute la classe</button>
             </span>
@@ -1799,6 +1882,7 @@
         <span id="summaryPrintSummary" role="status"></span>
         <div>
           <button id="btnCancelSummaryPrint" type="button" class="print-dialog-secondary">Annuler</button>
+          <button id="btnPreviewSummaryPrint" type="button" class="print-dialog-secondary">Aperçu</button>
           <button type="submit" class="print-dialog-primary">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><path d="M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/></svg>
             Imprimer les synthèses
@@ -1855,8 +1939,77 @@
     </form>
   </dialog>
 
+  <dialog id="printPreviewDialog" class="print-preview-dialog no-print" aria-labelledby="printPreviewTitle">
+    <div class="print-dialog-heading">
+      <div class="print-dialog-heading-copy">
+        <span class="print-dialog-kicker">Aperçu avant impression</span>
+        <h2 id="printPreviewTitle">Aperçu des pages</h2>
+        <p id="printPreviewMeta"></p>
+      </div>
+      <button id="btnClosePrintPreview" type="button" class="print-dialog-close" aria-label="Fermer l’aperçu">✕</button>
+    </div>
+    <div id="printPreviewBody" class="print-preview-body"></div>
+    <div class="print-dialog-footer">
+      <span class="text-xs text-slate-500">Vérifiez le contenu et le nombre de pages estimé avant d’imprimer.</span>
+      <div>
+        <button id="btnBackFromPrintPreview" type="button" class="print-dialog-secondary">Retour aux options</button>
+        <button id="btnConfirmPrintPreview" type="button" class="print-dialog-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><path d="M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/></svg>
+          Imprimer maintenant
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="quickNoteDialog" class="backup-dialog quick-note-dialog no-print" aria-labelledby="quickNoteTitle">
+    <form id="quickNoteForm">
+      <div class="backup-dialog-heading">
+        <div>
+          <h2 id="quickNoteTitle">Note d’observation rapide</h2>
+          <p>Consignez sur le vif une force, un défi ou une remarque datée (ateliers, causerie, jeu libre, classe).</p>
+        </div>
+        <button id="btnCloseQuickNote" type="button" class="backup-dialog-close" aria-label="Fermer">×</button>
+      </div>
+      <div class="qn-body">
+        <div class="qn-field">
+          <div class="qn-label-row">
+            <span class="qn-label">Élève(s) concerné(s)</span>
+            <button id="btnQuickNoteSelectAll" type="button" class="qn-select-all">Tout sélectionner / désélectionner</button>
+          </div>
+          <div id="quickNoteStudents" class="qn-students-grid"></div>
+        </div>
+        <div class="qn-row-two">
+          <div class="qn-field">
+            <label for="quickNoteSubject" class="qn-label">Domaine / Compétence</label>
+            <select id="quickNoteSubject" class="add-student-select"></select>
+          </div>
+          <div class="qn-field">
+            <label for="quickNoteDate" class="qn-label">Date</label>
+            <input id="quickNoteDate" type="date" class="add-student-select">
+          </div>
+        </div>
+        <div class="qn-field">
+          <span class="qn-label">Type d’observation</span>
+          <div class="qn-cat-seg" role="radiogroup" aria-label="Type d’observation">
+            <label><input type="radio" name="quickNoteCat" value="force"><span>Force</span></label>
+            <label><input type="radio" name="quickNoteCat" value="defi"><span>Défi / À soutenir</span></label>
+            <label><input type="radio" name="quickNoteCat" value="observation" checked><span>Observation</span></label>
+          </div>
+        </div>
+        <div class="qn-field">
+          <label for="quickNoteText" class="qn-label">Note courte</label>
+          <textarea id="quickNoteText" rows="3" class="add-student-textarea" placeholder="Ex. : Utilise des ciseaux avec aisance et aide un pair pendant l’atelier…" required></textarea>
+        </div>
+      </div>
+      <div class="backup-dialog-actions">
+        <button id="btnCancelQuickNote" type="button" class="backup-dialog-secondary">Annuler</button>
+        <button id="btnSaveQuickNote" type="submit" class="backup-dialog-primary">Enregistrer la note</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="backupLoadDialog" class="backup-dialog no-print" role="alertdialog" aria-labelledby="backupLoadTitle" aria-describedby="backupLoadMessage">
-    <div class="backup-dialog-heading"><h2 id="backupLoadTitle">Charger un autre carnet ?</h2></div>
+    <div class="backup-dialog-heading"><h2 id="backupLoadTitle">Ouvrir un autre carnet ?</h2></div>
     <p id="backupLoadMessage">Le fichier choisi remplacera le carnet actuellement affiché. Si vos dernières modifications ne sont pas sauvegardées dans un fichier, elles seront perdues. Vous pouvez annuler et cliquer sur « Sauvegarder » d’abord.</p>
     <div class="backup-dialog-actions">
       <button id="btnCancelBackupLoad" type="button" class="backup-dialog-secondary" autofocus>Annuler</button>
@@ -1903,6 +2056,9 @@
           </div>
           <p class="text-[11px] text-slate-500">Converti automatiquement sur 100 % dans le carnet.</p>
         </div>
+        <div id="asgPrescoQuickBox" class="hidden rounded-lg border border-emerald-200 bg-emerald-50/70 p-2.5 text-xs text-emerald-950">
+          <strong>Constat rapide (4 constats MEQ)</strong> : après l’ajout, cliquez sur la case d’un enfant pour choisir son constat et consigner une courte note datée, sans pourcentage.
+        </div>
         <div id="asgIlssEvidenceBox" class="hidden rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-2">
           <div class="text-xs font-semibold text-slate-700">Type d’évaluation</div>
           <div class="flex flex-wrap gap-3 text-xs text-slate-700">
@@ -1916,8 +2072,12 @@
           <div class="text-xs font-semibold text-slate-700 mb-1.5">Niveaux visés par cette évaluation :</div>
           <div id="asgTargetLevelsList" class="flex flex-wrap gap-1.5"></div>
         </div>
+        <div>
+          <label for="inputAssignmentDate" class="block text-xs font-semibold text-slate-700 mb-1">Date de l’évaluation</label>
+          <input id="inputAssignmentDate" type="date" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
         <details id="asgAdvancedOptions" class="asg-advanced-disclosure">
-          <summary>Options avancées (pondération, date, compétences liées)</summary>
+          <summary>Options avancées (pondération, compétences liées)</summary>
           <div class="asg-advanced-body space-y-3">
             <div id="asgWeightBox">
               <label for="inputAssignmentWeight" class="block text-xs font-semibold text-slate-700 mb-1">Poids dans l’étape (optionnel)</label>
@@ -1931,10 +2091,6 @@
               <div class="text-xs font-semibold text-slate-700 mb-1">Compte aussi pour…</div>
               <div id="asgLinkedParts" class="flex flex-wrap gap-x-4 gap-y-1"></div>
               <p class="mt-1.5 text-[11px] text-slate-500">La note est saisie une seule fois et apparaît dans chaque compétence cochée (pondération indépendante).</p>
-            </div>
-            <div>
-              <label for="inputAssignmentDate" class="block text-xs font-semibold text-slate-700 mb-1">Date (optionnel)</label>
-              <input id="inputAssignmentDate" type="date" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
           </div>
         </details>
@@ -1987,7 +2143,7 @@
       </div>
       <p class="privacy-entry-note">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 2.8 8.1 7 10 4.2-1.9 7-5.4 7-10V6l-7-3Z"/><path d="m9.2 12 1.8 1.8 3.8-4"/></svg>
-        <span>Pour respecter la confidentialité des élèves, veuillez utiliser des noms fictifs ou anonymisés dans vos listes.</span>
+        <span>Vos listes restent uniquement sur votre appareil (rien n’est envoyé en ligne). Suivez les règles de votre organisation scolaire : privilégiez des prénoms ou initiales sur un poste partagé ou lors d’un essai.</span>
       </p>
 
       <div id="addStudentSinglePanel" role="tabpanel" aria-labelledby="tabAddStudentSingle">
@@ -2010,14 +2166,15 @@
         </div>
         <div class="backup-dialog-actions">
           <button id="btnCancelAddStudent" type="button" class="backup-dialog-secondary">Fermer</button>
-          <button id="btnAddStudentNext" type="button" class="backup-dialog-secondary">Ajouter et continuer</button>
-          <button id="btnAddStudent" type="submit" class="backup-dialog-primary">Ajouter</button>
+          <button id="btnAddStudent" type="button" class="backup-dialog-secondary">Ajouter et fermer</button>
+          <button id="btnAddStudentNext" type="submit" class="backup-dialog-primary" title="Appuyez sur Entrée pour enchaîner rapidement">Ajouter et continuer</button>
         </div>
       </div>
 
       <div id="addStudentBulkPanel" class="hidden" role="tabpanel" aria-labelledby="tabAddStudentBulk">
         <label for="bulkStudentsInput">Un élève par ligne</label>
-        <textarea id="bulkStudentsInput" rows="7" class="add-student-textarea" placeholder="Léa B.&#10;Noah M.&#10;Camille T."></textarea>
+        <textarea id="bulkStudentsInput" rows="7" class="add-student-textarea" placeholder="Léa B.&#10;Gagnon, Noah&#10;Camille T., 3e"></textarea>
+        <p id="bulkStudentsLevelHint" class="text-[11px] text-slate-500 mt-1 hidden">Astuce multi-niveau : vous pouvez indiquer le niveau à la fin d’une ligne (ex. <em>Léo Gagnon, 3e</em> ou <em>Mia L. - 4e</em>).</p>
         <div id="bulkStudentsGradeRow" class="hidden">
           <label for="bulkStudentsGrade">Niveau pour cette liste (optionnel)</label>
           <select id="bulkStudentsGrade" class="add-student-select">
@@ -2062,8 +2219,12 @@
         <label for="groupLevelSelect" class="block text-xs font-semibold text-slate-700 mb-1">Niveau du groupe</label>
         <select id="groupLevelSelect" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
           <option value="__choose__" disabled>— Choisir le niveau de la classe —</option>
-          <optgroup label="Classe régulière">
-            <option value="P">Préscolaire</option>
+          <optgroup label="Éducation préscolaire">
+            <option value="P4">Préscolaire 4 ans</option>
+            <option value="P5">Préscolaire 5 ans</option>
+            <option value="PM">Préscolaire multiâge (4–5 ans)</option>
+          </optgroup>
+          <optgroup label="Enseignement primaire">
             <option value="1">1re année</option>
             <option value="2">2e année</option>
             <option value="3">3e année</option>
@@ -2072,10 +2233,14 @@
             <option value="6">6e année</option>
           </optgroup>
           <optgroup label="Classes particulières">
-            <option value="">Multi-niveaux (niveau choisi par élève)</option>
+            <option value="">Multi-niveaux (ex. : 3e-4e année)</option>
             <option value="accueil">Classe d’accueil — ILSS (français langue seconde)</option>
           </optgroup>
         </select>
+        <div id="groupMultiLevelsRow" class="hidden mt-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 space-y-1.5">
+          <div class="text-[11px] font-semibold text-slate-700">Quels niveaux composent ce groupe ? <span class="font-normal text-slate-500">(facultatif — accélère la saisie)</span></div>
+          <div id="groupMultiLevelsList" class="flex flex-wrap gap-1.5" role="group" aria-label="Niveaux du groupe multi-niveaux"></div>
+        </div>
         <label id="groupSyncStudentsLevelBox" class="hidden mt-1.5 flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
           <input id="groupSyncStudentsLevelCheck" type="checkbox" checked class="h-3.5 w-3.5">
           <span id="groupSyncStudentsLevelLabel">Mettre aussi à jour le niveau des élèves existants</span>
@@ -2092,7 +2257,7 @@
       </div>
       <p class="privacy-entry-note">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 2.8 8.1 7 10 4.2-1.9 7-5.4 7-10V6l-7-3Z"/><path d="m9.2 12 1.8 1.8 3.8-4"/></svg>
-        <span>Pour respecter la confidentialité des élèves, veuillez utiliser des noms fictifs ou anonymisés dans vos listes.</span>
+        <span>Vos listes restent uniquement sur votre appareil (rien n’est envoyé en ligne). Suivez les règles de votre organisation scolaire : privilégiez des prénoms ou initiales sur un poste partagé ou lors d’un essai.</span>
       </p>
       <div class="flex items-center justify-end gap-2 pt-2">
         <button id="btnGroupCancel" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Annuler</button>
@@ -2138,6 +2303,7 @@
           <div class="cb-gender-seg" role="group" aria-label="Genre des accords">
             <button type="button" data-cb-gender="il" aria-pressed="true">Il</button>
             <button type="button" data-cb-gender="elle" aria-pressed="false">Elle</button>
+            <button type="button" data-cb-gender="iel" aria-pressed="false">Iel</button>
           </div>
           <label class="cb-firstname-check">
             <input id="cbUseFirstName" type="checkbox" checked>
@@ -2146,8 +2312,10 @@
           <select id="cbPronounSelect" class="hidden" aria-hidden="true" tabindex="-1">
             <option value="prenom">Prénom + « il » (sans répétition)</option>
             <option value="prenom_elle">Prénom + « elle » (accords féminins)</option>
+            <option value="prenom_iel">Prénom + « iel » (pronom neutre)</option>
             <option value="il">« Il » uniquement</option>
             <option value="elle">« Elle » uniquement (accords féminins)</option>
+            <option value="iel">« Iel » uniquement</option>
           </select>
         </div>
         <button id="btnCbAutoSynthesize" type="button" class="cb-action cb-action-primary" title="Propose une ébauche de commentaire selon la note, le barème et les observations de l’élève">
@@ -2170,6 +2338,7 @@
             <h4 id="cbEditorTitle"><label for="cbTextarea">Commentaire au bulletin</label></h4>
             <p>Modifiez librement le texte avant de l’appliquer.</p>
           </div>
+          <details id="cbStudentTracesBox" class="cb-traces-box hidden"></details>
           <div id="cbInlineConfirmBar" class="cb-inline-confirm hidden" role="status" aria-live="polite"></div>
           <textarea id="cbTextarea" placeholder="Rédigez votre commentaire, cochez des formulations ou cliquez sur « Proposer une ébauche »."></textarea>
           <div class="cb-editor-meta">

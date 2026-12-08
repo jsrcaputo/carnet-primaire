@@ -186,7 +186,7 @@
       const cycle = getStudentCycle(student.gradeLevel);
       sheet.innerHTML = `
         <h1>Niveaux de compétence</h1>
-        <div class="cps-meta"><strong>${escapeHtml(student.name)}</strong>${cycle ? ` · ${escapeHtml(GRADE_LEVEL_LABELS[student.gradeLevel])} (${escapeHtml(CYCLE_LABELS[cycle])})` : ''} · 2026-2027</div>
+        <div class="cps-meta"><strong>${escapeHtml(student.name)}</strong>${cycle && cycle !== 'P' ? ` · ${escapeHtml(GRADE_LEVEL_LABELS[student.gradeLevel])} (${escapeHtml(CYCLE_LABELS[cycle])})` : (student.gradeLevel === 'P' ? ' · Préscolaire' : '')} · 2026-2027</div>
         ${blocks.join('')}
         <p class="cps-note">Les phrases surlignées proviennent des <em>Échelles des niveaux de compétence — Enseignement primaire</em> (© Gouvernement du Québec — Ministère de l’Éducation); l’exposant indique l’échelon. Ces repères soutiennent le jugement professionnel sans constituer une cote ministérielle.</p>`;
       document.body.classList.add('print-comp');
@@ -1236,25 +1236,27 @@
       [
         {
           icon: 'gradebook',
-          label: 'Carnet de matière',
-          description: hasGroup ? 'Choisir la matière, l’étape ou un mois précis.' : 'Créez d’abord un groupe.',
+          label: isPrescoGroup ? 'Portrait de domaine' : 'Carnet de matière',
+          description: hasGroup
+            ? (isPrescoGroup ? 'Choisir le domaine de développement, l’étape ou un mois précis.' : 'Choisir la matière, l’étape ou un mois précis.')
+            : 'Créez d’abord un groupe.',
           contextual: activeView === 'viewGradebook',
           disabled: !hasGroup || !hasStudents,
           action: openGradebookPrintDialog
         },
         {
           icon: 'observable',
-          label: 'Évaluations observables',
+          label: isPrescoGroup ? 'Grilles d’observation' : 'Évaluations observables',
           description: hasObservables
-            ? 'Par matière, évaluation ou mois, remplie ou vierge.'
+            ? (isPrescoGroup ? 'Par domaine, activité ou mois, remplie ou vierge.' : 'Par matière, évaluation ou mois, remplie ou vierge.')
             : hasStudents
-              ? 'Aucune évaluation avec grille enregistrée dans ce groupe.'
-              : 'Ajoutez d’abord un élève et une évaluation.',
+              ? 'Aucune grille enregistrée dans ce groupe.'
+              : 'Ajoutez d’abord un élève et une grille.',
           contextual: activeView === 'viewQuickObs' || (hasObservables && activeView === 'viewGradebook'),
           disabled: !hasStudents || !hasObservables,
           action: openObservablePrintDialog
         },
-        {
+        ...(!isPrescoGroup ? [{
           icon: 'rubric',
           label: 'Jugement professionnel',
           description: hasStudents
@@ -1263,7 +1265,7 @@
           contextual: activeView === 'viewBareme',
           disabled: !hasStudents,
           action: openBaremePrintDialog
-        },
+        }] : []),
         {
           icon: 'students',
           label: 'Liste des élèves',
@@ -1273,6 +1275,55 @@
           action: printStudentList
         }
       ].forEach(item => menu.appendChild(buildPrintMenuButton(item)));
+    }
+
+    // #14 : Raccourcis de sélection par niveau (ex. 3e / 4e) dans les modales d'impression multi-niveaux
+    function renderPrintLevelShortcuts(hostId, containerId, students, toggleBtnId, onUpdate) {
+      const host = document.getElementById(hostId);
+      const container = document.getElementById(containerId);
+      if (!host || !container) return;
+      host.replaceChildren();
+      const levels = [...new Set((students || []).map(s => String(s.gradeLevel || '')).filter(l => GRADE_LEVEL_LABELS[l]))];
+      const order = { P: 0, '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6 };
+      levels.sort((a, b) => (order[a] ?? 9) - (order[b] ?? 9));
+      if (levels.length <= 1) return;
+      levels.forEach(lvl => {
+        const count = students.filter(s => String(s.gradeLevel || '') === lvl).length;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.printLevelPick = lvl;
+        btn.className = 'print-lvl-shortcut-btn';
+        btn.textContent = `${formatShortLevelTag(lvl)} (${count})`;
+        btn.title = `Sélectionner uniquement les élèves de ${GRADE_LEVEL_LABELS[lvl]}`;
+        btn.addEventListener('click', () => {
+          const lvlIds = new Set(students.filter(s => String(s.gradeLevel || '') === lvl).map(s => s.id));
+          const inputs = [...container.querySelectorAll('input[type="checkbox"]')];
+          inputs.forEach(inp => { inp.checked = lvlIds.has(inp.value); });
+          const toggleBtn = document.getElementById(toggleBtnId);
+          if (toggleBtn) {
+            toggleBtn.textContent = inputs.some(i => !i.checked) ? `Toute la classe (${inputs.length})` : 'Tout désélectionner';
+          }
+          if (typeof onUpdate === 'function') onUpdate();
+        });
+        host.appendChild(btn);
+      });
+    }
+
+    // #15 : Modale d'aperçu avant impression avec estimation du nombre de pages
+    let activePrintPreviewConfirm = null;
+    function openPrintPreviewDialog({ title, metaText, html, orientation = 'portrait', onConfirmPrint }) {
+      const dialog = document.getElementById('printPreviewDialog');
+      const titleEl = document.getElementById('printPreviewTitle');
+      const metaEl = document.getElementById('printPreviewMeta');
+      const bodyEl = document.getElementById('printPreviewBody');
+      if (!dialog || !bodyEl) return;
+      if (titleEl) titleEl.textContent = title || 'Aperçu avant impression';
+      if (metaEl) metaEl.textContent = metaText || '';
+      bodyEl.className = `print-preview-body ${orientation === 'landscape' ? 'is-landscape' : 'is-portrait'}`;
+      bodyEl.innerHTML = html || '';
+      activePrintPreviewConfirm = typeof onConfirmPrint === 'function' ? onConfirmPrint : null;
+      dialog.showModal();
+      bodyEl.scrollTop = 0;
     }
 
     function getSelectedObservablePrintEntries() {
@@ -1325,9 +1376,26 @@
       summary.textContent = `${studentsCount} élève${studentsCount > 1 ? 's' : ''} · ${entries.length} éval${entries.length > 1 ? 's' : ''} · Paysage · ${periodText}`;
     }
 
+    function estimateSummaryPagesPerStudent(options) {
+      const opt = options || {};
+      let score = 0;
+      if (opt.overall) score += 0.15;
+      if (opt.summary) score += 0.45;
+      if (opt.comment) score += 0.25;
+      if (opt.supports) score += 0.2;
+      if (opt.pending) score += 0.15;
+      if (opt.competencies) score += 0.45;
+      if (opt.details) score += 0.6;
+      return score > 1.35 ? 2 : 1;
+    }
+
     function updateSummaryPrintSummary() {
       const students = document.querySelectorAll('#summaryPrintStudents input:checked').length;
-      const options = document.querySelectorAll('#summaryPrintOptions input:checked').length;
+      const options = {};
+      document.querySelectorAll('#summaryPrintOptions input[type="checkbox"]').forEach(input => {
+        options[input.value] = input.checked;
+      });
+      const optionsCount = Object.values(options).filter(Boolean).length;
       const rawPeriod = document.getElementById('summaryPrintMonth')?.value || '';
       const summary = document.getElementById('summaryPrintSummary');
       if (!summary) return;
@@ -1335,8 +1403,10 @@
       const periodSuffix = termMatch
         ? ` · Étape ${termMatch[1]}`
         : (rawPeriod ? ` · ${formatPrintMonthLabel(rawPeriod)}` : ' · Année');
+      const perStudent = estimateSummaryPagesPerStudent(options);
+      const estPages = students * perStudent;
       summary.textContent = students
-        ? `${students} fiche${students > 1 ? 's' : ''} · Portrait · ${options} section${options > 1 ? 's' : ''}${periodSuffix}`
+        ? `${students} fiche${students > 1 ? 's' : ''} · ~${perStudent} p./élève (~${estPages} page${estPages > 1 ? 's' : ''}) · ${optionsCount} section${optionsCount > 1 ? 's' : ''}${periodSuffix}`
         : 'Sélectionnez au moins un élève';
     }
 
@@ -1421,15 +1491,18 @@
       const hadExisting = container.children.length > 0;
       const applicableStudents = appState.students.filter(st => isSubjectApplicableForStudent(subject, st));
       const list = applicableStudents.length ? applicableStudents : appState.students;
+      const showLvlTags = typeof getPresentStudentLevels === 'function' && getPresentStudentLevels().length > 1;
       container.innerHTML = '';
       list.forEach(student => {
         const isChecked = hadExisting ? prevChecked.has(student.id) : true;
         const label = document.createElement('label');
         label.className = 'print-student-choice';
-        label.innerHTML = `<input type="checkbox" value="${escapeHtml(student.id)}"${isChecked ? ' checked' : ''}><span>${escapeHtml(student.name)}</span>`;
+        const lvlBadge = showLvlTags && student.gradeLevel ? `<em class="print-stu-lvl">${escapeHtml(formatShortLevelTag(student.gradeLevel))}</em>` : '';
+        label.innerHTML = `<input type="checkbox" value="${escapeHtml(student.id)}"${isChecked ? ' checked' : ''}><span>${escapeHtml(student.name)}${lvlBadge}</span>`;
         label.querySelector('input').addEventListener('change', updateGradebookPrintSummary);
         container.appendChild(label);
       });
+      renderPrintLevelShortcuts('gradebookPrintLevelShortcuts', 'gradebookPrintStudents', list, 'btnToggleGradebookStudents', updateGradebookPrintSummary);
       const currentBtn = document.getElementById('btnGradebookCurrentStudent');
       if (currentBtn) {
         const hasCurrent = list.some(student => student.id === appState.selectedStudentId);
@@ -1588,28 +1661,37 @@
         </article>`;
     }
 
-    function printGradebookBatch(event) {
-      event.preventDefault();
+    function buildGradebookPrintPayload() {
       const subject = getSelectedGradebookPrintSubject();
       const monthKey = document.getElementById('gradebookPrintMonth')?.value || '';
       const studentIds = [...document.querySelectorAll('#gradebookPrintStudents input:checked')].map(input => input.value);
       const students = appState.students.filter(student => studentIds.includes(student.id));
       if (!subject || !students.length) {
         showToast('Sélectionnez au moins un élève à imprimer.');
-        return;
+        return null;
       }
       if (monthKey && getGradebookEntriesForPrint(subject, monthKey).length === 0) {
         showToast('Aucune évaluation consignée dans cette matière pour le mois sélectionné.');
-        return;
+        return null;
       }
+      return {
+        subject,
+        students,
+        monthKey,
+        html: renderGradebookPrintSheetHtml(subject, students, monthKey)
+      };
+    }
+
+    function executeGradebookPrint(payload) {
+      if (!payload) return;
       let sheet = document.getElementById('gradebookPrintSheet');
       if (!sheet) {
         sheet = document.createElement('div');
         sheet.id = 'gradebookPrintSheet';
         document.body.appendChild(sheet);
       }
-      sheet.innerHTML = renderGradebookPrintSheetHtml(subject, students, monthKey);
-      document.getElementById('gradebookPrintDialog').close();
+      sheet.innerHTML = payload.html;
+      document.getElementById('gradebookPrintDialog')?.close();
       document.body.classList.add('print-gradebook-sheet');
       const cleanup = () => {
         document.body.classList.remove('print-gradebook-sheet');
@@ -1618,6 +1700,12 @@
       };
       window.addEventListener('afterprint', cleanup);
       triggerPrintAfterPaint();
+    }
+
+    function printGradebookBatch(event) {
+      event.preventDefault();
+      const payload = buildGradebookPrintPayload();
+      if (payload) executeGradebookPrint(payload);
     }
 
     function openBaremePrintDialog() {
@@ -1850,15 +1938,18 @@
         ? inferredStudentId
         : null;
       const ordered = typeof getGlobalReportOrderedStudents === 'function' ? getGlobalReportOrderedStudents() : appState.students;
+      const showLvlTags = typeof getPresentStudentLevels === 'function' && getPresentStudentLevels().length > 1;
       container.innerHTML = '';
       ordered.forEach(student => {
         const checked = targetStudentId ? student.id === targetStudentId : true;
         const label = document.createElement('label');
         label.className = 'print-student-choice';
-        label.innerHTML = `<input type="checkbox" value="${escapeHtml(student.id)}"${checked ? ' checked' : ''}><span>${escapeHtml(student.name)}</span>`;
+        const lvlBadge = showLvlTags && student.gradeLevel ? `<em class="print-stu-lvl">${escapeHtml(formatShortLevelTag(student.gradeLevel))}</em>` : '';
+        label.innerHTML = `<input type="checkbox" value="${escapeHtml(student.id)}"${checked ? ' checked' : ''}><span>${escapeHtml(student.name)}${lvlBadge}</span>`;
         label.querySelector('input').addEventListener('change', updateSummaryPrintSummary);
         container.appendChild(label);
       });
+      renderPrintLevelShortcuts('summaryPrintLevelShortcuts', 'summaryPrintStudents', ordered, 'btnToggleSummaryStudents', updateSummaryPrintSummary);
       const currentOnlyButton = document.getElementById('btnSummaryCurrentStudent');
       if (currentOnlyButton) {
         currentOnlyButton.disabled = !appState.students.some(student => student.id === appState.selectedStudentId);
@@ -1871,13 +1962,12 @@
       dialog.showModal();
     }
 
-    function printSummaryBatch(event) {
-      event.preventDefault();
+    function buildSummaryPrintPayload() {
       const studentIds = [...document.querySelectorAll('#summaryPrintStudents input:checked')].map(input => input.value);
       const students = appState.students.filter(student => studentIds.includes(student.id));
       if (!students.length) {
         showToast('Sélectionnez au moins un élève à imprimer.');
-        return;
+        return null;
       }
       const options = {};
       document.querySelectorAll('#summaryPrintOptions input[type="checkbox"]').forEach(input => {
@@ -1885,19 +1975,32 @@
       });
       if (!Object.values(options).some(Boolean)) {
         showToast('Cochez au moins une section à imprimer.');
-        return;
+        return null;
       }
       options.month = document.getElementById('summaryPrintMonth')?.value || '';
+      const html = students.map(student =>
+        `<section class="sis-print-page">${printStudentIndividualSheet(student, options, false)}</section>`
+      ).join('');
+      const perStudent = estimateSummaryPagesPerStudent(options);
+      return {
+        students,
+        options,
+        perStudent,
+        estPages: students.length * perStudent,
+        html
+      };
+    }
+
+    function executeSummaryPrint(payload) {
+      if (!payload) return;
       let sheet = document.getElementById('studentIndividualPrintSheet');
       if (!sheet) {
         sheet = document.createElement('div');
         sheet.id = 'studentIndividualPrintSheet';
         document.body.appendChild(sheet);
       }
-      sheet.innerHTML = students.map(student =>
-        `<section class="sis-print-page">${printStudentIndividualSheet(student, options, false)}</section>`
-      ).join('');
-      document.getElementById('summaryPrintDialog').close();
+      sheet.innerHTML = payload.html;
+      document.getElementById('summaryPrintDialog')?.close();
       document.body.classList.add('print-student-sheet');
       const cleanup = () => {
         document.body.classList.remove('print-student-sheet');
@@ -1906,6 +2009,12 @@
       };
       window.addEventListener('afterprint', cleanup);
       triggerPrintAfterPaint();
+    }
+
+    function printSummaryBatch(event) {
+      event.preventDefault();
+      const payload = buildSummaryPrintPayload();
+      if (payload) executeSummaryPrint(payload);
     }
 
     function populateObservablePrintMonths(preserveMonth = '') {
@@ -2014,15 +2123,18 @@
       }
       const prevChecked = new Set([...container.querySelectorAll('input:checked')].map(input => input.value));
       const hadExisting = container.children.length > 0;
+      const showLvlTags = typeof getPresentStudentLevels === 'function' && getPresentStudentLevels().length > 1;
       container.innerHTML = '';
       targetedStudents.forEach(student => {
         const isChecked = hadExisting ? prevChecked.has(student.id) : true;
         const label = document.createElement('label');
         label.className = 'print-student-choice';
-        label.innerHTML = `<input type="checkbox" value="${escapeHtml(student.id)}"${isChecked ? ' checked' : ''}><span>${escapeHtml(student.name)}</span>`;
+        const lvlBadge = showLvlTags && student.gradeLevel ? `<em class="print-stu-lvl">${escapeHtml(formatShortLevelTag(student.gradeLevel))}</em>` : '';
+        label.innerHTML = `<input type="checkbox" value="${escapeHtml(student.id)}"${isChecked ? ' checked' : ''}><span>${escapeHtml(student.name)}${lvlBadge}</span>`;
         label.querySelector('input').addEventListener('change', updateObservablePrintSummary);
         container.appendChild(label);
       });
+      renderPrintLevelShortcuts('observablePrintLevelShortcuts', 'observablePrintStudents', targetedStudents, 'btnToggleObservableStudents', updateObservablePrintSummary);
       const currentBtn = document.getElementById('btnObservableCurrentStudent');
       if (currentBtn) {
         const hasCurrent = targetedStudents.some(student => student.id === appState.selectedStudentId);
@@ -2135,12 +2247,14 @@
       const customRubric = assignment.obsMode === 'custom'
         ? normalizeCustomRubric(assignment.customRubric || meta.customRubric)
         : null;
+      const isPrescoSubject = Boolean(subject && subject.prescoOnly);
       const obsOptions = {
         obsMode: assignment.obsMode === 'weighted' || assignment.obsMode === 'custom' ? assignment.obsMode : 'portrait',
         criteriaWeights: assignment.criteriaWeights || (meta && meta.criteriaWeights) || null,
         excludedCriteriaIds: [...excludedIdsSet],
         customRubric,
         subjectId: subject.id,
+        isPresco: isPrescoSubject,
         cycle: getStudentCycle(gradeLevel) || 2
       };
       const weights = (() => {
@@ -2168,24 +2282,34 @@
         : computeObservableResult(checked, meta.overrideCode || null, criteria, meta.notEvaluated === true, obsOptions);
       const notes = getObservablePrintNotes(meta, blank);
       const group = appState.groups.find(item => item.id === appState.activeGroupId);
+      const prescoResultConstat = isPrescoSubject && result && result.hasData && typeof getPreschoolConstatFromCodeOrPct === 'function'
+        ? (result.prescoConstat || getPreschoolConstatFromCodeOrPct(result.code || result.pct))
+        : null;
       const resultText = blank
         ? 'Grille vierge'
         : result && result.isNotEvaluated
-          ? 'N/A'
+          ? (isPrescoSubject ? 'Non observé' : 'N/A')
           : result && result.hasData
-            ? `${result.code} · ${result.pct} %${result.isComplete ? '' : ' (provisoire)'}`
-            : 'À compléter';
+            ? (prescoResultConstat
+              ? `${prescoResultConstat.label}${result.isComplete ? '' : ' (provisoire)'}`
+              : `${result.code} · ${result.pct} %${result.isComplete ? '' : ' (provisoire)'}`)
+            : (isPrescoSubject ? 'À observer' : 'À compléter');
+      const printLevels = customRubric
+        ? customRubric.levels
+        : isPrescoSubject && typeof PRESCHOOL_CONSTAT_SCALE !== 'undefined'
+          ? PRESCHOOL_CONSTAT_SCALE.map(c => ({ key: c.key, name: c.label }))
+          : [
+              { key: 'A', name: 'Niveau A' }, { key: 'B', name: 'Niveau B' }, { key: 'C', name: 'Niveau C' },
+              { key: 'D', name: 'Niveau D' }, { key: 'E', name: 'Niveau E' }
+            ];
       const rows = printableCriteria.map(criterion => {
         const title = criterion.title.replace(/^\d+\.\s*/, '');
         const weight = weights[criterion.id] ? ` · Pond. ${weights[criterion.id]} %` : '';
-        const printLevels = customRubric ? customRubric.levels : [
-          { key: 'A', name: 'Niveau A' }, { key: 'B', name: 'Niveau B' }, { key: 'C', name: 'Niveau C' },
-          { key: 'D', name: 'Niveau D' }, { key: 'E', name: 'Niveau E' }
-        ];
         const cells = printLevels.map(({ key: family }) => {
           const statements = (criterion.cells[family] || []).map((text, index) => {
             const key = `${criterion.id}_${family}_${index}`;
-            const selected = !blank && checked.includes(key);
+            const legacyBKey = isPrescoSubject && family === 'A' ? `${criterion.id}_B_${index}` : '';
+            const selected = !blank && (checked.includes(key) || (legacyBKey && checked.includes(legacyBKey)));
             return `<div class="observable-print-statement${selected ? ' is-selected' : ''}"><span class="observable-print-check"></span><span>${escapeHtml(text)}</span></div>`;
           }).join('');
           return `<td>${statements}</td>`;
@@ -2206,9 +2330,7 @@
             <div class="observable-print-result"><strong>${escapeHtml(resultText)}</strong></div>
           </header>
           <table class="observable-print-table">
-            <thead><tr><th>Critère observé</th>${(customRubric ? customRubric.levels : [
-              { name: 'Niveau A' }, { name: 'Niveau B' }, { name: 'Niveau C' }, { name: 'Niveau D' }, { name: 'Niveau E' }
-            ]).map(level => `<th>${escapeHtml(level.name)}${customRubric ? ` · ${formatScoreNumber(level.percent)} %` : ''}</th>`).join('')}</tr></thead>
+            <thead><tr><th>${isPrescoSubject ? 'Composante observée' : 'Critère observé'}</th>${printLevels.map(level => `<th>${escapeHtml(level.name)}${customRubric ? ` · ${formatScoreNumber(level.percent)} %` : ''}</th>`).join('')}</tr></thead>
             <tbody>${rows}</tbody>
           </table>
           <div class="observable-print-notes">
@@ -2219,14 +2341,13 @@
         </article>`;
     }
 
-    function printObservableAssignmentBatch(event) {
-      event.preventDefault();
+    function buildObservablePrintPayload() {
       const entries = getSelectedObservablePrintEntries();
       const studentIds = [...document.querySelectorAll('#observablePrintStudents input:checked')].map(input => input.value);
       const students = appState.students.filter(student => studentIds.includes(student.id));
       if (!entries.length || !students.length) {
         showToast('Sélectionnez au moins un élève et une évaluation à imprimer.');
-        return;
+        return null;
       }
       const blank = document.querySelector('input[name="observablePrintFormat"]:checked').value === 'blank';
       const pagesHtml = [];
@@ -2238,16 +2359,25 @@
       });
       if (!pagesHtml.length) {
         showToast('Aucune grille observable applicable pour cette sélection.');
-        return;
+        return null;
       }
+      return {
+        pagesCount: pagesHtml.length,
+        studentsCount: students.length,
+        html: pagesHtml.join('')
+      };
+    }
+
+    function executeObservablePrint(payload) {
+      if (!payload) return;
       let sheet = document.getElementById('observablePrintSheet');
       if (!sheet) {
         sheet = document.createElement('div');
         sheet.id = 'observablePrintSheet';
         document.body.appendChild(sheet);
       }
-      sheet.innerHTML = pagesHtml.join('');
-      document.getElementById('observablePrintDialog').close();
+      sheet.innerHTML = payload.html;
+      document.getElementById('observablePrintDialog')?.close();
       document.body.classList.add('print-observable-batch');
       const cleanup = () => {
         document.body.classList.remove('print-observable-batch');
@@ -2256,6 +2386,12 @@
       };
       window.addEventListener('afterprint', cleanup);
       triggerPrintAfterPaint();
+    }
+
+    function printObservableAssignmentBatch(event) {
+      event.preventDefault();
+      const payload = buildObservablePrintPayload();
+      if (payload) executeObservablePrint(payload);
     }
 
     function setupPrintCenter() {
@@ -2315,6 +2451,17 @@
         document.getElementById(id).addEventListener('click', () => dialog.close());
       });
       document.getElementById('observablePrintForm').addEventListener('submit', printObservableAssignmentBatch);
+      document.getElementById('btnPreviewObservablePrint')?.addEventListener('click', () => {
+        const payload = buildObservablePrintPayload();
+        if (!payload) return;
+        openPrintPreviewDialog({
+          title: 'Aperçu — Grilles observables',
+          metaText: `${payload.pagesCount} page${payload.pagesCount > 1 ? 's' : ''} (1 page par grille · Paysage)`,
+          orientation: 'landscape',
+          html: payload.html,
+          onConfirmPrint: () => executeObservablePrint(payload)
+        });
+      });
 
       const gradebookDialog = document.getElementById('gradebookPrintDialog');
       if (gradebookDialog) {
@@ -2345,6 +2492,17 @@
           updateGradebookPrintSummary();
         });
         document.getElementById('gradebookPrintForm')?.addEventListener('submit', printGradebookBatch);
+        document.getElementById('btnPreviewGradebookPrint')?.addEventListener('click', () => {
+          const payload = buildGradebookPrintPayload();
+          if (!payload) return;
+          openPrintPreviewDialog({
+            title: `Aperçu — ${payload.subject.shortName}`,
+            metaText: `${payload.students.length} élève${payload.students.length > 1 ? 's' : ''} · Format paysage`,
+            orientation: 'landscape',
+            html: payload.html,
+            onConfirmPrint: () => executeGradebookPrint(payload)
+          });
+        });
       }
 
       const summaryDialog = document.getElementById('summaryPrintDialog');
@@ -2388,6 +2546,39 @@
         updateSummaryPrintSummary();
       });
       document.getElementById('summaryPrintForm').addEventListener('submit', printSummaryBatch);
+      document.getElementById('btnPreviewSummaryPrint')?.addEventListener('click', () => {
+        const payload = buildSummaryPrintPayload();
+        if (!payload) return;
+        openPrintPreviewDialog({
+          title: 'Aperçu — Synthèses individuelles',
+          metaText: `${payload.students.length} élève${payload.students.length > 1 ? 's' : ''} · ~${payload.perStudent} page${payload.perStudent > 1 ? 's' : ''} par élève (~${payload.estPages} page${payload.estPages > 1 ? 's' : ''} au total · Portrait)`,
+          orientation: 'portrait',
+          html: payload.html,
+          onConfirmPrint: () => executeSummaryPrint(payload)
+        });
+      });
+
+      const previewDialog = document.getElementById('printPreviewDialog');
+      if (previewDialog) {
+        const closePreview = () => {
+          previewDialog.close();
+          const body = document.getElementById('printPreviewBody');
+          if (body) body.innerHTML = '';
+        };
+        document.getElementById('btnClosePrintPreview')?.addEventListener('click', closePreview);
+        document.getElementById('btnBackFromPrintPreview')?.addEventListener('click', closePreview);
+        document.getElementById('btnConfirmPrintPreview')?.addEventListener('click', () => {
+          const fn = activePrintPreviewConfirm;
+          closePreview();
+          if (typeof fn === 'function') fn();
+        });
+        previewDialog.addEventListener('keydown', event => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            closePreview();
+          }
+        });
+      }
       const baremeDialog = document.getElementById('baremePrintDialog');
       ['btnCloseBaremePrint', 'btnCancelBaremePrint'].forEach(id => {
         document.getElementById(id).addEventListener('click', () => baremeDialog.close());

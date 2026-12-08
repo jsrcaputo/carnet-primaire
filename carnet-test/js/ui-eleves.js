@@ -6,7 +6,7 @@
         if (!seen.has(key)) {
           seen.set(key, {
             key,
-            label: s.prescoOnly ? 'Préscolaire (5 compétences)' : (s.tabLabel || s.groupLabel || s.shortName),
+            label: s.prescoOnly ? 'Préscolaire (5 domaines)' : (s.tabLabel || s.groupLabel || s.shortName),
             ids: []
           });
         }
@@ -16,11 +16,63 @@
     }
 
     let groupModalMode = { type: 'new', id: null, role: 'titulaire' };
-    const SPECIALIST_DISCIPLINE_KEYS = new Set(['eps', 'anglais', 'musique', 'art_dram', 'art_plast', 'danse']);
-    const TITULAIRE_DISCIPLINE_ORDER = ['presco', 'francais', 'maths', 'ccq', 'art_plast', 'sciences', 'ghec', 'anglais', 'eps', 'musique', 'art_dram', 'danse'];
+    const SPECIALIST_DISCIPLINE_KEYS = new Set(['education_physique', 'anglais', 'musique', 'art_dram', 'art_plast', 'danse']);
+    const TITULAIRE_DISCIPLINE_ORDER = ['presco', 'francais', 'maths', 'ccq_global', 'art_plast', 'sciences', 'social', 'anglais', 'education_physique', 'musique', 'art_dram', 'danse'];
 
-    function getOrderedDisciplinesForRole(role, level) {
-      const disciplines = getDisciplines();
+    function parseGroupLevelSelectValue(rawVal) {
+      if (rawVal === 'P4') return { level: 'P', prescoVariant: '4ans' };
+      if (rawVal === 'P5') return { level: 'P', prescoVariant: '5ans' };
+      if (rawVal === 'PM') return { level: 'P', prescoVariant: 'multi' };
+      if (rawVal === 'P') return { level: 'P', prescoVariant: '' };
+      return { level: rawVal, prescoVariant: '' };
+    }
+
+    function formatGroupLevelSelectValue(group) {
+      if (!group) return '__choose__';
+      if (group.level === 'P') {
+        if (group.prescoVariant === '4ans') return 'P4';
+        if (group.prescoVariant === '5ans') return 'P5';
+        if (group.prescoVariant === 'multi') return 'PM';
+        return 'P5';
+      }
+      return group.level || '';
+    }
+
+    function getDefaultTitulaireDisciplineKeys(level, multiLevels = []) {
+      if (level === 'P') return new Set(['presco']);
+      if (level === 'accueil') return new Set(['maths']);
+      if (level === '1' || level === '2') {
+        return new Set(['francais', 'maths', 'ccq_global', 'art_plast']);
+      }
+      if (['3', '4', '5', '6'].includes(level)) {
+        return new Set(['francais', 'maths', 'ccq_global', 'sciences', 'social', 'art_plast']);
+      }
+      if (level === '') {
+        const hasUpper = !multiLevels.length || multiLevels.some(l => ['3', '4', '5', '6'].includes(l));
+        const keys = new Set(['francais', 'maths', 'ccq_global', 'art_plast']);
+        if (hasUpper) {
+          keys.add('sciences');
+          keys.add('social');
+        }
+        if (multiLevels.includes('P')) keys.add('presco');
+        return keys;
+      }
+      return new Set();
+    }
+
+    function getOrderedDisciplinesForRole(role, rawLevel, multiLevels = []) {
+      const { level } = parseGroupLevelSelectValue(rawLevel);
+      const disciplines = getDisciplines().filter(d => {
+        if (role === 'specialiste') {
+          if (level === 'P') return d.key === 'presco' || SPECIALIST_DISCIPLINE_KEYS.has(d.key);
+          if (['1', '2', '3', '4', '5', '6', 'accueil'].includes(level)) return d.key !== 'presco';
+          return true;
+        }
+        if (level === 'P') return d.key === 'presco';
+        if (['1', '2', '3', '4', '5', '6', 'accueil'].includes(level)) return d.key !== 'presco';
+        if (level === '' && !multiLevels.includes('P')) return d.key !== 'presco';
+        return true;
+      });
       const orderMap = new Map(TITULAIRE_DISCIPLINE_ORDER.map((key, idx) => [key, idx]));
       return [...disciplines].sort((a, b) => {
         if (level === 'P') {
@@ -64,7 +116,7 @@
       const nameInput = document.getElementById('groupNameInput');
       const lvlSel = document.getElementById('groupLevelSelect');
       nameInput.value = group ? group.name : '';
-      lvlSel.value = type === 'edit' && group ? (group.level || '') : '__choose__';
+      lvlSel.value = type === 'edit' && group ? formatGroupLevelSelectValue(group) : '__choose__';
 
       const list = document.getElementById('groupSubjectList');
       const roleSegment = document.getElementById('groupRoleSegment');
@@ -72,6 +124,13 @@
       const syncStudentsBox = document.getElementById('groupSyncStudentsLevelBox');
       const syncStudentsCheck = document.getElementById('groupSyncStudentsLevelCheck');
       const syncStudentsLabel = document.getElementById('groupSyncStudentsLevelLabel');
+      const multiLevelsBox = document.getElementById('groupMultiLevelsRow');
+      const multiLevelsList = document.getElementById('groupMultiLevelsList');
+
+      let selectedMultiLevels = (type === 'edit' && group && Array.isArray(group.multiLevels))
+        ? group.multiLevels.slice()
+        : [];
+      let userEditedSubjects = type === 'edit';
 
       const isSpecialistSubjectOnlyStep = () => (
         groupModalMode.editSpecialistProfile ||
@@ -86,13 +145,48 @@
         return keys;
       };
 
+      const renderMultiLevelPills = () => {
+        if (!multiLevelsBox || !multiLevelsList) return;
+        const { level } = parseGroupLevelSelectValue(lvlSel.value);
+        const showMultiPicker = !isSpecialistSubjectOnlyStep() && level === '';
+        multiLevelsBox.classList.toggle('hidden', !showMultiPicker);
+        if (!showMultiPicker) return;
+        multiLevelsList.innerHTML = '';
+        ['1', '2', '3', '4', '5', '6', 'P'].forEach(lvl => {
+          const isOn = selectedMultiLevels.includes(lvl);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.multiLevel = lvl;
+          btn.setAttribute('aria-pressed', String(isOn));
+          btn.className = `group-multi-lvl-pill${isOn ? ' is-active' : ''}`;
+          btn.textContent = lvl === 'P' ? 'Présco' : `${lvl}${lvl === '1' ? 're' : 'e'}`;
+          btn.addEventListener('click', () => {
+            if (selectedMultiLevels.includes(lvl)) {
+              selectedMultiLevels = selectedMultiLevels.filter(x => x !== lvl);
+            } else {
+              selectedMultiLevels = [...selectedMultiLevels, lvl];
+            }
+            renderMultiLevelPills();
+            const nextChecked = (groupModalMode.role === 'titulaire' && type === 'new' && !userEditedSubjects)
+              ? getDefaultTitulaireDisciplineKeys('', selectedMultiLevels)
+              : getCheckedDisciplineKeys();
+            renderDisciplineCheckboxes(nextChecked);
+            syncLevel();
+          });
+          multiLevelsList.appendChild(btn);
+        });
+      };
+
       const renderDisciplineCheckboxes = checkedKeys => {
-        const ordered = getOrderedDisciplinesForRole(groupModalMode.role, lvlSel.value);
+        const ordered = getOrderedDisciplinesForRole(groupModalMode.role, lvlSel.value, selectedMultiLevels);
         list.innerHTML = ordered.map(d => `
           <label class="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
             <input type="checkbox" data-discipline="${d.key}" ${checkedKeys.has(d.key) ? 'checked' : ''} class="h-3.5 w-3.5" aria-label="${escapeHtml(d.label)}">
             <span>${escapeHtml(d.label)}</span>
           </label>`).join('');
+        list.querySelectorAll('input[data-discipline]').forEach(cb => {
+          cb.addEventListener('change', () => { userEditedSubjects = true; });
+        });
       };
 
       const initialKeys = new Set();
@@ -109,6 +203,7 @@
 
       const syncRoleButtons = () => {
         const subjectOnly = isSpecialistSubjectOnlyStep();
+        const { level } = parseGroupLevelSelectValue(lvlSel.value);
         if (roleSegment) {
           roleSegment.querySelectorAll('[data-group-role]').forEach(btn => {
             const active = btn.getAttribute('data-group-role') === groupModalMode.role;
@@ -134,13 +229,17 @@
             ? 'Sélectionnez la ou les matières que vous enseignez : vous créerez ensuite vos groupes depuis le tableau de bord.'
             : groupModalMode.role === 'specialiste'
               ? 'Votre matière de spécialité est pré-sélectionnée (modifiable au besoin).'
-              : 'Cochez les matières que vous enseignez à ce groupe.';
+              : level === 'P'
+                ? 'Les 5 domaines du Programme-cycle de l’éducation préscolaire sont prêts.'
+                : level !== '__choose__' && type === 'new'
+                  ? 'Matières usuelles pré-cochées pour ce niveau (modifiables en un clic).'
+                  : 'Choisissez d’abord le niveau du groupe pour pré-sélectionner les matières usuelles.';
         }
       };
 
       const syncStudentsLevelOption = () => {
         if (!syncStudentsBox || !syncStudentsCheck || !syncStudentsLabel) return;
-        const level = lvlSel.value;
+        const { level } = parseGroupLevelSelectValue(lvlSel.value);
         const existingStudents = type === 'edit' && group
           ? (group.id === appState.activeGroupId ? appState.students : ((appState.groupStore[group.id] || {}).students || []))
           : [];
@@ -153,9 +252,9 @@
       };
 
       const syncLevel = () => {
-        const level = isSpecialistSubjectOnlyStep() ? '' : lvlSel.value;
+        const parsedLvl = isSpecialistSubjectOnlyStep() ? { level: '' } : parseGroupLevelSelectValue(lvlSel.value);
+        const level = parsedLvl.level;
         const isAccueil = level === 'accueil';
-        // Aucune matière n'est cochée automatiquement (titulaire ni spécialiste), sauf contraintes ILSS/Math en classe d'accueil.
         list.querySelectorAll('input[data-discipline]').forEach(cb => {
           const k = cb.getAttribute('data-discipline');
           if (isAccueil && k === 'francais') {
@@ -187,6 +286,8 @@
           list.after(accueilHint);
         }
         accueilHint.classList.toggle('hidden', !isAccueil);
+        renderMultiLevelPills();
+        syncRoleButtons();
         syncStudentsLevelOption();
       };
 
@@ -195,21 +296,35 @@
           btn.onclick = () => {
             const nextRole = btn.getAttribute('data-group-role') || 'titulaire';
             if (nextRole === groupModalMode.role) return;
-            const currentChecked = getCheckedDisciplineKeys();
             groupModalMode.role = nextRole;
-            renderDisciplineCheckboxes(currentChecked);
-            syncRoleButtons();
+            const { level } = parseGroupLevelSelectValue(lvlSel.value);
+            let nextChecked = getCheckedDisciplineKeys();
+            if (type === 'new' && nextRole === 'titulaire' && !userEditedSubjects && level !== '__choose__') {
+              nextChecked = getDefaultTitulaireDisciplineKeys(level, selectedMultiLevels);
+            } else if (type === 'new' && nextRole === 'specialiste' && !userEditedSubjects) {
+              nextChecked = specialistProfile && Array.isArray(specialistProfile.disciplineKeys)
+                ? new Set(specialistProfile.disciplineKeys)
+                : new Set();
+            }
+            renderDisciplineCheckboxes(nextChecked);
             syncLevel();
           };
         });
       }
 
       lvlSel.onchange = () => {
-        const currentChecked = getCheckedDisciplineKeys();
-        renderDisciplineCheckboxes(currentChecked);
+        const { level } = parseGroupLevelSelectValue(lvlSel.value);
+        let nextChecked;
+        if (groupModalMode.role === 'titulaire' && type === 'new') {
+          userEditedSubjects = false;
+          nextChecked = getDefaultTitulaireDisciplineKeys(level, selectedMultiLevels);
+        } else {
+          nextChecked = getCheckedDisciplineKeys();
+          if (level === 'P' && !nextChecked.size) nextChecked.add('presco');
+        }
+        renderDisciplineCheckboxes(nextChecked);
         syncLevel();
       };
-      syncRoleButtons();
       syncLevel();
 
       // Afficher "Reprendre la liste d'élèves de..." uniquement si un autre groupe possède déjà des élèves en mémoire
@@ -300,12 +415,16 @@
       }
       const name = document.getElementById('groupNameInput').value.trim();
       if (!name) { showToast('Donnez un nom au groupe.'); return; }
-      const level = document.getElementById('groupLevelSelect').value;
-      if (level === '__choose__') {
+      const rawLevelVal = document.getElementById('groupLevelSelect').value;
+      if (rawLevelVal === '__choose__') {
         showToast('Choisissez d’abord le niveau du groupe.');
         document.getElementById('groupLevelSelect').focus();
         return;
       }
+      const { level, prescoVariant } = parseGroupLevelSelectValue(rawLevelVal);
+      const multiLevels = level === ''
+        ? [...document.querySelectorAll('#groupMultiLevelsList [data-multi-level][aria-pressed="true"]')].map(btn => btn.getAttribute('data-multi-level'))
+        : [];
       if (level === 'accueil') {
         const mathIds = getDisciplines().find(item => item.key === 'maths');
         if (mathIds) mathIds.ids.forEach(id => { if (!ids.includes(id)) ids.push(id); });
@@ -321,7 +440,7 @@
       if (groupModalMode.type === 'new') {
         const shouldOpenStudents = !hasActiveGroup() || appState.activeView === 'viewHome';
         if (shouldOpenStudents) appState.activeView = 'viewStudents';
-        createGroup(name, ids, document.getElementById('groupCopySelect').value || null, level);
+        createGroup(name, ids, document.getElementById('groupCopySelect').value || null, level, { prescoVariant, multiLevels });
         const created = appState.groups.find(g => g.id === appState.activeGroupId);
         if (created) created.role = groupModalMode.role;
         applyPrefs();
@@ -331,6 +450,10 @@
         g.name = name;
         g.subjectIds = ids;
         g.role = groupModalMode.role;
+        if (prescoVariant) g.prescoVariant = prescoVariant;
+        else delete g.prescoVariant;
+        if (level === '' && multiLevels.length) g.multiLevels = multiLevels.slice();
+        else delete g.multiLevels;
         if (level !== g.level) {
           g.level = level;
           if (shouldSyncStudentsLevel && level !== 'accueil' && GRADE_LEVEL_LABELS[level]) {
@@ -478,8 +601,14 @@
       const bulkGradeSel = document.getElementById('bulkStudentsGrade');
       if (singleGradeRow) singleGradeRow.classList.toggle('hidden', !needsGradeChoice);
       if (bulkGradeRow) bulkGradeRow.classList.toggle('hidden', !needsGradeChoice);
-      if (singleGradeSel) singleGradeSel.value = needsGradeChoice ? '' : groupLevel;
-      if (bulkGradeSel) bulkGradeSel.value = needsGradeChoice ? '' : groupLevel;
+      const multiLevels = Array.isArray(activeGroup.multiLevels) ? activeGroup.multiLevels : [];
+      const defaultMultiGrade = needsGradeChoice && multiLevels.length === 1 ? multiLevels[0] : '';
+      if (singleGradeSel) singleGradeSel.value = needsGradeChoice ? defaultMultiGrade : groupLevel;
+      if (bulkGradeSel) bulkGradeSel.value = needsGradeChoice ? defaultMultiGrade : groupLevel;
+      const bulkHintEl = document.getElementById('bulkStudentsLevelHint');
+      if (bulkHintEl) {
+        bulkHintEl.classList.toggle('hidden', !needsGradeChoice);
+      }
       const countEl = document.getElementById('bulkStudentsCount');
       if (countEl) countEl.textContent = '0 élève prêt à ajouter';
       dialog.showModal();
@@ -611,11 +740,30 @@
         return;
       }
 
+      const activeGroupObj = appState.groups.find(g => g.id === appState.activeGroupId) || {};
+      const activeGroupLevel = activeGroupObj.level || '';
+      const activeGroupPrescoVariant = activeGroupObj.prescoVariant || '';
+      const isSingleLevelGroup = Boolean(GRADE_LEVEL_LABELS[activeGroupLevel]);
+      const isMultiLevelGroup = !isSingleLevelGroup && activeGroupLevel !== 'accueil';
+      const configuredMultiLevels = Array.isArray(activeGroupObj.multiLevels) && activeGroupObj.multiLevels.length > 0
+        ? activeGroupObj.multiLevels.slice()
+        : [];
+      const presentMultiLevels = typeof getPresentStudentLevels === 'function' ? getPresentStudentLevels() : [];
+      const quickMultiLevels = (() => {
+        if (!isMultiLevelGroup) return [];
+        const base = configuredMultiLevels.length > 0
+          ? [...new Set([...configuredMultiLevels, ...presentMultiLevels])]
+          : (presentMultiLevels.length >= 2 ? presentMultiLevels : ['1', '2', '3', '4', '5', '6']);
+        const order = { P: 0, '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6 };
+        return base.filter(l => GRADE_LEVEL_LABELS[l]).sort((a, b) => (order[a] ?? 9) - (order[b] ?? 9));
+      })();
+
       matchedStudents.forEach(st => {
         if (!Array.isArray(st.adaptations)) st.adaptations = [];
+        const isPrescoStudent = st.gradeLevel === 'P' || activeGroupLevel === 'P';
         const row = document.createElement('div');
         row.dataset.studentId = st.id;
-        row.className = 'student-manager-row py-2.5 px-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+        row.className = 'student-manager-row py-2.5 px-2.5';
         if (!isFiltering) {
           row.addEventListener('dragover', event => {
             event.preventDefault();
@@ -642,9 +790,13 @@
         }
 
         const left = document.createElement('div');
-        left.className = 'space-y-1.5 flex-1 min-w-0';
+        left.className = 'student-row-body space-y-1.5 flex-1 min-w-0';
         const profileRow = document.createElement('div');
-        profileRow.className = 'flex flex-wrap items-center gap-2';
+        profileRow.className = 'student-row-grid';
+
+        // Colonne 1 : poignée + nom
+        const nameCol = document.createElement('div');
+        nameCol.className = 'student-col-name flex items-center gap-2 min-w-0';
         const dragHandle = document.createElement('span');
         dragHandle.className = `student-drag-handle text-slate-400 font-bold select-none ${isFiltering ? 'opacity-30 cursor-not-allowed' : 'cursor-grab'}`;
         dragHandle.draggable = !isFiltering;
@@ -664,7 +816,7 @@
             listEl.querySelectorAll('[data-student-id]').forEach(item => item.classList.remove('ring-2', 'ring-indigo-400'));
           });
         }
-        profileRow.appendChild(dragHandle);
+        nameCol.appendChild(dragHandle);
 
         // Lecture d'abord : nom cliquable en texte propre, édition inline à la demande
         if (studentUiState.editingNameId === st.id) {
@@ -713,7 +865,7 @@
           saveNameBtn.textContent = 'OK';
           saveNameBtn.addEventListener('click', commitNameEdit);
           editWrap.appendChild(saveNameBtn);
-          profileRow.appendChild(editWrap);
+          nameCol.appendChild(editWrap);
           setTimeout(() => { firstNameInput.focus(); firstNameInput.select(); }, 0);
         } else {
           const nameDisplay = document.createElement('button');
@@ -726,58 +878,155 @@
             studentUiState.editingNameId = st.id;
             renderStudentsView();
           });
-          profileRow.appendChild(nameDisplay);
+          nameCol.appendChild(nameDisplay);
         }
+        profileRow.appendChild(nameCol);
 
-        const gradeSelect = document.createElement('select');
-        gradeSelect.setAttribute('aria-label', `Niveau scolaire de ${st.name}`);
-        gradeSelect.className = `px-2.5 py-1 rounded-lg border text-xs font-semibold bg-white ${!st.gradeLevel ? 'border-amber-400 text-amber-900 bg-amber-50' : 'border-slate-300 text-slate-700'}`;
-        const unsetOption = document.createElement('option');
-        unsetOption.value = '';
-        unsetOption.textContent = 'Choisir le niveau';
-        gradeSelect.appendChild(unsetOption);
-        const activeGroupLevel = (appState.groups.find(g => g.id === appState.activeGroupId) || {}).level;
-        Object.entries(GRADE_LEVEL_LABELS).sort((a, b) => (a[0] === 'P' ? -1 : b[0] === 'P' ? 1 : 0)).forEach(([level, label]) => {
-          if (activeGroupLevel === 'P' && level !== 'P' && level !== '1' && level !== st.gradeLevel) return;
-          if (activeGroupLevel === 'accueil' && level === 'P' && level !== st.gradeLevel) return;
-          const option = document.createElement('option');
-          option.value = level;
-          option.textContent = label;
-          gradeSelect.appendChild(option);
-        });
-        gradeSelect.value = st.gradeLevel || '';
-        gradeSelect.addEventListener('change', () => {
-          st.gradeLevel = gradeSelect.value;
-          const cycle = getStudentCycle(st.gradeLevel);
-          notifyUpdate(cycle ? `Grilles adaptées au ${CYCLE_LABELS[cycle]}` : 'Niveau non défini');
-          renderAll();
-        });
-        profileRow.appendChild(gradeSelect);
+        // Colonne 2 : Niveau scolaire (#10 sans doublon Préscolaire • Préscolaire, #13 sans select redondant + pilules 1-clic en multi-niveau)
+        const levelCol = document.createElement('div');
+        levelCol.className = 'student-col-level flex items-center gap-1.5 flex-wrap';
         const cycle = getStudentCycle(st.gradeLevel);
-        if (cycle) {
-          const cycleLabel = document.createElement('span');
-          cycleLabel.className = 'text-xs text-slate-500';
-          cycleLabel.textContent = CYCLE_LABELS[cycle];
-          profileRow.appendChild(cycleLabel);
+        if (isSingleLevelGroup && st.gradeLevel === activeGroupLevel) {
+          const lvlBadge = document.createElement('span');
+          lvlBadge.className = 'student-fixed-level-chip';
+          if (st.gradeLevel === 'P') {
+            const prescoLbl = (typeof PRESCHOOL_VARIANT_LABELS !== 'undefined' && activeGroupPrescoVariant && PRESCHOOL_VARIANT_LABELS[activeGroupPrescoVariant])
+              ? PRESCHOOL_VARIANT_LABELS[activeGroupPrescoVariant]
+              : 'Préscolaire';
+            lvlBadge.textContent = prescoLbl;
+          } else {
+            lvlBadge.textContent = `${GRADE_LEVEL_LABELS[st.gradeLevel]}${cycle ? ` · ${CYCLE_LABELS[cycle]}` : ''}`;
+          }
+          levelCol.appendChild(lvlBadge);
+        } else if (isMultiLevelGroup && quickMultiLevels.length > 0) {
+          const pillsWrap = document.createElement('div');
+          pillsWrap.className = 'student-level-pills';
+          pillsWrap.setAttribute('role', 'group');
+          pillsWrap.setAttribute('aria-label', `Niveau scolaire de ${st.name}`);
+          quickMultiLevels.forEach(lvl => {
+            const isSel = st.gradeLevel === lvl;
+            const pBtn = document.createElement('button');
+            pBtn.type = 'button';
+            pBtn.dataset.studentLevelPill = lvl;
+            pBtn.setAttribute('aria-pressed', String(isSel));
+            pBtn.className = `student-level-pill${isSel ? ' is-active' : ''}${!st.gradeLevel ? ' is-unset' : ''}`;
+            pBtn.textContent = lvl === 'P' ? 'Présco' : formatShortLevelTag(lvl);
+            pBtn.title = GRADE_LEVEL_LABELS[lvl] || lvl;
+            pBtn.addEventListener('click', () => {
+              if (st.gradeLevel === lvl) return;
+              st.gradeLevel = lvl;
+              const nextCycle = getStudentCycle(st.gradeLevel);
+              notifyUpdate(nextCycle ? `Niveau défini : ${GRADE_LEVEL_LABELS[lvl]} (${CYCLE_LABELS[nextCycle]})` : 'Niveau mis à jour');
+              renderAll();
+            });
+            pillsWrap.appendChild(pBtn);
+          });
+          levelCol.appendChild(pillsWrap);
+          if (cycle && cycle !== 'P') {
+            const cycleLabel = document.createElement('span');
+            cycleLabel.className = 'text-[11px] text-slate-500 whitespace-nowrap';
+            cycleLabel.textContent = CYCLE_LABELS[cycle];
+            levelCol.appendChild(cycleLabel);
+          }
+        } else {
+          const gradeSelect = document.createElement('select');
+          gradeSelect.setAttribute('aria-label', `Niveau scolaire de ${st.name}`);
+          gradeSelect.className = `px-2 py-1 rounded-lg border text-xs font-semibold bg-white ${!st.gradeLevel ? 'border-amber-400 text-amber-900 bg-amber-50' : 'border-slate-300 text-slate-700'}`;
+          const unsetOption = document.createElement('option');
+          unsetOption.value = '';
+          unsetOption.textContent = 'Choisir le niveau';
+          gradeSelect.appendChild(unsetOption);
+          Object.entries(GRADE_LEVEL_LABELS).sort((a, b) => (a[0] === 'P' ? -1 : b[0] === 'P' ? 1 : 0)).forEach(([level, label]) => {
+            if (activeGroupLevel === 'P' && level !== 'P' && level !== '1' && level !== st.gradeLevel) return;
+            if (activeGroupLevel === 'accueil' && level === 'P' && level !== st.gradeLevel) return;
+            const option = document.createElement('option');
+            option.value = level;
+            option.textContent = label;
+            gradeSelect.appendChild(option);
+          });
+          gradeSelect.value = st.gradeLevel || '';
+          gradeSelect.addEventListener('change', () => {
+            st.gradeLevel = gradeSelect.value;
+            const nextCycle = getStudentCycle(st.gradeLevel);
+            notifyUpdate(nextCycle ? `Grilles adaptées au ${CYCLE_LABELS[nextCycle]}` : 'Niveau non défini');
+            renderAll();
+          });
+          levelCol.appendChild(gradeSelect);
+          if (cycle && cycle !== 'P') {
+            const cycleLabel = document.createElement('span');
+            cycleLabel.className = 'text-[11px] text-slate-500 whitespace-nowrap';
+            cycleLabel.textContent = CYCLE_LABELS[cycle];
+            levelCol.appendChild(cycleLabel);
+          }
         }
+        profileRow.appendChild(levelCol);
+
+        // Colonne 3 : Pronom mémorisé sur la fiche élève (#11)
+        const pronCol = document.createElement('div');
+        pronCol.className = 'student-col-pronoun no-print';
+        const pronGroup = document.createElement('div');
+        pronGroup.className = 'student-pronoun-pills';
+        pronGroup.setAttribute('role', 'group');
+        pronGroup.setAttribute('aria-label', `Pronom pour les commentaires de ${st.name}`);
+        const currentPronKey = (st.pronoun === 'elle' || st.pronoun === 'prenom_elle')
+          ? 'elle'
+          : (st.pronoun === 'iel' || st.pronoun === 'prenom_iel')
+            ? 'iel'
+            : 'il';
+        [
+          { key: 'il', label: 'Il', val: 'prenom' },
+          { key: 'elle', label: 'Elle', val: 'prenom_elle' },
+          { key: 'iel', label: 'Iel', val: 'prenom_iel' }
+        ].forEach(opt => {
+          const isAct = currentPronKey === opt.key;
+          const pBtn = document.createElement('button');
+          pBtn.type = 'button';
+          pBtn.dataset.studentPronoun = opt.key;
+          pBtn.setAttribute('aria-pressed', String(isAct));
+          pBtn.className = `student-pronoun-pill${isAct ? ' is-active' : ''}`;
+          pBtn.textContent = opt.label;
+          pBtn.title = `Accorder les commentaires avec « ${opt.label.toLowerCase()} » pour ${st.name}`;
+          pBtn.addEventListener('click', () => {
+            st.pronoun = opt.val;
+            scheduleAppStateSave();
+            renderStudentsView();
+          });
+          pronGroup.appendChild(pBtn);
+        });
+        pronCol.appendChild(pronGroup);
+        profileRow.appendChild(pronCol);
+
+        // Colonne 4 : PI / Modif. (primaire) ou PI / Suivi (préscolaire #17)
         const adaptSummary = getStudentAdaptationSummary(st);
         const hasPia = Boolean(adaptSummary.hasPia);
-        const hasModifiedBulletin = st.gradeLevel !== 'P' && st.adaptations.includes('Bulletin modifié');
+        const hasModifiedBulletin = !isPrescoStudent && st.adaptations.includes('Bulletin modifié');
         const modCount = adaptSummary.modifiedItems.length;
+        const prescoFollowupList = isPrescoStudent
+          ? adaptSummary.adaptations.filter(a => a !== 'Plan d’intervention')
+          : [];
         const isPiModOpen = studentUiState.modStudentId === st.id;
 
-        // Bouton subtil « PI / Modif. » directement sur la ligne de l'élève
+        const piCol = document.createElement('div');
+        piCol.className = 'student-col-pimod no-print';
         const piModBtn = document.createElement('button');
         piModBtn.type = 'button';
         piModBtn.dataset.studentPimodId = st.id;
-        piModBtn.className = `student-pimod-btn no-print${hasModifiedBulletin ? ' has-modified' : hasPia ? ' has-active' : ' is-empty'}`;
+        piModBtn.className = `student-pimod-btn no-print${hasModifiedBulletin ? ' has-modified' : (hasPia || prescoFollowupList.length > 0) ? ' has-active' : ' is-empty'}`;
         piModBtn.setAttribute('aria-expanded', String(isPiModOpen));
         piModBtn.setAttribute('aria-controls', `student-pimod-${st.id}`);
-        piModBtn.title = 'Plan d’intervention ou bulletin modifié';
+        piModBtn.title = isPrescoStudent
+          ? 'Plan d’intervention ou suivis professionnels (orthophonie, TES, ergothérapie…)'
+          : 'Plan d’intervention ou bulletin modifié';
         const piModParts = [];
         if (hasPia) piModParts.push('PI');
-        if (hasModifiedBulletin) piModParts.push(modCount > 0 ? `Modif. (${modCount})` : 'Modif.');
-        piModBtn.innerHTML = `<span>${piModParts.length ? piModParts.join(' · ') : 'PI / Modif.'}</span><span class="student-pimod-caret" aria-hidden="true">${isPiModOpen ? '▴' : '▾'}</span>`;
+        if (isPrescoStudent) {
+          if (prescoFollowupList.length === 1) piModParts.push(prescoFollowupList[0]);
+          else if (prescoFollowupList.length > 1) piModParts.push(`Suivis (${prescoFollowupList.length})`);
+        } else if (hasModifiedBulletin) {
+          piModParts.push(modCount > 0 ? `Modif. (${modCount})` : 'Modif.');
+        }
+        const emptyPiLabel = isPrescoStudent ? 'PI / Suivi' : 'PI / Modif.';
+        piModBtn.innerHTML = `<span>${piModParts.length ? escapeHtml(piModParts.join(' · ')) : emptyPiLabel}</span><span class="student-pimod-caret" aria-hidden="true">${isPiModOpen ? '▴' : '▾'}</span>`;
         piModBtn.addEventListener('click', () => {
           if (isPiModOpen) {
             cleanupEmptyModifiedBulletin(st.id);
@@ -793,8 +1042,77 @@
             .find(btn => btn.dataset.studentPimodId === st.id)
             ?.focus({ preventScroll: true });
         });
-        profileRow.appendChild(piModBtn);
+        piCol.appendChild(piModBtn);
+        profileRow.appendChild(piCol);
+
+        // Colonne 5 : Retirer (aligné à droite dans la même grille)
+        const actionsCol = document.createElement('div');
+        actionsCol.className = 'student-col-actions no-print';
+        if (studentUiState.confirmRemoveId === st.id) {
+          const confirmWrap = document.createElement('div');
+          confirmWrap.className = 'student-remove-confirm';
+          confirmWrap.innerHTML = `<span class="text-xs font-semibold text-rose-900">Retirer ${escapeHtml(st.name)} ?</span>`;
+          const cancelBtn = document.createElement('button');
+          cancelBtn.type = 'button';
+          cancelBtn.className = 'student-remove-cancel';
+          cancelBtn.textContent = 'Annuler';
+          cancelBtn.addEventListener('click', () => {
+            studentUiState.confirmRemoveId = null;
+            renderStudentsView();
+          });
+          const okBtn = document.createElement('button');
+          okBtn.type = 'button';
+          okBtn.className = 'student-remove-ok';
+          okBtn.textContent = 'Confirmer';
+          okBtn.addEventListener('click', () => {
+            studentUiState.confirmRemoveId = null;
+            appState.students = appState.students.filter(s => s.id !== st.id);
+            if (appState.selectedStudentId === st.id) {
+              appState.selectedStudentId = null;
+            }
+            Object.values(appState.terms).forEach(term => {
+              SUBJECTS_CONFIG.forEach(sub => {
+                const subData = term.subjectData[sub.id];
+                delete subData.studentRecords[st.id];
+                if (subData.currentObsSession) delete subData.currentObsSession.studentDrafts[st.id];
+              });
+              term.observations = term.observations.filter(observation => observation.studentId !== st.id);
+            });
+            notifyUpdate(`${st.name} retiré(e) — utilisez Annuler (Ctrl+Z) au besoin`);
+            renderAll();
+          });
+          confirmWrap.append(cancelBtn, okBtn);
+          actionsCol.appendChild(confirmWrap);
+        } else {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'student-remove px-1.5 py-0.5 text-xs font-medium cursor-pointer';
+          delBtn.textContent = 'Retirer';
+          delBtn.setAttribute('aria-label', `Retirer ${st.name}`);
+          delBtn.addEventListener('click', () => {
+            studentUiState.confirmRemoveId = st.id;
+            renderStudentsView();
+          });
+          actionsCol.appendChild(delBtn);
+        }
+        profileRow.appendChild(actionsCol);
         left.appendChild(profileRow);
+
+        // Bandeau compact si suivis préscolaires actifs et panneau refermé (#17)
+        if (isPrescoStudent && prescoFollowupList.length > 0 && !isPiModOpen) {
+          const compactStrip = document.createElement('button');
+          compactStrip.type = 'button';
+          compactStrip.className = 'mod-summary-strip';
+          compactStrip.title = 'Cliquer pour ajuster le PI ou les suivis';
+          compactStrip.innerHTML = `${prescoFollowupList.map(item =>
+            `<span class="mod-summary-chip"><strong>${escapeHtml(item)}</strong></span>`
+          ).join('')}<span class="mod-summary-edit">Modifier</span>`;
+          compactStrip.addEventListener('click', () => {
+            studentUiState.modStudentId = st.id;
+            renderStudentsView();
+          });
+          left.appendChild(compactStrip);
+        }
 
         // Bandeau compact si bulletin modifié actif et panneau refermé
         if (hasModifiedBulletin && !isPiModOpen) {
@@ -819,7 +1137,7 @@
           left.appendChild(compactStrip);
         }
 
-        // Panneau unifié PI / Bulletin modifié + aide informative
+        // Panneau unifié PI / Bulletin modifié (ou PI / Suivi au préscolaire #17) + aide informative
         if (isPiModOpen) {
           const piModPanel = document.createElement('div');
           piModPanel.id = `student-pimod-${st.id}`;
@@ -852,7 +1170,7 @@
           piaLabel.append(piaCb, piaTxt);
           togglesWrap.appendChild(piaLabel);
 
-          if (st.gradeLevel !== 'P') {
+          if (!isPrescoStudent) {
             const modLabel = document.createElement('label');
             modLabel.className = `student-pimod-check is-mod${hasModifiedBulletin ? ' is-on' : ''}`;
             const modCb = document.createElement('input');
@@ -881,10 +1199,25 @@
           const infoBtn = document.createElement('button');
           infoBtn.type = 'button';
           infoBtn.className = 'student-pimod-info-btn';
-          infoBtn.title = 'Comprendre la différence entre PI, adaptation et bulletin modifié';
+          infoBtn.title = isPrescoStudent
+            ? 'Comprendre le plan d’intervention et les suivis au préscolaire'
+            : 'Comprendre la différence entre PI, adaptation et bulletin modifié';
           infoBtn.textContent = 'En savoir plus';
           infoBtn.addEventListener('click', () => {
-            document.getElementById('studentDiffHelpDialog')?.showModal();
+            const helpDlg = document.getElementById('studentDiffHelpDialog');
+            if (helpDlg) {
+              const primBody = document.getElementById('studentDiffHelpPrimary');
+              const prescoBody = document.getElementById('studentDiffHelpPresco');
+              const titleEl = document.getElementById('studentDiffHelpTitle');
+              if (primBody) primBody.classList.toggle('hidden', isPrescoStudent);
+              if (prescoBody) prescoBody.classList.toggle('hidden', !isPrescoStudent);
+              if (titleEl) {
+                titleEl.textContent = isPrescoStudent
+                  ? 'Plan d’intervention (PI) et suivis au préscolaire'
+                  : 'Plan d’intervention, adaptation ou bulletin modifié ?';
+              }
+              helpDlg.showModal();
+            }
           });
 
           const closePiModBtn = document.createElement('button');
@@ -900,6 +1233,62 @@
           rightActions.append(infoBtn, closePiModBtn);
           topBar.append(togglesWrap, rightActions);
           piModPanel.appendChild(topBar);
+
+          // #17 : Suivis professionnels préscolaires (Orthophonie, TES, Psychoéducation, Ergothérapie + note courte)
+          if (isPrescoStudent) {
+            const supportBox = document.createElement('div');
+            supportBox.className = 'presco-support-panel';
+            const supportTitle = document.createElement('div');
+            supportTitle.className = 'presco-support-title';
+            supportTitle.textContent = 'Suivis professionnels et soutien (optionnel)';
+            supportBox.appendChild(supportTitle);
+
+            const presetsWrap = document.createElement('div');
+            presetsWrap.className = 'presco-support-presets';
+            const presets = typeof PRESCHOOL_SUPPORT_PRESETS !== 'undefined'
+              ? PRESCHOOL_SUPPORT_PRESETS
+              : ['Orthophonie', 'TES', 'Psychoéducation', 'Ergothérapie'];
+            presets.forEach(label => {
+              const isChecked = (st.adaptations || []).includes(label);
+              const lbl = document.createElement('label');
+              lbl.className = `student-pimod-check${isChecked ? ' is-on' : ''}`;
+              const cb = document.createElement('input');
+              cb.type = 'checkbox';
+              cb.checked = isChecked;
+              cb.addEventListener('change', () => {
+                if (cb.checked) {
+                  st.adaptations = [...new Set([...(st.adaptations || []), label])];
+                  notifyUpdate(`Suivi « ${label} » ajouté pour ${st.name}`);
+                } else {
+                  st.adaptations = (st.adaptations || []).filter(item => item !== label);
+                  notifyUpdate(`Suivi « ${label} » retiré pour ${st.name}`);
+                }
+                renderAll();
+              });
+              const span = document.createElement('span');
+              span.textContent = label;
+              lbl.append(cb, span);
+              presetsWrap.appendChild(lbl);
+            });
+            supportBox.appendChild(presetsWrap);
+
+            const noteWrap = document.createElement('div');
+            noteWrap.className = 'presco-support-note-row';
+            const noteInput = document.createElement('input');
+            noteInput.type = 'text';
+            noteInput.className = 'presco-support-note-input';
+            noteInput.placeholder = 'Autre précision de suivi (ex. pictogrammes, période d’accueil)…';
+            noteInput.setAttribute('aria-label', `Précision de suivi pour ${st.name}`);
+            noteInput.value = st.customAdapt || '';
+            noteInput.addEventListener('change', () => {
+              st.customAdapt = noteInput.value.trim();
+              scheduleAppStateSave();
+            });
+            noteWrap.appendChild(noteInput);
+            supportBox.appendChild(noteWrap);
+            piModPanel.appendChild(supportBox);
+          }
+
           left.appendChild(piModPanel);
 
           if (hasModifiedBulletin) {
@@ -1074,55 +1463,6 @@
         }
 
         row.appendChild(left);
-
-        if (studentUiState.confirmRemoveId === st.id) {
-          const confirmWrap = document.createElement('div');
-          confirmWrap.className = 'student-remove-confirm self-start sm:self-center no-print';
-          confirmWrap.innerHTML = `<span class="text-xs font-semibold text-rose-900">Retirer ${escapeHtml(st.name)} et ses notes ?</span>`;
-          const cancelBtn = document.createElement('button');
-          cancelBtn.type = 'button';
-          cancelBtn.className = 'student-remove-cancel';
-          cancelBtn.textContent = 'Annuler';
-          cancelBtn.addEventListener('click', () => {
-            studentUiState.confirmRemoveId = null;
-            renderStudentsView();
-          });
-          const okBtn = document.createElement('button');
-          okBtn.type = 'button';
-          okBtn.className = 'student-remove-ok';
-          okBtn.textContent = 'Confirmer';
-          okBtn.addEventListener('click', () => {
-            studentUiState.confirmRemoveId = null;
-            appState.students = appState.students.filter(s => s.id !== st.id);
-            if (appState.selectedStudentId === st.id) {
-              appState.selectedStudentId = null;
-            }
-            Object.values(appState.terms).forEach(term => {
-              SUBJECTS_CONFIG.forEach(sub => {
-                const subData = term.subjectData[sub.id];
-                delete subData.studentRecords[st.id];
-                if (subData.currentObsSession) delete subData.currentObsSession.studentDrafts[st.id];
-              });
-              term.observations = term.observations.filter(observation => observation.studentId !== st.id);
-            });
-            notifyUpdate(`${st.name} retiré(e) — utilisez Annuler (Ctrl+Z) au besoin`);
-            renderAll();
-          });
-          confirmWrap.append(cancelBtn, okBtn);
-          row.appendChild(confirmWrap);
-        } else {
-          const delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.className = 'student-remove px-1.5 py-0.5 text-xs font-medium cursor-pointer self-start sm:self-center no-print';
-          delBtn.textContent = 'Retirer';
-          delBtn.setAttribute('aria-label', `Retirer ${st.name}`);
-          delBtn.addEventListener('click', () => {
-            studentUiState.confirmRemoveId = st.id;
-            renderStudentsView();
-          });
-          row.appendChild(delBtn);
-        }
-
         listEl.appendChild(row);
       });
     }

@@ -172,17 +172,30 @@
           if (!criteria.length) return;
           rows.push([]);
           rows.push([label]);
-          rows.push(['Critère observé', 'Niveau A', 'Niveau B', 'Niveau C', 'Niveau D', 'Niveau E']);
-          criteria.forEach(criterion => {
-            rows.push([
-              criterion.title,
-              (criterion.cells.A || []).join(' • '),
-              (criterion.cells.B || []).join(' • '),
-              (criterion.cells.C || []).join(' • '),
-              (criterion.cells.D || []).join(' • '),
-              (criterion.cells.E || []).join(' • ')
-            ]);
-          });
+          if (sub.prescoOnly) {
+            rows.push(['Composante observée', 'Se développe très bien', 'Se développe adéquatement', 'Certaines difficultés', 'Difficultés importantes']);
+            criteria.forEach(criterion => {
+              rows.push([
+                criterion.title,
+                (criterion.cells.A || []).join(' • '),
+                (criterion.cells.C || []).join(' • '),
+                (criterion.cells.D || []).join(' • '),
+                (criterion.cells.E || []).join(' • ')
+              ]);
+            });
+          } else {
+            rows.push(['Critère observé', 'Niveau A', 'Niveau B', 'Niveau C', 'Niveau D', 'Niveau E']);
+            criteria.forEach(criterion => {
+              rows.push([
+                criterion.title,
+                (criterion.cells.A || []).join(' • '),
+                (criterion.cells.B || []).join(' • '),
+                (criterion.cells.C || []).join(' • '),
+                (criterion.cells.D || []).join(' • '),
+                (criterion.cells.E || []).join(' • ')
+              ]);
+            });
+          }
         });
 
         const ws = XLSX.utils.aoa_to_sheet(rows);
