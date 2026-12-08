@@ -1069,7 +1069,7 @@
           });
           quickNoteDialog.close();
           const subName = subObj ? (subObj.partLabel || subObj.shortName) : '';
-          notifyUpdate(`Note rapide ajoutée pour ${stuIds.length} élève${stuIds.length > 1 ? 's' : ''}${subName ? ` (${subName})` : ''}`);
+          notifyUpdate(`Note d’observation ajoutée pour ${stuIds.length} élève${stuIds.length > 1 ? 's' : ''}${subName ? ` (${subName})` : ''}. Retrouvez-la dans la fiche de l’élève, sous « Commentaires consignés au carnet ».`);
           renderAll();
         });
       }
