@@ -854,29 +854,52 @@ function renderIlssGradebookView(subject) {
   updateGradebookTopScroll();
 }
 
-function commitIlssObservationSession(subject) {
+function ilssSessionHasEvidence(session) {
+  if (!session || !session.studentDrafts) return false;
+  return Object.values(session.studentDrafts).some(draft =>
+    draft && (
+      Object.keys(draft.criteria || {}).length ||
+      draft.ilssPalier || draft.ilssCote ||
+      (draft.quickComments || []).length ||
+      String(draft.comment || '').trim()
+    )
+  );
+}
+
+function commitIlssObservationSession(subject, options = {}) {
+  const { liveSync = false, allowAutoTitle = false, navigateAfter = true, silent = false } = options;
   const termId = appState.activeTerm;
   const subData = appState.terms[termId].subjectData[subject.id];
-  const session = subData.currentObsSession;
-  if (!session || !session.isIlss) return;
-  const title = String(session.title || '').trim();
+  const session = subData && subData.currentObsSession;
+  if (!session || !session.isIlss) return false;
+  const existing = session.editingAssignmentId
+    ? subData.assignments.find(item => item.id === session.editingAssignmentId)
+    : null;
+  if (liveSync && !existing) return false;
+  const titleInput = document.getElementById('qoSessionTitleInput');
+  let title = String(session.title || (titleInput ? titleInput.value : '')).trim();
   if (!title) {
-    showToast('Ajoutez un nom à la trace avant de l’enregistrer.');
-    document.getElementById('qoSessionTitleInput')?.focus();
-    return;
+    if (liveSync && existing) {
+      title = String(existing.title || '').trim() || 'Trace ILSS';
+    } else if (allowAutoTitle) {
+      title = typeof buildAutoObservationTitle === 'function' ? buildAutoObservationTitle() : 'Trace ILSS';
+      session.title = title;
+      if (titleInput && document.activeElement !== titleInput) titleInput.value = title;
+    } else {
+      if (!silent) {
+        showToast('Ajoutez un nom à la trace avant de l’enregistrer.');
+        titleInput?.focus();
+      }
+      return false;
+    }
   }
-  const hasEvidence = Object.values(session.studentDrafts).some(draft =>
-    Object.keys(draft.criteria || {}).length ||
-    draft.ilssPalier || draft.ilssCote ||
-    (draft.quickComments || []).length ||
-    String(draft.comment || '').trim());
-  if (!hasEvidence) {
-    showToast('Consignez au moins un critère, une cote ou une observation.');
-    return;
+  const hasEvidence = ilssSessionHasEvidence(session);
+  if (!liveSync && !existing && !hasEvidence) {
+    if (!silent) showToast('Consignez au moins un critère, une cote ou une observation.');
+    return false;
   }
   const id = session.editingAssignmentId ||
     `ilss_asg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-  const existing = subData.assignments.find(item => item.id === id);
   const assignment = {
     id,
     title,
@@ -901,12 +924,45 @@ function commitIlssObservationSession(subject) {
       quickComments: [...(draft.quickComments || [])]
     };
   });
+  if (liveSync || !navigateAfter) {
+    session.editingAssignmentId = id;
+    session.savedDraftSnapshot = getCurrentObservationSessionSnapshot(session);
+    if (typeof observationDraftBaseline !== 'undefined') observationDraftBaseline = session.savedDraftSnapshot;
+    if (!liveSync) {
+      if (!silent) showToast(`« ${title} » enregistrée au carnet.`);
+      if (appState.activeView === 'viewQuickObs' && typeof renderQuickObsView === 'function') renderQuickObsView();
+    }
+    return true;
+  }
   const blank = createBlankObsSession(appState.students);
   blank.savedDraftSnapshot = getCurrentObservationSessionSnapshot(blank);
   subData.currentObsSession = blank;
-  observationDraftBaseline = blank.savedDraftSnapshot;
-  notifyUpdate(existing ? `Trace « ${title} » mise à jour dans le carnet` : `Trace « ${title} » enregistrée au carnet`);
+  if (typeof observationDraftBaseline !== 'undefined') observationDraftBaseline = blank.savedDraftSnapshot;
+  notifyUpdate(existing ? `Trace « ${title} » à jour dans le carnet.` : `Trace « ${title} » enregistrée au carnet.`);
   navigateToView('viewGradebook');
+  return true;
+}
+
+function syncIlssObservationSessionLive(subject) {
+  const termId = appState.activeTerm;
+  const subData = appState.terms && appState.terms[termId] && appState.terms[termId].subjectData && appState.terms[termId].subjectData[subject.id];
+  const session = subData && subData.currentObsSession;
+  if (!session || !session.isIlss || !session.editingAssignmentId) return false;
+  const snap = getCurrentObservationSessionSnapshot(session);
+  if (session.savedDraftSnapshot && snap === session.savedDraftSnapshot) return false;
+  return commitIlssObservationSession(subject, { liveSync: true, navigateAfter: false, silent: true });
+}
+
+function ensureIlssObservationCommittedBeforeFileSave(subject) {
+  const termId = appState.activeTerm;
+  const subData = appState.terms && appState.terms[termId] && appState.terms[termId].subjectData && appState.terms[termId].subjectData[subject.id];
+  const session = subData && subData.currentObsSession;
+  if (!session || !session.isIlss) return true;
+  if (session.editingAssignmentId) {
+    return commitIlssObservationSession(subject, { liveSync: true, navigateAfter: false, silent: false });
+  }
+  if (!ilssSessionHasEvidence(session)) return true;
+  return commitIlssObservationSession(subject, { liveSync: false, allowAutoTitle: true, navigateAfter: false, silent: false });
 }
 
 function clearIlssObservationDraft(draft) {
@@ -990,7 +1046,10 @@ function renderIlssObservationWorkspace(subject) {
     ? `${student.name} — ${GRADE_LEVEL_LABELS[student.gradeLevel] || 'niveau à choisir'}${cycle ? ` (${CYCLE_LABELS[cycle]})` : ''}`
     : 'Sélectionner un nom';
   document.getElementById('qoBottomStudentName').textContent = student ? student.name : 'Sélectionner un nom';
-  document.getElementById('btnCommitTopLabel').textContent = 'Enregistrer au carnet';
+  const isIlssEditingLive = Boolean(session.editingAssignmentId && subData.assignments.some(item => item.id === session.editingAssignmentId));
+  document.getElementById('btnCommitTopLabel').textContent = isIlssEditingLive ? 'Terminer' : 'Enregistrer au carnet';
+  const liveSyncBadge = document.getElementById('qoLiveSyncBadge');
+  if (liveSyncBadge) liveSyncBadge.classList.toggle('hidden', !isIlssEditingLive);
   const titleInput = document.getElementById('qoSessionTitleInput');
   if (titleInput) {
     if (!titleInput.dataset.regularPlaceholder) {
@@ -1063,7 +1122,8 @@ function renderIlssObservationWorkspace(subject) {
       statusHtml: activeLabel
         ? `<span class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold ${getIlssResultClasses(activeResult)}">${escapeHtml(activeLabel)}</span>`
         : '',
-      metaText: student ? [GRADE_LEVEL_LABELS[student.gradeLevel] || '', cycle ? CYCLE_LABELS[cycle] : ''].filter(Boolean).join(' · ') : ''
+      metaText: student ? [GRADE_LEVEL_LABELS[student.gradeLevel] || '', cycle ? CYCLE_LABELS[cycle] : ''].filter(Boolean).join(' · ') : '',
+      isEditingLive: isIlssEditingLive
     });
   }
 
