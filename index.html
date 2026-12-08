@@ -1043,7 +1043,7 @@
           <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end">
             <span id="qoLiveSyncBadge" class="qo-live-sync-badge hidden" role="status" aria-live="polite" title="Chaque modification met immédiatement le carnet à jour">
               <span class="qo-live-sync-dot" aria-hidden="true"></span>
-              <span>Mis à jour en direct</span>
+              <span>Choix mis à jour en direct · terminez avec le bouton à droite</span>
             </span>
             <button id="btnCommitObsSessionToGradebook" type="button" class="qo-primary-save-btn px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-xs transition cursor-pointer whitespace-nowrap">
               <span id="btnCommitTopLabel">Enregistrer au carnet</span>
@@ -1051,17 +1051,23 @@
           </div>
         </div>
 
-        <!-- Nom de l'activité et choix du type de grille affichés directement -->
+        <!-- Nom de l'activité -->
         <div class="test-trace-save-bar qo-activity-bar rounded-xl px-3 py-2.5 space-y-2.5">
           <div class="qo-trace-main-row flex flex-wrap items-center justify-between gap-2.5">
             <div class="qo-title-field flex items-center gap-2">
-              <label for="qoSessionTitleInput" class="text-xs font-bold text-amber-950 whitespace-nowrap">Nom de l’activité :</label>
-              <input id="qoSessionTitleInput" type="text" autocomplete="off" placeholder="Ex. : Atelier fractions, Causerie…" class="qo-title-input px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              <label for="qoSessionTitleInput" class="text-xs font-bold text-slate-700 whitespace-nowrap">Nom de l’activité <span class="qo-field-optional">(facultatif)</span> :</label>
+              <input id="qoSessionTitleInput" type="text" autocomplete="off" placeholder="Ex. : Atelier fractions, Causerie…" class="qo-title-input px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div id="qoTargetLevelsBox" class="hidden items-center gap-1 flex-wrap"></div>
+            <button id="btnQoToggleOptions" type="button" class="qo-options-toggle" aria-expanded="false" aria-controls="qoOptionsDrawer">
+              <svg class="qo-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5h14M5.5 10h9M8 15h4"/></svg>
+              <span>Options de la grille</span>
+              <span id="qoOptionsActiveSummary" class="qo-options-pill"></span>
+              <span class="qo-chevron" aria-hidden="true">▾</span>
+            </button>
           </div>
 
-          <div id="qoOptionsDrawer" class="qo-options-inline">
+          <div id="qoOptionsDrawer" class="qo-options-inline qo-options-drawer hidden">
             <div id="qoToolModeBar" class="no-print flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Type de grille :</span>
@@ -1091,7 +1097,7 @@
         <div class="qo-student-nav-bar">
           <button id="btnQoPrevStudent" type="button" class="qo-step-btn" aria-label="Élève précédent" title="Élève précédent (Alt + ←)">
             <span aria-hidden="true">‹</span>
-            <span class="qo-step-btn-label">Précédent</span>
+            <span class="qo-step-btn-label">Élève précédent</span>
           </button>
 
           <div class="qo-student-nav-center">
@@ -1101,7 +1107,7 @@
               <span id="qoNavStudentStatus" class="hidden qo-nav-student-status"></span>
             </div>
             <div class="qo-student-nav-meta-row">
-              <span id="qoEvaluatedCounter" class="qo-progress-text">0/0 coté(s)</span>
+              <span id="qoEvaluatedCounter" class="qo-progress-text">Élèves cotés : 0 sur 0</span>
               <div class="qo-progress-track" aria-hidden="true"><div id="qoProgressFill" class="qo-progress-fill" style="width:0%"></div></div>
               <div class="gr-student-view-toggle qo-student-view-toggle" role="group" aria-label="Affichage des élèves">
                 <button type="button" data-qo-student-view="single" class="is-active" aria-pressed="true" aria-label="Afficher un élève à la fois" title="Afficher un élève à la fois">Un élève</button>
@@ -1116,7 +1122,7 @@
           </div>
 
           <button id="btnQoNextStudent" type="button" class="qo-step-btn" aria-label="Élève suivant" title="Élève suivant (Alt + →)">
-            <span class="qo-step-btn-label">Suivant</span>
+            <span class="qo-step-btn-label">Élève suivant</span>
             <span aria-hidden="true">›</span>
           </button>
         </div>
@@ -1143,14 +1149,17 @@
               <div id="sgMajorityExplanation" class="text-xs sm:text-sm text-indigo-100"></div>
             </div>
             <div class="flex items-center gap-2 no-print shrink-0">
-              <button id="btnClearCurrentStudentObs" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-900 hover:bg-red-600 text-indigo-100 hover:text-white border border-indigo-700 transition cursor-pointer">
-                Absent / Non évalué
+              <button id="btnClearCurrentStudentObs" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-900 hover:bg-red-600 text-indigo-100 hover:text-white border border-indigo-700 transition cursor-pointer" title="Efface les choix actuels et marque cet élève absent ou non évalué. Cliquer de nouveau retire ce statut.">
+                Marquer absent ou non évalué
               </button>
             </div>
           </div>
         </div>
 
         <div id="qoModCycleSwitchBanner" class="qo-mod-switch-banner hidden no-print" role="status"></div>
+        <p class="qo-rubric-instruction">
+          Pour chaque critère, choisissez le niveau qui correspond le mieux à ce que vous avez observé.
+        </p>
 
         <!-- Fluid 5-Column Subject Rubric Table (1 Choice Per Row, Printable) -->
         <div id="qoMatrixScrollWrap" class="observation-matrix w-full overflow-x-auto custom-scrollbar" tabindex="0" role="region" aria-label="Grille d'évaluation">

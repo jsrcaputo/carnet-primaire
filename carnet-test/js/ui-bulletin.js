@@ -1151,16 +1151,12 @@
         const strengths = tagChips(domain.strengths, 3);
         const challenges = tagChips(domain.challenges, 3);
         const descriptor = (sub.shortName || '').replace(`${sub.partLabel || ''} — `, '');
-        const domainBulletinComments = bulletinCommentsBySubject[sub.id] || [];
-        const domainCommentIconHtml = domainBulletinComments.length > 0
-          ? `<button type="button" class="gr-comment-icon-btn no-print" data-gr-bulletin-comment="${escapeHtml(sub.id)}" aria-expanded="false" aria-label="Lire le commentaire au bulletin pour ${escapeHtml(sub.partLabel || sub.shortName)}" title="Commentaire au bulletin (${domainBulletinComments.length} étape${domainBulletinComments.length > 1 ? 's' : ''}) — cliquer pour lire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>${domainBulletinComments.length > 1 ? `<span class="gr-comment-icon-count">${domainBulletinComments.length}</span>` : ''}</button>`
-          : '';
         return {
           sub, latest, html: `
           <article class="ps-row" data-domain="${escapeHtml(sub.id)}">
             <div class="ps-row-main">
               <span class="ps-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PRESCHOOL_DOMAIN_ICONS[sub.id] || ''}</svg></span>
-              <span class="ps-title"><span class="inline-flex items-center gap-1.5 flex-wrap"><button type="button" class="gr-subject-jump gr-subject-jump--presco" data-jump-subject="${escapeHtml(sub.id)}" data-jump-student="${escapeHtml(st.id)}" title="Ouvrir ${escapeHtml(sub.partLabel || sub.shortName)} dans le Carnet pour ${escapeHtml(st.name)}"><span class="gr-subject-jump-label">${escapeHtml(sub.partLabel || sub.shortName)}</span><span class="gr-subject-jump-arrow" aria-hidden="true">→</span></button>${domainCommentIconHtml}</span>${descriptor && descriptor !== sub.partLabel ? `<small>${escapeHtml(descriptor)}</small>` : ''}</span>
+              <span class="ps-title"><button type="button" class="gr-subject-jump gr-subject-jump--presco" data-jump-subject="${escapeHtml(sub.id)}" data-jump-student="${escapeHtml(st.id)}" title="Ouvrir ${escapeHtml(sub.partLabel || sub.shortName)} dans le Carnet pour ${escapeHtml(st.name)}"><span class="gr-subject-jump-label">${escapeHtml(sub.partLabel || sub.shortName)}</span><span class="gr-subject-jump-arrow" aria-hidden="true">→</span></button>${descriptor && descriptor !== sub.partLabel ? `<small>${escapeHtml(descriptor)}</small>` : ''}</span>
               <ol class="ps-path" aria-label="Parcours de l’année">
                 ${steps.map(step => `<li class="ps-k${step.rank}" title="Étape ${step.term} : ${step.rank ? PRESCHOOL_CONSTATS[step.rank].label : 'aucune trace cotée'}"><i></i><span>É${step.term}</span></li>`).join('')}
               </ol>
@@ -1203,147 +1199,7 @@
         return pills.join('');
       })();
 
-      const isAccueil = typeof isAccueilGroup === 'function' && isAccueilGroup();
-      const activeGroupObj = appState.groups.find(g => g.id === appState.activeGroupId);
-      const groupNameText = activeGroupObj && !activeGroupObj.placeholder ? activeGroupObj.name : '';
-      const showNumericalResults = subjectRows.length > 0;
-      const getBarToneClass = code => {
-        const fam = String(code || '').charAt(0);
-        return fam === 'A' ? 'is-tone-a' : fam === 'B' ? 'is-tone-b' : fam === 'C' ? 'is-tone-c' : fam === 'D' ? 'is-tone-d' : fam === 'E' ? 'is-tone-e' : '';
-      };
-      const renderTermCell = (val, ovr, termNum) => {
-        if (val === null) return '<span class="gr-empty-cell">—</span>';
-        const code = pctToClosestGradeCode(val);
-        const isAdj = Boolean(ovr && ovr.overridden);
-        const title = isAdj
-          ? `Jugement ajusté manuellement${ovr.avg !== null ? ` (moy. travaux : ${ovr.avg} %)` : ''}`
-          : `Étape ${termNum} : ${val} % (${code})`;
-        return `<span class="px-1.5 py-0.5 rounded border text-[11px] font-bold ${getBadgeColorClasses(code)}" title="${escapeHtml(title)}">${code} (${val}%)${isAdj ? '<span class="adj-star">*</span>' : ''}</span>`;
-      };
-
-      const strengthTags = [];
-      const challengeTags = [];
-      const otherTags = [];
-      sortedTags.forEach(([tg, count]) => {
-        const grp = groupObservationTags([tg]);
-        if (grp.strengths.length) strengthTags.push([tg, count]);
-        else if (grp.challenges.length) challengeTags.push([tg, count]);
-        else otherTags.push([tg, count]);
-      });
-      const writtenComments = recordedComments.filter(item => !item.fromTags);
-
-      const isPrescoStudent = st.gradeLevel === 'P';
-      const resultsTableHtml = (showNumericalResults && !isPrescoStudent) ? `
-        <div class="gr-card gr-results-card">
-          <div class="gr-results-heading">
-            <div>
-              <h4>Résultats par matière</h4>
-              ${overallProvisional ? '<p class="gr-provisional-note">Résultats provisoires : la pondération s’ajuste aux étapes complétées.</p>' : ''}
-            </div>
-            <span class="gr-weight-label">${weightModeLabel}</span>
-          </div>
-          <div class="gr-results-scroll">
-          <table class="gr-table w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="text-[11px] uppercase">
-                <th class="gr-col-subject">Matière / Compétence</th>
-                <th>Étape 1${weightMode === 'official' ? ' (20 %)' : ''}</th>
-                <th>Étape 2${weightMode === 'official' ? ' (20 %)' : ''}</th>
-                <th>Étape 3${weightMode === 'official' ? ' (60 %)' : ''}</th>
-                <th>${weightMode === 'official' ? 'Annuel' : 'Moyenne'}</th>
-                <th>Évolution</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${subjectRows.map((r, i) => {
-                const annualInfo = getAnnualResultInfo(r.t1, r.t2, r.t3);
-                const evalSummary = getStudentAnnualEvaluationSummary(st, r.sourceSubjectIds || [r.sub.id]);
-                const evalDetailList = evalDetailsBySubject[r.sub.id] || [];
-                const subjectComments = bulletinCommentsBySubject[r.sub.id] || [];
-                const commentIconHtml = subjectComments.length > 0
-                  ? `<button type="button" class="gr-comment-icon-btn no-print" data-gr-bulletin-comment="${escapeHtml(r.sub.id)}" aria-expanded="false" aria-label="Lire le commentaire au bulletin pour ${escapeHtml(r.sub.shortName)}" title="Commentaire au bulletin (${subjectComments.length} étape${subjectComments.length > 1 ? 's' : ''}) — cliquer pour lire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>${subjectComments.length > 1 ? `<span class="gr-comment-icon-count">${subjectComments.length}</span>` : ''}</button>`
-                  : '';
-                const evalBreakdown = ['1', '2', '3']
-                  .filter(tk => evalSummary.byTerm[tk] > 0)
-                  .map(tk => `Ét. ${tk} : ${evalSummary.byTerm[tk]}`)
-                  .join(' · ');
-                const pct = r.annualAvg !== null ? r.annualAvg : 0;
-                const metaParts = [];
-                if (evalSummary.total > 0) metaParts.push(`${evalSummary.total} éval${evalSummary.total > 1 ? 's' : ''}`);
-                if (r.sub.officialWeight !== null) metaParts.push(`Poids bulletin ${r.sub.officialWeight} %`);
-                return `
-                <tr class="${i % 2 === 0 ? 'gr-row-even' : 'gr-row-odd'}">
-                  <td class="gr-col-subject">
-                    <div class="gr-subject-cell">
-                      ${evalDetailList.length > 0 ? `<button type="button" class="gr-drawer-toggle no-print" data-gr-drawer-toggle="${escapeHtml(r.sub.id)}" aria-expanded="false" title="Afficher ou masquer les ${evalDetailList.length} évaluation(s)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m7.5 5 5 5-5 5"/></svg></button>` : '<span class="gr-drawer-spacer no-print" aria-hidden="true"></span>'}
-                      <div class="gr-subject-info">
-                        <div class="gr-subject-line">
-                          ${evalDetailList.length > 0
-                            ? `<button type="button" class="gr-subject-title-toggle" data-gr-drawer-toggle="${escapeHtml(r.sub.id)}" aria-expanded="false" title="Cliquer pour voir le détail des évaluations de ${escapeHtml(r.sub.shortName)}">${escapeHtml(r.sub.shortName)}</button>`
-                            : `<span class="gr-subject-title-plain">${escapeHtml(r.sub.shortName)}</span>`}
-                          ${commentIconHtml}
-                          ${r.isModified ? `<span class="gr-mod-pill gr-mod-pill--compact" title="Attentes modifiées : ${GRADE_LEVEL_LABELS[r.effectiveLevel]}">MOD. · ${GRADE_LEVEL_LABELS[r.effectiveLevel]}</span>${competencyWarningHtml(r)}` : ''}
-                        </div>
-                        <div class="gr-subject-subline">
-                          ${metaParts.length ? `<span class="gr-subject-meta-text" title="${escapeHtml(evalBreakdown || 'Évaluations consignées sur l’année')}">${escapeHtml(metaParts.join(' · '))}</span>` : ''}
-                          <button type="button" class="gr-subject-carnet-link no-print" data-jump-subject="${escapeHtml(r.sub.id)}" data-jump-student="${escapeHtml(st.id)}" title="Ouvrir ${escapeHtml(r.sub.shortName)} dans le Carnet pour ${escapeHtml(st.name)}">Ouvrir dans le carnet →</button>
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-                  <td data-num="1">${renderTermCell(r.t1, r.termOverrides?.['1'], '1')}</td>
-                  <td data-num="1">${renderTermCell(r.t2, r.termOverrides?.['2'], '2')}</td>
-                  <td data-num="1">${renderTermCell(r.t3, r.termOverrides?.['3'], '3')}</td>
-                  <td data-num="1">
-                    ${r.annualAvg !== null
-                      ? `<div class="gr-annual-cell" title="${annualInfo.provisional ? `Provisoire · ${annualInfo.weight} % des poids prévus` : `Résultat annuel (${r.annualAvg} %)`}">
-                           <span class="px-2 py-0.5 rounded border font-extrabold ${getBadgeColorClasses(r.annualCode)}">${r.annualCode} (${r.annualAvg}%)</span>
-                           <div class="bar-track-wrap gr-mini-bar"><div class="bar-fill-inner ${getBarToneClass(r.annualCode)}" style="width:${pct}%"></div><div class="bar-threshold-60"></div></div>
-                         </div>`
-                      : '<span class="gr-empty-cell">—</span>'}
-                  </td>
-                  <td>${renderTrendBadge(r.delta, r.t1, r.t2, r.t3)}</td>
-                </tr>
-                ${evalDetailList.length > 0 ? `
-                <tr class="gr-eval-drawer-row hidden no-print" data-gr-drawer-row="${escapeHtml(r.sub.id)}">
-                  <td colspan="6">
-                    <div class="gr-eval-drawer">
-                      ${evalDetailList.map(ev => `
-                        <button type="button" class="gr-eval-chip" data-jump-subject="${escapeHtml(r.sub.id)}" data-jump-student="${escapeHtml(st.id)}" data-jump-term="${escapeHtml(ev.term)}" title="Ouvrir l’étape ${escapeHtml(ev.term)} dans le Carnet">
-                          <span class="gr-eval-term">Ét.${escapeHtml(ev.term)}</span>
-                          <span class="gr-eval-title">${escapeHtml(ev.title)}${ev.partLabel ? ` (${escapeHtml(ev.partLabel)})` : ''}</span>
-                          <span class="gr-eval-meta">${Math.round(ev.weight * 10) / 10}%</span>
-                          <strong class="gr-eval-res">${escapeHtml(ev.resultDisplay)}</strong>
-                          ${ev.flags.length ? `<span class="gr-eval-flags">${ev.flags.map(escapeHtml).join(', ')}</span>` : ''}
-                        </button>`).join('')}
-                    </div>
-                  </td>
-                </tr>` : ''}`;
-              }).join('')}
-            </tbody>
-          </table>
-          </div>
-          ${subjectRows.some(r => r.termOverrides && ['1', '2', '3'].some(tk => r.termOverrides[tk]?.overridden)) ? '<p class="gr-adj-legend">* Jugement ajusté manuellement par l’enseignant(e).</p>' : ''}
-        </div>` : '';
-
-      const teacherCommentText = st.reportComment || '';
-      const pendingActionable = pendingStatuses.filter(p => p.code !== 'JUST');
-      const pendingJustified = pendingStatuses.filter(p => p.code === 'JUST');
-      const quickSummaryBadges = [];
-      if (populatedSubjects.length > 0) {
-        if (isPrescoStudent) {
-          quickSummaryBadges.push(`<span class="gr-quick-stat">${populatedSubjects.length} domaine${populatedSubjects.length > 1 ? 's' : ''} observé${populatedSubjects.length > 1 ? 's' : ''}</span>`);
-        } else {
-          quickSummaryBadges.push(`<span class="gr-quick-stat">${populatedSubjects.length} matière${populatedSubjects.length > 1 ? 's' : ''} évaluée${populatedSubjects.length > 1 ? 's' : ''}</span>`);
-        }
-      }
-      if (!isPrescoStudent && pendingActionable.length > 0) {
-        quickSummaryBadges.push(`<span class="gr-quick-stat is-warn">${pendingActionable.length} travail${pendingActionable.length > 1 ? 'aux' : ''} à récupérer</span>`);
-      }
-      if (!isPrescoStudent && missingModifiedCount > 0) {
-        quickSummaryBadges.push(`<span class="gr-quick-stat is-warn">${missingModifiedCount} échelle${missingModifiedCount > 1 ? 's' : ''} modifiée${missingModifiedCount > 1 ? 's' : ''} à compléter</span>`);
-      }
-
+      const showNumericalResults = !(typeof isAccueilGroup === 'function' && isAccueilGroup() && !SUBJECTS_CONFIG.length);
       container.innerHTML = `
         <!-- En-tête de portrait -->
         <div class="gr-card gr-identity-card">
