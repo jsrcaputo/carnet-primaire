@@ -1155,12 +1155,13 @@
         const domainCommentIconHtml = domainBulletinComments.length > 0
           ? `<button type="button" class="gr-comment-icon-btn no-print" data-gr-bulletin-comment="${escapeHtml(sub.id)}" aria-expanded="false" aria-label="Lire le commentaire au bulletin pour ${escapeHtml(sub.partLabel || sub.shortName)}" title="Commentaire au bulletin (${domainBulletinComments.length} étape${domainBulletinComments.length > 1 ? 's' : ''}) — cliquer pour lire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>${domainBulletinComments.length > 1 ? `<span class="gr-comment-icon-count">${domainBulletinComments.length}</span>` : ''}</button>`
           : '';
+        const domainCommentIconSlotHtml = `<span class="gr-comment-icon-slot no-print" aria-hidden="${domainBulletinComments.length === 0 ? 'true' : 'false'}">${domainCommentIconHtml}</span>`;
         return {
           sub, latest, html: `
           <article class="ps-row" data-domain="${escapeHtml(sub.id)}">
             <div class="ps-row-main">
               <span class="ps-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PRESCHOOL_DOMAIN_ICONS[sub.id] || ''}</svg></span>
-              <span class="ps-title"><span class="inline-flex items-center gap-1.5 flex-wrap"><button type="button" class="gr-subject-jump gr-subject-jump--presco" data-jump-subject="${escapeHtml(sub.id)}" data-jump-student="${escapeHtml(st.id)}" title="Ouvrir ${escapeHtml(sub.partLabel || sub.shortName)} dans le Carnet pour ${escapeHtml(st.name)}"><span class="gr-subject-jump-label">${escapeHtml(sub.partLabel || sub.shortName)}</span><span class="gr-subject-jump-arrow" aria-hidden="true">→</span></button>${domainCommentIconHtml}</span>${descriptor && descriptor !== sub.partLabel ? `<small>${escapeHtml(descriptor)}</small>` : ''}</span>
+              <span class="ps-title"><span class="inline-flex items-center gap-1.5 flex-wrap">${domainCommentIconSlotHtml}<button type="button" class="gr-subject-jump gr-subject-jump--presco" data-jump-subject="${escapeHtml(sub.id)}" data-jump-student="${escapeHtml(st.id)}" title="Ouvrir ${escapeHtml(sub.partLabel || sub.shortName)} dans le Carnet pour ${escapeHtml(st.name)}"><span class="gr-subject-jump-label">${escapeHtml(sub.partLabel || sub.shortName)}</span><span class="gr-subject-jump-arrow" aria-hidden="true">→</span></button></span>${descriptor && descriptor !== sub.partLabel ? `<small>${escapeHtml(descriptor)}</small>` : ''}</span>
               <ol class="ps-path" aria-label="Parcours de l’année">
                 ${steps.map(step => `<li class="ps-k${step.rank}" title="Étape ${step.term} : ${step.rank ? PRESCHOOL_CONSTATS[step.rank].label : 'aucune trace cotée'}"><i></i><span>É${step.term}</span></li>`).join('')}
               </ol>
@@ -1263,6 +1264,7 @@
                 const commentIconHtml = subjectComments.length > 0
                   ? `<button type="button" class="gr-comment-icon-btn no-print" data-gr-bulletin-comment="${escapeHtml(r.sub.id)}" aria-expanded="false" aria-label="Lire le commentaire au bulletin pour ${escapeHtml(r.sub.shortName)}" title="Commentaire au bulletin (${subjectComments.length} étape${subjectComments.length > 1 ? 's' : ''}) — cliquer pour lire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>${subjectComments.length > 1 ? `<span class="gr-comment-icon-count">${subjectComments.length}</span>` : ''}</button>`
                   : '';
+                const commentIconSlotHtml = `<span class="gr-comment-icon-slot no-print" aria-hidden="${subjectComments.length === 0 ? 'true' : 'false'}">${commentIconHtml}</span>`;
                 const evalBreakdown = ['1', '2', '3']
                   .filter(tk => evalSummary.byTerm[tk] > 0)
                   .map(tk => `Ét. ${tk} : ${evalSummary.byTerm[tk]}`)
@@ -1278,10 +1280,10 @@
                       ${evalDetailList.length > 0 ? `<button type="button" class="gr-drawer-toggle no-print" data-gr-drawer-toggle="${escapeHtml(r.sub.id)}" aria-expanded="false" title="Afficher ou masquer les ${evalDetailList.length} évaluation(s)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m7.5 5 5 5-5 5"/></svg></button>` : '<span class="gr-drawer-spacer no-print" aria-hidden="true"></span>'}
                       <div class="gr-subject-info">
                         <div class="gr-subject-line">
+                          ${commentIconSlotHtml}
                           ${evalDetailList.length > 0
                             ? `<button type="button" class="gr-subject-title-toggle" data-gr-drawer-toggle="${escapeHtml(r.sub.id)}" aria-expanded="false" title="Cliquer pour voir le détail des évaluations de ${escapeHtml(r.sub.shortName)}">${escapeHtml(r.sub.shortName)}</button>`
                             : `<span class="gr-subject-title-plain">${escapeHtml(r.sub.shortName)}</span>`}
-                          ${commentIconHtml}
                           ${r.isModified ? `<span class="gr-mod-pill gr-mod-pill--compact" title="Attentes modifiées : ${GRADE_LEVEL_LABELS[r.effectiveLevel]}">MOD. · ${GRADE_LEVEL_LABELS[r.effectiveLevel]}</span>${competencyWarningHtml(r)}` : ''}
                         </div>
                         <div class="gr-subject-subline">

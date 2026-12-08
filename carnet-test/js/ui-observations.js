@@ -110,7 +110,7 @@
         optBtn.setAttribute('aria-expanded', String(Boolean(showOptions && quickObsUiState.optionsOpen)));
       }
       if (optDrawer) {
-        optDrawer.classList.toggle('hidden', !showOptions);
+        optDrawer.classList.toggle('hidden', !showOptions || !quickObsUiState.optionsOpen);
       }
       if (optSummary && optionsSummary) optSummary.textContent = optionsSummary;
 
@@ -203,8 +203,8 @@
         }
       }
       if (counterEl) {
-        const verb = isPresco ? 'observé' : 'coté';
-        counterEl.textContent = `${evaluatedCount}/${total} ${verb}${evaluatedCount > 1 ? 's' : ''}${partialCount ? ` · ${partialCount} en cours` : ''}`;
+        const progressLabel = isPresco ? 'Élèves observés' : 'Élèves cotés';
+        counterEl.textContent = `${progressLabel} : ${evaluatedCount} sur ${total}${partialCount ? ` · ${partialCount} en cours` : ''}`;
       }
       if (progressEl) {
         progressEl.style.width = total > 0 ? `${Math.round((evaluatedCount / total) * 100)}%` : '0%';
@@ -1009,7 +1009,7 @@
         clearStudentBtn.classList.remove('hidden');
         clearStudentBtn.textContent = draft && draft.notEvaluated
           ? (isPresco ? 'Retirer « Non observé »' : 'Retirer « Non évalué »')
-          : (isPresco ? 'Absent / Non observé' : 'Absent / Non évalué');
+          : (isPresco ? 'Marquer absent ou non observé' : 'Marquer absent ou non évalué');
       }
 
       // 2. Compute the current student's live mark from the selected rubric statements (with per-student exclusions)

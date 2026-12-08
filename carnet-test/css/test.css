@@ -3572,32 +3572,42 @@ html.design-studio .gr-subject-jump-arrow {
 .gr-student-pill.is-selected .gr-student-dot { box-shadow: 0 0 0 1.5px var(--studio-surface); }
 
 /* Icône cliquable + pop-up harmonieux de commentaire au bulletin dans Synthèse */
+.gr-comment-icon-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 1.5rem;
+  width: 1.5rem;
+  min-height: 1.5rem;
+}
 .gr-comment-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: .18rem;
   flex: 0 0 auto;
-  min-width: 1.5rem;
-  height: 1.5rem;
-  padding: 0 .34rem;
-  border-radius: 7px;
-  border: 1px solid color-mix(in srgb, var(--brand) 28%, var(--studio-border-strong));
-  background: var(--brand-soft);
-  color: var(--brand-deep);
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 .2rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--studio-text-muted);
+  opacity: .58;
   cursor: pointer;
-  transition: transform .14s ease, background-color .14s ease, border-color .14s ease, box-shadow .14s ease;
+  transition: opacity .14s ease, color .14s ease, background-color .14s ease, border-color .14s ease;
 }
 .gr-comment-icon-btn svg {
-  width: .82rem;
-  height: .82rem;
+  width: .76rem;
+  height: .76rem;
   flex: 0 0 auto;
 }
 .gr-comment-icon-btn:hover,
 .gr-comment-icon-btn.is-open {
-  transform: translateY(-1px);
-  border-color: var(--brand-deep);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand) 42%, transparent);
+  border-color: color-mix(in srgb, var(--brand) 24%, transparent);
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+  opacity: .95;
 }
 .gr-comment-icon-count {
   font-size: .62rem;
@@ -6578,8 +6588,9 @@ html.design-studio:is(.theme-dark, :not(.theme-dark)) #qoWeightPresetBar .qo-sav
   min-height: 34px;
 }
 html.design-studio:is(.theme-dark, :not(.theme-dark)) #qoModeSegment #btnOpenCustomRubric:not(.hidden) {
-  border-style: dashed !important;
-  border-color: color-mix(in srgb, var(--brand) 55%, var(--studio-border-strong)) !important;
+  border-style: solid !important;
+  border-color: var(--studio-border-strong) !important;
+  color: var(--studio-text) !important;
 }
 html.design-studio:is(.theme-dark, :not(.theme-dark)) #qoModeSegment .qo-personal-rubric-wrap {
   min-height: 34px;
@@ -6633,9 +6644,9 @@ html.design-studio:is(.theme-dark, :not(.theme-dark)) :is(
   #viewQuickObs :is(#qoModeSegment > button[aria-pressed="true"], #qoWeightPresetBar button[aria-pressed="true"], #qoTargetLevelsBox .qo-target-btn.is-active, #qoCategoryTabs .qo-category[aria-pressed="true"], #qoIlssResultBox .qo-category[aria-pressed="true"])
 ):not(.hidden) {
   border-color: var(--brand) !important;
-  background: color-mix(in srgb, var(--brand) 16%, var(--studio-surface, #fff)) !important;
+  background: var(--brand-soft) !important;
   color: var(--brand-deep) !important;
-  box-shadow: 0 0 0 1px var(--brand), inset 0 -2px 0 var(--brand) !important;
+  box-shadow: none !important;
   font-weight: 700 !important;
 }
 html.design-studio.theme-dark :is(
@@ -6645,7 +6656,7 @@ html.design-studio.theme-dark :is(
   border-color: var(--brand-deep) !important;
   background: color-mix(in srgb, var(--brand) 30%, var(--studio-surface)) !important;
   color: var(--brand-deep) !important;
-  box-shadow: 0 0 0 1px var(--brand-deep), inset 0 -2px 0 var(--brand-deep) !important;
+  box-shadow: none !important;
 }
 html.design-studio:is(.theme-dark, :not(.theme-dark)) :is(#viewQuickObs #qoStudentGrid button[aria-pressed="true"], #viewBareme #baremeStudentPills button[aria-pressed="true"]):not(.hidden),
 html.design-studio:is(.theme-dark, :not(.theme-dark)) :is(#viewQuickObs #qoStudentGrid button[aria-pressed="true"], #viewBareme #baremeStudentPills button[aria-pressed="true"]):not(.hidden):hover {
@@ -6834,22 +6845,22 @@ html.design-studio #viewQuickObs .qo-subject-subtitle {
   margin-top: .1rem;
 }
 html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs #btnCommitObsSessionToGradebook.qo-primary-save-btn:not(.hidden) {
-  background: var(--brand-soft) !important;
-  border: 1.5px solid var(--brand) !important;
-  color: var(--brand-deep) !important;
+  background: var(--studio-surface-soft) !important;
+  border: 1px solid var(--studio-border-strong) !important;
+  color: var(--studio-text) !important;
   font-weight: 800 !important;
   padding: .44rem .95rem !important;
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--brand) 14%, transparent) !important;
+  box-shadow: none !important;
 }
 html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs #btnCommitObsSessionToGradebook.qo-primary-save-btn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--brand) 16%, var(--brand-soft)) !important;
-  border-color: var(--brand-deep) !important;
+  background: var(--brand-soft) !important;
+  border-color: var(--brand) !important;
   color: var(--brand-deep) !important;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--brand) 22%, transparent) !important;
+  box-shadow: none !important;
 }
 html.design-studio.theme-dark #viewQuickObs #btnCommitObsSessionToGradebook.qo-primary-save-btn:not(.hidden),
 html.design-studio.theme-dark #viewQuickObs #btnCommitObsSessionToGradebook.qo-primary-save-btn:hover:not(:disabled) {
-  color: var(--brand-deep) !important;
+  color: var(--studio-text) !important;
 }
 html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs #btnClearCurrentStudentObs[aria-pressed="true"]:not(.hidden) {
   background: #fef3c7 !important;
@@ -6883,9 +6894,10 @@ html.design-studio #viewQuickObs .qo-options-toggle {
 }
 html.design-studio #viewQuickObs .qo-options-toggle:hover,
 html.design-studio #viewQuickObs .qo-options-toggle[aria-expanded="true"] {
-  border-color: var(--brand);
-  background: color-mix(in srgb, var(--brand) 12%, var(--studio-surface));
-  color: var(--brand-deep);
+  border-color: var(--studio-border-strong);
+  background: var(--studio-surface-soft);
+  color: var(--studio-text);
+  box-shadow: none;
 }
 html.design-studio #viewQuickObs .qo-options-toggle .qo-ico {
   width: 14px;
@@ -8987,7 +8999,11 @@ html.design-studio #viewGradebook #gradebookFrame {
   display: none;
 }
 
-/* Évaluation observable : barre de titre compacte et types de grilles affichés directement */
+/* Évaluation observable : activité prioritaire et options secondaires repliables */
+.qo-field-optional {
+  color: var(--studio-text-muted);
+  font-weight: 500;
+}
 .qo-title-field {
   flex: 0 1 25rem;
   min-width: 220px;
@@ -9015,6 +9031,64 @@ html.design-studio #viewGradebook #gradebookFrame {
   display: flex;
   flex-direction: column;
   gap: .5rem;
+}
+html.design-studio #viewQuickObs .qo-activity-bar {
+  background: var(--studio-surface-soft);
+  border: 1px solid var(--studio-border);
+}
+html.design-studio #viewQuickObs .qo-options-inline.hidden {
+  display: none;
+}
+html.design-studio #viewQuickObs .qo-rubric-instruction {
+  margin: 0;
+  padding: .1rem .15rem .2rem;
+  color: var(--studio-text-muted);
+  font-size: .78rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+@media (max-width: 720px) {
+  html.design-studio #viewQuickObs .qo-topbar {
+    align-items: stretch;
+  }
+  html.design-studio #viewQuickObs .qo-topbar > div {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  html.design-studio #viewQuickObs .qo-student-nav-bar {
+    grid-template-columns: 1fr 1fr;
+    gap: .55rem;
+  }
+  html.design-studio #viewQuickObs .qo-student-nav-center {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    align-items: flex-start;
+  }
+  html.design-studio #viewQuickObs .qo-step-btn {
+    justify-content: center;
+  }
+  html.design-studio #viewQuickObs .qo-student-nav-meta-row,
+  html.design-studio #viewQuickObs .qo-student-view-toggle {
+    width: 100%;
+  }
+}
+@media (max-width: 560px) {
+  html.design-studio #viewQuickObs .qo-options-toggle,
+  html.design-studio #viewQuickObs .qo-options-pill {
+    max-width: 100%;
+  }
+  html.design-studio #viewQuickObs .qo-options-toggle {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+  html.design-studio #viewQuickObs .qo-student-view-toggle {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  html.design-studio #viewQuickObs .qo-student-view-toggle button {
+    min-height: 34px;
+    white-space: normal;
+  }
 }
 
 /* Cibles tactiles ≥ 24px (WCAG 2.5.8) sur pastilles de cycle et cotes fines du barème */
