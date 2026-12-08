@@ -908,18 +908,25 @@ test('Page d’accueil : espace visible Mise à jour cliquable/déroulant avec d
   assert.match(portalMatch[0], /<section id="homeUpdatesCard" class="home-updates-card" aria-labelledby="homeUpdatesTitle">/);
   assert.match(portalMatch[0], /id="homeUpdatesToggle"[^>]*aria-expanded="false"[^>]*aria-controls="homeUpdatesPanel"/);
   assert.match(portalMatch[0], /id="homeUpdatesTitle"[^>]*>Découvrez les derniers changements<\/span>/);
-  assert.match(portalMatch[0], /<time class="home-updates-date" datetime="2026-12-03">3 décembre 2026<\/time>/);
+  assert.match(portalMatch[0], /<time class="home-updates-date" datetime="2026-12-08">8 décembre 2026<\/time>/);
   assert.match(portalMatch[0], /id="homeUpdatesPanel" class="home-updates-collapse" aria-hidden="true"/);
 
   // Format classé par date (plus récent d'abord), court et sans jargon technique
   const updatesBlock = portalMatch[0].match(/<section id="homeUpdatesCard"[\s\S]*?<\/section>/);
   assert.ok(updatesBlock, 'Le bloc #homeUpdatesCard doit être fermé proprement');
   const dateGroups = [...updatesBlock[0].matchAll(/<time class="home-updates-group-date" datetime="(\d{4}-\d{2}-\d{2})">/g)].map(m => m[1]);
-  assert.deepEqual(dateGroups, ['2026-12-03', '2026-12-02', '2026-11-29'], 'Les modifications doivent être classées par date décroissante');
+  assert.deepEqual(dateGroups, ['2026-12-08', '2026-12-03', '2026-12-02', '2026-11-29'], 'Les modifications doivent être classées par date décroissante');
   const items = updatesBlock[0].match(/<li class="home-updates-item">/g) || [];
-  assert.ok(items.length >= 8, 'La section doit présenter les changements du 3 décembre, du 2 décembre et du 29 novembre 2026');
+  assert.ok(items.length >= 9, 'La section doit présenter les changements du 8 décembre, du 3 décembre, du 2 décembre et du 29 novembre 2026');
   assert.match(updatesBlock[0], /Grilles d’évaluation ciblées/);
+  assert.match(updatesBlock[0], /Sauvegarde unifiée et en direct/);
+  assert.doesNotMatch(updatesBlock[0], /Nouvelle page d’accueil/);
   assert.doesNotMatch(updatesBlock[0], /\bvague\b|UX\/UI|\bDOM\b|\bJSON\b|\bILSS\b|commentaires en 2 colonnes/i);
+  assert.match(portalMatch[0], /id="homeWelcomeTitle">Évaluez, simplement<\/h2>/);
+  assert.match(portalMatch[0], /id="homeAnimeNotepad"[^>]*class="[^"]*\bhome-anime-notepad\b[^"]*"/, 'Le bloc-notes animé au vent doit être présent sur la page d’accueil');
+  assert.match(portalMatch[0], /id="homeNotepadFlyingLayer"/, 'Le calque des feuilles déchirées au vent doit être présent');
+  assert.match(portalMatch[0], /class="brand-eval-emblem"/, 'L’emblème animé d’évaluation doit être présent dans l’en-tête');
+  assert.match(eventsSrc, /function initHomeAnimeNotepad\(\)/, 'L’animation des feuilles déchirées aléatoires doit être initialisée');
 
   // Styles, animation de couleur subtile et comportement de déroulement
   assert.match(cssTest, /@keyframes homeUpdatesColorDrift\s*\{/);
@@ -1203,6 +1210,175 @@ test('Grilles d’évaluation : switch évalué / non évalué permet d’évalu
   assert.doesNotMatch(printHtml, /Traces/);
   assert.match(printHtml, /B · 80 %/);
   assert.doesNotMatch(printHtml, /provisoire/);
+});
+
+test('Sauvegarde intuitive : synchronisation en direct des grilles, auto-enregistrement avant sauvegarde fichier, Ctrl+S et pastilles fiables', () => {
+  const byId = new Map();
+  const getEl = id => {
+    if (!byId.has(id)) byId.set(id, makeMockElement('div', id));
+    return byId.get(id);
+  };
+  [
+    'qoTargetLevelsBox', 'prescoRubricNotice', 'firstCycleExplorationNotice',
+    'qoToolModeBar', 'qoModeSegment', 'qoModeSubtitle', 'qoInspirationCaption',
+    'qoWeightPresetBar', 'qoSubjectBadge', 'sgCurrentStudentName', 'qoBottomStudentName',
+    'btnCommitTopLabel', 'qoLiveSyncBadge', 'qoSessionTitleInput', 'qoLinkedPartsBox',
+    'qoLinkedParts', 'qoLinkedHint', 'qoStudentGrid', 'qoSideLiveBadge',
+    'btnQoResetOverride', 'btnClearCurrentStudentObs', 'sgMajorityExplanation',
+    'sgMatrixBody', 'sgMatrixHead', 'qoSelectedTagsCount', 'qoCategoryTabs',
+    'qoQuickTags', 'qoActiveStudentTagsStrip', 'qoPreviousWritten', 'qoCommentInput',
+    'qoStrengthsInput', 'qoChallengesInput', 'btnQoToggleOptions', 'qoOptionsDrawer',
+    'qoOptionsActiveSummary', 'btnQoToggleRoster', 'qoStudentBox', 'qoNavStudentName',
+    'qoNavStudentMeta', 'qoNavStudentStatus', 'qoEvaluatedCounter', 'qoProgressFill',
+    'btnQoPrevStudent', 'btnQoNextStudent', 'btnQoToggleSidePanel', 'qoSidePanelBody',
+    'qoSideOptionalHint', 'qoSideSummaryPill'
+  ].forEach(getEl);
+
+  const mathCriteria = [
+    { id: 'c1_comp', title: '1. Compréhension', cells: { A: ['A1'], B: ['B1'], C: ['C1'], D: ['D1'], E: ['E1'] } }
+  ];
+  const mathC1 = {
+    id: 'math_resoudre',
+    fullName: 'Mathématiques — Résoudre (C1)',
+    shortName: 'Math. C1',
+    group: 'maths',
+    singleResult: false,
+    criteria: mathCriteria
+  };
+  const students = [{ id: 's1', name: 'Léo', gradeLevel: '4' }];
+  const toasts = [];
+  const ctx = vm.createContext({
+    console,
+    window: { setTimeout: () => 0, clearTimeout: () => {}, localStorage: { getItem: () => null, setItem: () => {} } },
+    ALL_SUBJECTS_CONFIG: [mathC1],
+    SUBJECTS_CONFIG: [mathC1],
+    CYCLE_RUBRIC_UNAVAILABLE_MESSAGES: {},
+    OWN: Object.prototype.hasOwnProperty,
+    isRecord: value => value !== null && typeof value === 'object' && !Array.isArray(value),
+    isSafeImportedId: id => /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(String(id || '')),
+    showToast: msg => toasts.push(msg),
+    notifyUpdate: () => {},
+    scheduleAppStateSave: () => { ctx.syncLiveObservationEdits(); },
+    renderAll: () => {},
+    rebalanceWeightsTo100: () => {},
+    getAssignmentTargetLevels: s => (Array.isArray(s && s.targetLevels) ? s.targetLevels : []),
+    getCurrentObservationSessionSnapshot: s => {
+      const clone = JSON.parse(JSON.stringify(s || null));
+      if (clone && typeof clone === 'object') delete clone.savedDraftSnapshot;
+      return JSON.stringify(clone);
+    },
+    getPresentStudentLevels: () => ['4'],
+    isAssignmentForStudent: () => true,
+    getVisibleSubjectsForContext: list => list,
+    getSubjectContextDisplay: sub => ({ partLabel: sub.shortName }),
+    getSubjectDisplayConfig: sub => sub,
+    getObservationCriteria: () => mathCriteria,
+    getCriteriaForGradeLevel: () => mathCriteria,
+    toggleSingleChoiceInRow: (arr, prefix, key) => arr.includes(key) ? arr.filter(k => k !== key) : [...arr.filter(k => !k.startsWith(prefix + '_')), key],
+    restoreRubricFocus: () => {},
+    getActiveTermData: () => ctx.appState.terms['1'],
+    document: {
+      activeElement: null,
+      createElement: tag => makeMockElement(tag),
+      createTextNode: text => ({ textContent: text }),
+      getElementById: id => byId.get(id) || null,
+      querySelectorAll: () => []
+    }
+  });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'constantes.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'groupes.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'calculs.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'ui-grilles.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'ui-observations.js'), 'utf8'), ctx);
+
+  // 1) Nouvelle évaluation sans nom + clic sur Sauvegarder tout en haut -> auto-enregistrée au carnet sans perte
+  const newSession = ctx.createBlankObsSession(students);
+  newSession.studentDrafts.s1.checked = ['c1_comp_B_0'];
+  ctx.appState = {
+    activeGroupId: 'g1',
+    groups: [{ id: 'g1', name: '401', subjectIds: ['math_resoudre'] }],
+    activeTerm: '1',
+    activeSubjectId: 'math_resoudre',
+    activeView: 'viewQuickObs',
+    selectedStudentId: 's1',
+    activeTagCategoryId: 'autonomie',
+    tagCategorySubjectId: 'math_resoudre',
+    students,
+    terms: {
+      '1': {
+        subjectData: {
+          math_resoudre: {
+            assignments: [],
+            customRubrics: [],
+            currentObsSession: newSession,
+            studentRecords: { s1: { scores: {}, scoreMeta: {} } }
+          }
+        },
+        observations: []
+      }
+    }
+  };
+  ctx.observationDraftBaseline = '{}';
+
+  const committedBeforeSave = ctx.ensureActiveObservationCommittedBeforeFileSave();
+  assert.equal(committedBeforeSave, true);
+  const subData = ctx.appState.terms['1'].subjectData.math_resoudre;
+  assert.equal(subData.assignments.length, 1, 'La nouvelle évaluation doit être créée au carnet avant la sauvegarde fichier');
+  const createdAsg = subData.assignments[0];
+  assert.match(createdAsg.title, /^Évaluation/);
+  assert.equal(subData.studentRecords.s1.scores[createdAsg.id], 80);
+  assert.equal(newSession.editingAssignmentId, createdAsg.id, 'La session passe en mode synchronisation en direct');
+  assert.equal(byId.get('qoLiveSyncBadge').classList.contains('hidden'), false);
+  assert.match(byId.get('btnCommitTopLabel').textContent, /^Terminer/);
+
+  // 2) Modification d'une évaluation existante -> synchronisée en direct dans le carnet dès le clic
+  newSession.title = 'Atelier fractions';
+  newSession.studentDrafts.s1.checked = ['c1_comp_A_0'];
+  newSession.studentDrafts.s1.comment = 'Très belle démarche autonome.';
+  ctx.syncLiveObservationEdits();
+  assert.equal(createdAsg.title, 'Atelier fractions');
+  assert.equal(subData.studentRecords.s1.scores[createdAsg.id], 95);
+  assert.equal(subData.studentRecords.s1.scoreMeta[createdAsg.id].comment, 'Très belle démarche autonome.');
+
+  // 3) Pastille #fileSyncStatus : nom du fichier lié en mode Auto, Lecture seule -> Autoriser la sauvegarde, jamais vert si brouillon ouvert
+  const unlinkBtn = makeMockElement('button', 'btnUnlinkJSON');
+  const noticeEl = makeMockElement('p', 'backupEncryptionNotice');
+  const indicatorEl = makeMockElement('button', 'fileSyncStatus');
+  let pendingDraft = false;
+  const saveCtx = vm.createContext({
+    activeFileHandle: { name: 'MonCarnet2026.json' },
+    activeFileWritable: true,
+    activeBackupEncryption: null,
+    carnetIsSaved: true,
+    lastSavedFileSnapshot: 'snap_1',
+    getBackupSnapshot: () => 'snap_1',
+    hasUncommittedObservationDraft: () => pendingDraft,
+    document: {
+      getElementById: id => ({ btnUnlinkJSON: unlinkBtn, backupEncryptionNotice: noticeEl, fileSyncStatus: indicatorEl })[id] || null
+    }
+  });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'sauvegarde-modele.js'), 'utf8'), saveCtx);
+
+  saveCtx.setFileSyncStatus('saved', 'Fichier lié : MonCarnet2026.json');
+  assert.equal(indicatorEl.textContent, 'Auto · MonCarnet2026');
+  assert.equal(indicatorEl.dataset.pillTone, 'ok');
+
+  pendingDraft = true;
+  saveCtx.setFileSyncStatus('saved', 'Fichier lié : MonCarnet2026.json');
+  assert.equal(indicatorEl.textContent, 'À sauvegarder');
+  assert.equal(indicatorEl.dataset.pillTone, 'warn', 'Ne doit jamais passer au vert si une grille ouverte n’est pas intégrée');
+
+  pendingDraft = false;
+  saveCtx.activeFileWritable = false;
+  saveCtx.setFileSyncStatus('pending', 'Lecture seule');
+  assert.equal(indicatorEl.textContent, 'Autoriser la sauvegarde');
+  assert.equal(indicatorEl.dataset.pillTone, 'warn');
+
+  // 4) Raccourci Ctrl+S et sauvegarde directe 1 clic sur fichier lié même en lecture seule
+  const eventsSrc = fs.readFileSync(path.join(ROOT, 'carnet-test', 'js', 'demarrage-evenements.js'), 'utf8');
+  assert.match(eventsSrc, /ensureActiveObservationCommittedBeforeFileSave/);
+  assert.match(eventsSrc, /if \(activeFileHandle && !fileWriteBlocked\)/);
+  assert.match(eventsSrc, /if \(mod && key === 's' && !e\.altKey\)/);
 });
 
 

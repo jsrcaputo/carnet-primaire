@@ -14,6 +14,9 @@
         const hasUnsaved = typeof getBackupSnapshot === 'function' && lastSavedFileSnapshot !== null
           ? getBackupSnapshot() !== lastSavedFileSnapshot
           : false;
+        const hasPendingObsDraft = typeof hasUncommittedObservationDraft === 'function' && hasUncommittedObservationDraft();
+        const isWritableLinked = Boolean(activeFileHandle && typeof activeFileWritable !== 'undefined' && activeFileWritable);
+        const isReadOnlyLinked = Boolean(activeFileHandle && typeof activeFileWritable !== 'undefined' && !activeFileWritable);
         let pillTone = 'warn';
         let shortLabel = 'À sauvegarder';
         if (status === 'saving') {
@@ -22,17 +25,32 @@
         } else if (status === 'error') {
           pillTone = 'error';
           shortLabel = 'Sauvegarde requise';
+        } else if (hasPendingObsDraft) {
+          pillTone = 'warn';
+          shortLabel = 'À sauvegarder';
         } else if (status === 'saved' || (status === 'unlinked' && carnetIsSaved && !hasUnsaved)) {
           pillTone = 'ok';
-          shortLabel = 'Sauvegardé';
+          if (isWritableLinked && activeFileHandle.name) {
+            const rawName = String(activeFileHandle.name).replace(/\.json$/i, '');
+            const compactName = rawName.length > 20 ? `${rawName.slice(0, 18)}…` : rawName;
+            shortLabel = `Auto · ${compactName}`;
+          } else {
+            shortLabel = 'Sauvegardé';
+          }
+        } else if (isReadOnlyLinked) {
+          pillTone = 'warn';
+          shortLabel = 'Autoriser la sauvegarde';
         } else {
           pillTone = 'warn';
           shortLabel = 'À sauvegarder';
         }
-        indicator.dataset.status = status;
+        indicator.dataset.status = hasPendingObsDraft && status === 'saved' ? 'pending' : status;
         indicator.dataset.pillTone = pillTone;
         indicator.textContent = shortLabel;
-        indicator.title = message ? `${message} — cliquer pour sauvegarder` : `${shortLabel} — cliquer pour sauvegarder`;
+        const tooltipBase = hasPendingObsDraft
+          ? 'Évaluation ouverte en cours — cliquer pour l’enregistrer au carnet et sauvegarder'
+          : (message || shortLabel);
+        indicator.title = `${tooltipBase} — cliquer pour sauvegarder (Ctrl+S)`;
       }
       if (typeof updateCloseCarnetButton === 'function') updateCloseCarnetButton();
       if (typeof renderHomeSaveCard === 'function') renderHomeSaveCard();
@@ -118,8 +136,9 @@
     }
 
     function updateUnlinkedSaveStatus() {
-      if (!activeFileHandle && getBackupSnapshot() !== lastSavedFileSnapshot) {
-        setFileSyncStatus('pending', 'Modifications à sauvegarder');
+      const hasPendingObsDraft = typeof hasUncommittedObservationDraft === 'function' && hasUncommittedObservationDraft();
+      if (!activeFileHandle && (getBackupSnapshot() !== lastSavedFileSnapshot || hasPendingObsDraft)) {
+        setFileSyncStatus('pending', hasPendingObsDraft ? 'Évaluation en cours à enregistrer' : 'Modifications à sauvegarder');
       }
     }
 

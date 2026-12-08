@@ -435,9 +435,16 @@
     let pendingObservationExit = null;
     let modalUnsavedOpenedAt = 0;
 
-    function closeObservationWarning(continueEditing) {
+    function closeObservationWarning(action) {
+      const continueEditing = action === true || action === 'stay';
       if (continueEditing && Date.now() - modalUnsavedOpenedAt < 120) {
         return;
+      }
+      if (action === 'commit') {
+        if (typeof commitObservationSessionToGradebook === 'function') {
+          const committed = commitObservationSessionToGradebook({ allowAutoTitle: true, navigateAfter: false });
+          if (!committed) return;
+        }
       }
       const modal = document.getElementById('modalUnsavedObservation');
       if (modal) {
@@ -502,6 +509,16 @@
 
     function navigateToView(viewId, updateState, options = {}) {
       const continueNavigation = () => {
+        if (appState.activeView === 'viewQuickObs' && viewId !== 'viewQuickObs') {
+          const activeTerm = appState.terms && appState.terms[appState.activeTerm];
+          const subData = activeTerm && activeTerm.subjectData ? activeTerm.subjectData[appState.activeSubjectId] : null;
+          const session = subData && subData.currentObsSession;
+          if (session && session.editingAssignmentId && !hasUncommittedObservationDraft() && typeof createBlankObsSession === 'function') {
+            subData.currentObsSession = createBlankObsSession(appState.students);
+            subData.currentObsSession.savedDraftSnapshot = getCurrentObservationSessionSnapshot(subData.currentObsSession);
+            observationDraftBaseline = subData.currentObsSession.savedDraftSnapshot;
+          }
+        }
         const changedView = appState.activeView !== viewId;
         const previousSubjectId = appState.activeSubjectId;
         const previousTerm = appState.activeTerm;
@@ -626,10 +643,16 @@
     }
 
     function scheduleAppStateSave() {
+      if (typeof syncLiveObservationEdits === 'function') {
+        syncLiveObservationEdits();
+      }
       if (autosaveTimer) clearTimeout(autosaveTimer);
       if (typeof updateCloseCarnetButton === 'function') updateCloseCarnetButton();
-      if (activeFileHandle && getBackupSnapshot() !== lastSavedFileSnapshot && !fileWriteBlocked) {
-        setFileSyncStatus('pending', activeFileWritable ? 'Modifications en attente' : 'À enregistrer : cliquez sur Sauvegarder');
+      const hasPendingObs = typeof hasUncommittedObservationDraft === 'function' && hasUncommittedObservationDraft();
+      if (activeFileHandle && (getBackupSnapshot() !== lastSavedFileSnapshot || hasPendingObs) && !fileWriteBlocked) {
+        setFileSyncStatus('pending', activeFileWritable ? 'Modifications en attente' : 'Lecture seule : cliquez sur Sauvegarder pour autoriser l’écriture');
+      } else if (hasPendingObs && !activeFileHandle) {
+        setFileSyncStatus('pending', 'Évaluation en cours : cliquez sur Sauvegarder pour tout enregistrer');
       }
       autosaveTimer = setTimeout(() => {
         autosaveTimer = null;

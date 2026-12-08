@@ -15,7 +15,8 @@
         const oversized = new Blob([cleartext]).size > MAX_JSON_IMPORT_BYTES;
         const payload = encryption ? await encryptBackup(cleartext, encryption) : cleartext;
         const data = new Blob([payload], { type: 'application/json;charset=utf-8' });
-        downloadBlob(data, `Carnet_de_notes_2026_2027_${new Date().toISOString().slice(0, 10)}${oversized ? '_RECUPERATION_HORS_LIMITE' : ''}.json`);
+        const fileName = `Carnet_de_notes_2026_2027_${new Date().toISOString().slice(0, 10)}${oversized ? '_RECUPERATION_HORS_LIMITE' : ''}.json`;
+        downloadBlob(data, fileName);
         if (oversized) {
           setFileSyncStatus('error', 'Copie de récupération téléchargée : hors limite de chargement');
           showToast(`Copie de récupération${encryption ? ' chiffrée' : ''} téléchargée. Elle conserve tout le carnet, mais ne sera pas chargeable tant que ses données JSON dépassent 25 Mio. Le fichier lié reste intact.`);
@@ -24,9 +25,9 @@
         carnetIsSaved = true;
         if (!activeFileHandle) {
           lastSavedFileSnapshot = snapshot;
-          setFileSyncStatus('unlinked', 'Copie téléchargée : non liée');
+          setFileSyncStatus('unlinked', `Copie enregistrée : ${fileName}`);
         }
-        showToast(`Copie JSON${encryption ? ' chiffrée' : ''} téléchargée. Elle ne se met pas à jour automatiquement.`);
+        showToast(`Copie${encryption ? ' chiffrée' : ''} enregistrée : ${fileName} (dans Téléchargements — rouvrez ce fichier la prochaine fois).`);
       } catch (error) {
         console.error('Échec de la création de la sauvegarde JSON.', error);
         showToast(error instanceof Error ? error.message : 'Impossible de créer la copie JSON.');
@@ -320,6 +321,13 @@
         carnetIsSaved = true;
         applyPrefs();
         observationDraftBaseline = null;
+        if (appState.activeView === 'viewQuickObs') {
+          const loadedTerm = appState.terms && appState.terms[appState.activeTerm];
+          const loadedSub = loadedTerm && loadedTerm.subjectData ? loadedTerm.subjectData[appState.activeSubjectId] : null;
+          if (loadedSub && loadedSub.currentObsSession && loadedSub.currentObsSession.savedDraftSnapshot) {
+            observationDraftBaseline = loadedSub.currentObsSession.savedDraftSnapshot;
+          }
+        }
         history.undo = [];
         history.redo = [];
         history.last = getEditableStateSnapshot();

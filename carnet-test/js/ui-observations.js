@@ -150,7 +150,7 @@
       }
     }
 
-    function syncQuickObsStudentNavBar({ student, students, evaluatedCount, partialCount = 0, statusHtml = '', metaText = '' }) {
+    function syncQuickObsStudentNavBar({ student, students, evaluatedCount, partialCount = 0, statusHtml = '', metaText = '', isEditingLive = false }) {
       const total = students.length;
       const idx = student ? students.findIndex(item => item.id === student.id) : -1;
       const nameEl = document.getElementById('qoNavStudentName');
@@ -161,6 +161,7 @@
       const prevBtn = document.getElementById('btnQoPrevStudent');
       const nextBtn = document.getElementById('btnQoNextStudent');
       const saveLbl = document.getElementById('btnCommitTopLabel');
+      const liveBadge = document.getElementById('qoLiveSyncBadge');
       if (nameEl) nameEl.textContent = student ? student.name : (total ? 'Choisir un élève' : 'Aucun élève');
       if (metaEl) {
         const posStr = idx >= 0 && total > 0 ? `${idx + 1}/${total}` : '';
@@ -183,8 +184,11 @@
       }
       if (prevBtn) prevBtn.disabled = total <= 1;
       if (nextBtn) nextBtn.disabled = total <= 1;
+      if (liveBadge) liveBadge.classList.toggle('hidden', !isEditingLive);
       if (saveLbl) {
-        saveLbl.textContent = evaluatedCount > 0 ? `Enregistrer au carnet (${evaluatedCount}/${total})` : 'Enregistrer au carnet';
+        saveLbl.textContent = isEditingLive
+          ? (evaluatedCount > 0 ? `Terminer (${evaluatedCount}/${total})` : 'Terminer')
+          : (evaluatedCount > 0 ? `Enregistrer au carnet (${evaluatedCount}/${total})` : 'Enregistrer au carnet');
       }
     }
 
@@ -606,6 +610,7 @@
                   session.excludedCriteriaIds = candidate;
                 }
               }
+              scheduleAppStateSave();
               renderQuickObsView();
             });
             const pctSign = document.createElement('span');
@@ -635,6 +640,7 @@
               saveCustomWeightedPreset(sub.id, repCycle, nextMap, repScoredCriteria);
             }
             showToast('Variante personnelle sauvegardée !');
+            scheduleAppStateSave();
             renderQuickObsView();
           });
           critRow.appendChild(savePersoBtn);
@@ -649,8 +655,12 @@
         ? `${st.name} — ${GRADE_LEVEL_LABELS[draft.gradeLevel] || 'niveau à choisir'}${cycle ? ` (${CYCLE_LABELS[cycle]})` : ''}${isModSub ? ` [Bulletin modifié · inscrit en ${GRADE_LEVEL_LABELS[st.gradeLevel] || '—'}]` : ''}`
         : 'Sélectionner un nom';
       document.getElementById('qoBottomStudentName').textContent = st ? st.name : 'Sélectionner un nom';
+      const editingAsg = session.editingAssignmentId ? subData.assignments.find(a => a.id === session.editingAssignmentId) : null;
+      const isEditingLive = Boolean(editingAsg);
       const topCommitLbl = document.getElementById('btnCommitTopLabel');
-      if (topCommitLbl) topCommitLbl.textContent = 'Enregistrer au carnet';
+      if (topCommitLbl) topCommitLbl.textContent = isEditingLive ? 'Terminer' : 'Enregistrer au carnet';
+      const liveSyncBadge = document.getElementById('qoLiveSyncBadge');
+      if (liveSyncBadge) liveSyncBadge.classList.toggle('hidden', !isEditingLive);
 
       const titleInput = document.getElementById('qoSessionTitleInput');
       if (titleInput && document.activeElement !== titleInput) {
@@ -659,7 +669,6 @@
 
       const linkBox = document.getElementById('qoLinkedPartsBox');
       const linkList = document.getElementById('qoLinkedParts');
-      const editingAsg = session.editingAssignmentId ? subData.assignments.find(a => a.id === session.editingAssignmentId) : null;
       const siblings = sub.group && !(editingAsg && editingAsg.linkId)
         ? getVisibleSubjectsForContext(SUBJECTS_CONFIG).filter(s => s.group === sub.group && s.id !== sub.id) : [];
       linkBox.classList.toggle('hidden', !siblings.length);
@@ -772,7 +781,8 @@
           evaluatedCount,
           partialCount,
           statusHtml: '',
-          metaText: ''
+          metaText: '',
+          isEditingLive
         });
         if (clearStudentBtn) clearStudentBtn.classList.add('hidden');
         document.getElementById('sgMajorityExplanation').textContent = targetedStudents.length
@@ -860,7 +870,8 @@
         evaluatedCount,
         partialCount,
         statusHtml: navStatusHtml,
-        metaText: navMetaText
+        metaText: navMetaText,
+        isEditingLive
       });
 
       if (liveBadgeEmpty) {
@@ -1127,6 +1138,7 @@
             }
             else draft.tags = draft.tags.filter(value => value !== tag);
             draft.notEvaluated = false;
+            scheduleAppStateSave();
             renderQuickObsView();
             const replacement = [...document.querySelectorAll('#qoQuickTags input')].find(input => input.dataset.tag === tag);
             if (replacement) replacement.focus({ preventScroll: true });
@@ -1199,26 +1211,71 @@
         hasText(draft.challenges) || (Array.isArray(draft.tags) && draft.tags.length));
     }
 
-    function commitObservationSessionToGradebook() {
+    function buildAutoObservationTitle() {
+      try {
+        const formatted = new Date().toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' });
+        return formatted ? `Évaluation du ${formatted}` : 'Évaluation observable';
+      } catch (_) {
+        return `Évaluation du ${new Date().toISOString().slice(0, 10)}`;
+      }
+    }
+
+    function sessionHasAnyObservationData(session, sub) {
+      if (!session || !sub) return false;
+      const targetedStudents = (appState.students || []).filter(st => isAssignmentForStudent(session, st));
+      return targetedStudents.some(st => {
+        const d = session.studentDrafts && session.studentDrafts[st.id];
+        if (!d) return false;
+        const stuLvl = getObservationDraftGradeLevel(d, st, session);
+        const criteria = getObservationCriteria(sub, stuLvl, session);
+        const r = computeObservableResult(d.checked, d.overrideCode, criteria, d.notEvaluated, buildStudentObsOptions(session, sub, stuLvl));
+        return r.hasEvidence || hasObservationFeedback(d);
+      });
+    }
+
+    function applyObservationSessionToGradebook(options = {}) {
+      const { liveSync = false, allowAutoTitle = false, navigateAfter = true, silent = false } = options;
       const sub = getCurrentSubjectConfig();
-      if (sub && sub.isIlss) return commitIlssObservationSession(sub);
+      if (!sub) return false;
+      if (sub.isIlss) {
+        return typeof commitIlssObservationSession === 'function'
+          ? commitIlssObservationSession(sub, options)
+          : false;
+      }
       const termData = getActiveTermData();
       const subData = termData.subjectData[sub.id];
-      const session = subData.currentObsSession;
-      const titleInput = document.getElementById('qoSessionTitleInput');
-      const enteredTitle = (session.title || (titleInput ? titleInput.value : '')).trim();
+      const session = subData && subData.currentObsSession;
+      if (!session) return false;
 
+      const existingAsg = session.editingAssignmentId
+        ? subData.assignments.find(a => a.id === session.editingAssignmentId)
+        : null;
+      const isEditing = Boolean(session.editingAssignmentId);
+      if (liveSync && !existingAsg) return false;
+
+      const titleInput = document.getElementById('qoSessionTitleInput');
+      let enteredTitle = String(session.title || (titleInput ? titleInput.value : '')).trim();
       if (!enteredTitle) {
-        showToast('Veuillez donner un nom à cette trace observable avant de l’enregistrer');
-        if (titleInput) titleInput.focus();
-        return;
+        if (liveSync && existingAsg) {
+          enteredTitle = String(existingAsg.title || '').trim() || buildAutoObservationTitle();
+        } else if (allowAutoTitle) {
+          enteredTitle = buildAutoObservationTitle();
+          session.title = enteredTitle;
+          if (titleInput && document.activeElement !== titleInput) titleInput.value = enteredTitle;
+        } else {
+          if (!silent) {
+            showToast('Veuillez donner un nom à cette trace observable avant de l’enregistrer');
+            if (titleInput) titleInput.focus();
+          }
+          return false;
+        }
       }
 
       const targetedStudents = appState.students.filter(st => isAssignmentForStudent(session, st));
       const effectiveObsMode = getEffectiveSessionObsMode(session, sub);
       if (effectiveObsMode === 'custom' && !normalizeCustomRubric(session.customRubric, true)) {
-        showToast('Complétez la grille personnelle avant de l’enregistrer.');
-        return;
+        if (!silent) showToast('Complétez la grille personnelle avant de l’enregistrer.');
+        return false;
       }
       if (effectiveObsMode === 'weighted') {
         const weights = session.criteriaWeights && typeof session.criteriaWeights === 'object'
@@ -1227,8 +1284,8 @@
         const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
         if (!weights.length || weights.some(weight => !Number.isFinite(weight) || weight < 0) ||
             Math.abs(totalWeight - 100) > 0.0001) {
-          showToast(`Le total des pondérations doit être exactement de 100 % (actuellement ${formatScoreNumber(totalWeight)} %).`);
-          return;
+          if (!silent) showToast(`Le total des pondérations doit être exactement de 100 % (actuellement ${formatScoreNumber(totalWeight)} %).`);
+          return false;
         }
       }
       const savedCriteriaWeights = (effectiveObsMode === 'weighted' && session.criteriaWeights && typeof session.criteriaWeights === 'object')
@@ -1238,28 +1295,28 @@
       const savedCustomRubric = effectiveObsMode === 'custom'
         ? cloneCustomRubric(normalizeCustomRubric(session.customRubric, true))
         : null;
+
       let draftsWithData = 0;
       targetedStudents.forEach(st => {
         const d = session.studentDrafts[st.id];
+        if (!d) return;
         const stuLvl = getObservationDraftGradeLevel(d, st, session);
         const criteria = getObservationCriteria(sub, stuLvl, session);
         const r = computeObservableResult(d.checked, d.overrideCode, criteria, d.notEvaluated, buildStudentObsOptions(session, sub, stuLvl));
         if (r.hasEvidence || hasObservationFeedback(d)) draftsWithData++;
       });
 
-      if (draftsWithData === 0) {
-        showToast('Ajoutez au moins un critère ou une observation.');
-        return;
+      if (!liveSync && !existingAsg && draftsWithData === 0) {
+        if (!silent) showToast('Ajoutez au moins un critère ou une observation.');
+        return false;
       }
 
       const todayStr = new Date().toISOString().slice(0, 10);
-      const isEditing = Boolean(session.editingAssignmentId);
       let targetAsgId = session.editingAssignmentId;
       const actTitle = enteredTitle;
       const targetLevels = getAssignmentTargetLevels(session);
 
       if (isEditing) {
-        const existingAsg = subData.assignments.find(a => a.id === targetAsgId);
         if (existingAsg) {
           existingAsg.title = actTitle;
           existingAsg.obsMode = effectiveObsMode;
@@ -1315,6 +1372,7 @@
       const origAsg = subData.assignments.find(a => a.id === targetAsgId);
       appState.students.forEach(st => {
         const rec = subData.studentRecords[st.id];
+        if (!rec) return;
         rec.scoreMeta = rec.scoreMeta || {};
         const prevFlags = getCellFlags(rec, targetAsgId);
         if (origAsg && !isAssignmentForStudent(origAsg, st)) {
@@ -1325,6 +1383,7 @@
           return;
         }
         const d = session.studentDrafts[st.id];
+        if (!d) return;
         const gradeLevel = getObservationDraftGradeLevel(d, st, session);
         d.gradeLevel = gradeLevel;
         const criteria = getObservationCriteria(sub, gradeLevel, session);
@@ -1361,13 +1420,16 @@
           if (studentExcludedSet.size) rec.scoreMeta[targetAsgId].excludedCriteriaIds = [...studentExcludedSet];
           if (savedCustomRubric) rec.scoreMeta[targetAsgId].customRubric = cloneCustomRubric(savedCustomRubric);
           if (prevFlags.length) rec.scoreMeta[targetAsgId].flags = prevFlags;
+          const prevObs = termData.observations.find(o => o.asgId === targetAsgId && o.studentId === st.id);
+          const obsDate = (prevObs && prevObs.date) || (origAsg && origAsg.date) || todayStr;
+          const obsId = (prevObs && prevObs.id) || `obs_${targetAsgId}_${st.id}`;
           termData.observations = termData.observations.filter(o => !(o.asgId === targetAsgId && o.studentId === st.id));
           termData.observations.push({
-            id: 'obs_' + Date.now() + '_' + st.id,
+            id: obsId,
             asgId: targetAsgId,
             studentId: st.id,
             subjectId: sub.id,
-            date: todayStr,
+            date: obsDate,
             traceType: 'Trace observable',
             activity: actTitle,
             gradeCode: r.isNotEvaluated ? 'N/A' : r.hasFinalGrade ? r.code : r.hasData ? 'En cours' : 'Rétroaction',
@@ -1405,81 +1467,145 @@
           sd.assignments.push(linkedAsg);
           rebalanceWeightsTo100(sd, { preferredAssignment: linkedAsg });
         });
-        getLinkedAssignments(origAsg).forEach(({ sub: otherSubObj, subData: otherData, asg: other }) => {
-          const otherSubId = otherSubObj.id;
-          other.title = actTitle;
-          other.obsMode = (effectiveObsMode === 'weighted' && !isWeightedRubricAvailableForSubject(otherSubObj))
-            ? 'portrait'
-            : effectiveObsMode;
-          if (savedCustomRubric && other.obsMode === 'custom') {
-            other.customRubric = cloneCustomRubric(savedCustomRubric);
-          } else {
-            delete other.customRubric;
-          }
-          const linkedStudentForMeta = appState.students.find(st => isAssignmentForStudent(other, st));
-          const linkedLevelForMeta = linkedStudentForMeta ? getEffectiveGradeLevel(linkedStudentForMeta, otherSubObj) : (targetLevels[0] || '');
-          const linkedScoredCriteriaForMeta = getScoredObservableCriteria(getObservationCriteria(otherSubObj, linkedLevelForMeta, session));
-          const linkedExcludedSet = getEffectiveExcludedCriteriaSet(linkedScoredCriteriaForMeta, savedExcludedCriteriaIds);
-          if (linkedExcludedSet.size) other.excludedCriteriaIds = [...linkedExcludedSet];
-          else delete other.excludedCriteriaIds;
-          if (other.obsMode === 'weighted' && session.criteriaWeights && typeof session.criteriaWeights === 'object') {
-            const linkedCycle = getStudentCycle(linkedLevelForMeta) || 2;
-            const linkedDefaults = getEffectiveCriteriaWeights(otherSubObj.id, linkedCycle, linkedScoredCriteriaForMeta, null);
-            other.criteriaWeights = { ...linkedDefaults };
-            Object.keys(linkedDefaults).forEach(criterionId => {
-              if (session.criteriaWeights[criterionId] !== undefined) {
-                other.criteriaWeights[criterionId] = Number(session.criteriaWeights[criterionId]);
-              }
+        if (typeof getLinkedAssignments === 'function') {
+          getLinkedAssignments(origAsg).forEach(({ sub: otherSubObj, subData: otherData, asg: other }) => {
+            other.title = actTitle;
+            other.obsMode = (effectiveObsMode === 'weighted' && !isWeightedRubricAvailableForSubject(otherSubObj))
+              ? 'portrait'
+              : effectiveObsMode;
+            if (savedCustomRubric && other.obsMode === 'custom') {
+              other.customRubric = cloneCustomRubric(savedCustomRubric);
+            } else {
+              delete other.customRubric;
+            }
+            const linkedStudentForMeta = appState.students.find(st => isAssignmentForStudent(other, st));
+            const linkedLevelForMeta = linkedStudentForMeta ? getEffectiveGradeLevel(linkedStudentForMeta, otherSubObj) : (targetLevels[0] || '');
+            const linkedScoredCriteriaForMeta = getScoredObservableCriteria(getObservationCriteria(otherSubObj, linkedLevelForMeta, session));
+            const linkedExcludedSet = getEffectiveExcludedCriteriaSet(linkedScoredCriteriaForMeta, savedExcludedCriteriaIds);
+            if (linkedExcludedSet.size) other.excludedCriteriaIds = [...linkedExcludedSet];
+            else delete other.excludedCriteriaIds;
+            if (other.obsMode === 'weighted' && session.criteriaWeights && typeof session.criteriaWeights === 'object') {
+              const linkedCycle = getStudentCycle(linkedLevelForMeta) || 2;
+              const linkedDefaults = getEffectiveCriteriaWeights(otherSubObj.id, linkedCycle, linkedScoredCriteriaForMeta, null);
+              other.criteriaWeights = { ...linkedDefaults };
+              Object.keys(linkedDefaults).forEach(criterionId => {
+                if (session.criteriaWeights[criterionId] !== undefined) {
+                  other.criteriaWeights[criterionId] = Number(session.criteriaWeights[criterionId]);
+                }
+              });
+            } else {
+              delete other.criteriaWeights;
+            }
+            const prevOtherTargets = getAssignmentTargetLevels(other).join(',');
+            if (targetLevels.length) other.targetLevels = targetLevels.slice();
+            else delete other.targetLevels;
+            if (prevOtherTargets !== targetLevels.join(',')) rebalanceWeightsTo100(otherData);
+            appState.students.forEach(st => {
+              const src = subData.studentRecords[st.id];
+              const dst = otherData.studentRecords[st.id];
+              if (!src || !dst) return;
+              dst.scoreMeta = dst.scoreMeta || {};
+              const srcMeta = src.scoreMeta && src.scoreMeta[targetAsgId];
+              const dstMeta = dst.scoreMeta[other.id];
+              const dstScore = dst.scores[other.id];
+              if (srcMeta && srcMeta.linkedCopy) return;
+              if (dstMeta && !dstMeta.linkedCopy &&
+                  ((Array.isArray(dstMeta.checked) && dstMeta.checked.length) || dstMeta.overrideCode ||
+                   dstMeta.comment || dstMeta.strengths || dstMeta.challenges ||
+                   (Array.isArray(dstMeta.tags) && dstMeta.tags.length) || dstMeta.notEvaluated)) return;
+              if ((!dstMeta || !dstMeta.linkedCopy) && dstScore !== undefined && dstScore !== '' && dstScore !== '-') return;
+              const dstFlags = getCellFlags(dst, other.id);
+              dst.scores[other.id] = src.scores[targetAsgId];
+              if (srcMeta) {
+                dst.scoreMeta[other.id] = { ...srcMeta, linkedCopy: true };
+                if (other.criteriaWeights) {
+                  dst.scoreMeta[other.id].criteriaWeights = { ...other.criteriaWeights };
+                } else {
+                  delete dst.scoreMeta[other.id].criteriaWeights;
+                }
+                if (other.excludedCriteriaIds && other.excludedCriteriaIds.length) {
+                  dst.scoreMeta[other.id].excludedCriteriaIds = other.excludedCriteriaIds.slice();
+                } else {
+                  delete dst.scoreMeta[other.id].excludedCriteriaIds;
+                }
+                if (dstFlags.length) dst.scoreMeta[other.id].flags = dstFlags;
+                else delete dst.scoreMeta[other.id].flags;
+              } else if (dstFlags.length) dst.scoreMeta[other.id] = { flags: dstFlags };
+              else delete dst.scoreMeta[other.id];
             });
-          } else {
-            delete other.criteriaWeights;
-          }
-          const prevOtherTargets = getAssignmentTargetLevels(other).join(',');
-          if (targetLevels.length) other.targetLevels = targetLevels.slice();
-          else delete other.targetLevels;
-          if (prevOtherTargets !== targetLevels.join(',')) rebalanceWeightsTo100(otherData);
-          appState.students.forEach(st => {
-            const src = subData.studentRecords[st.id];
-            const dst = otherData.studentRecords[st.id];
-            if (!src || !dst) return;
-            dst.scoreMeta = dst.scoreMeta || {};
-            const srcMeta = src.scoreMeta && src.scoreMeta[targetAsgId];
-            const dstMeta = dst.scoreMeta[other.id];
-            const dstScore = dst.scores[other.id];
-            if (srcMeta && srcMeta.linkedCopy) return;
-            if (dstMeta && !dstMeta.linkedCopy &&
-                ((Array.isArray(dstMeta.checked) && dstMeta.checked.length) || dstMeta.overrideCode ||
-                 dstMeta.comment || dstMeta.strengths || dstMeta.challenges ||
-                 (Array.isArray(dstMeta.tags) && dstMeta.tags.length) || dstMeta.notEvaluated)) return;
-            if ((!dstMeta || !dstMeta.linkedCopy) && dstScore !== undefined && dstScore !== '' && dstScore !== '-') return;
-            const dstFlags = getCellFlags(dst, other.id);
-            dst.scores[other.id] = src.scores[targetAsgId];
-            if (srcMeta) {
-              dst.scoreMeta[other.id] = { ...srcMeta, linkedCopy: true };
-              if (other.criteriaWeights) {
-                dst.scoreMeta[other.id].criteriaWeights = { ...other.criteriaWeights };
-              } else {
-                delete dst.scoreMeta[other.id].criteriaWeights;
-              }
-              if (other.excludedCriteriaIds && other.excludedCriteriaIds.length) {
-                dst.scoreMeta[other.id].excludedCriteriaIds = other.excludedCriteriaIds.slice();
-              } else {
-                delete dst.scoreMeta[other.id].excludedCriteriaIds;
-              }
-              if (dstFlags.length) dst.scoreMeta[other.id].flags = dstFlags;
-              else delete dst.scoreMeta[other.id].flags;
-            } else if (dstFlags.length) dst.scoreMeta[other.id] = { flags: dstFlags };
-            else delete dst.scoreMeta[other.id];
           });
-        });
+        }
+      }
+
+      if (liveSync || !navigateAfter) {
+        session.editingAssignmentId = targetAsgId;
+        session.linkTargets = [];
+        session.savedDraftSnapshot = getCurrentObservationSessionSnapshot(session);
+        if (typeof observationDraftBaseline !== 'undefined') {
+          observationDraftBaseline = session.savedDraftSnapshot;
+        }
+        if (!liveSync) {
+          if (!silent) showToast(`« ${actTitle} » enregistrée au carnet.`);
+          if (appState.activeView === 'viewQuickObs') renderQuickObsView();
+        }
+        return true;
       }
 
       subData.currentObsSession = createBlankObsSession(appState.students);
       subData.currentObsSession.savedDraftSnapshot = getCurrentObservationSessionSnapshot(subData.currentObsSession);
-      observationDraftBaseline = subData.currentObsSession.savedDraftSnapshot;
-      notifyUpdate(isEditing ? `Trace observable "${actTitle}" mise à jour!` : `Trace observable "${actTitle}" ajoutée au carnet!`);
+      if (typeof observationDraftBaseline !== 'undefined') {
+        observationDraftBaseline = subData.currentObsSession.savedDraftSnapshot;
+      }
+      notifyUpdate(isEditing ? `Trace observable « ${actTitle} » à jour dans le carnet.` : `Trace observable « ${actTitle} » ajoutée au carnet !`);
       appState.activeView = 'viewGradebook';
       renderAll();
+      return true;
+    }
+
+    function syncLiveObservationEdits() {
+      if (!appState || appState.activeView !== 'viewQuickObs') return false;
+      const sub = typeof getCurrentSubjectConfig === 'function' ? getCurrentSubjectConfig() : null;
+      if (!sub) return false;
+      if (sub.isIlss) {
+        return typeof syncIlssObservationSessionLive === 'function' ? syncIlssObservationSessionLive(sub) : false;
+      }
+      const termData = typeof getActiveTermData === 'function' ? getActiveTermData() : null;
+      const subData = termData && termData.subjectData ? termData.subjectData[sub.id] : null;
+      const session = subData && subData.currentObsSession;
+      if (!session || !session.editingAssignmentId) return false;
+      const snap = getCurrentObservationSessionSnapshot(session);
+      if (session.savedDraftSnapshot && snap === session.savedDraftSnapshot) return false;
+      return applyObservationSessionToGradebook({ liveSync: true, navigateAfter: false, silent: true });
+    }
+
+    function ensureActiveObservationCommittedBeforeFileSave() {
+      if (!appState || appState.activeView !== 'viewQuickObs') return true;
+      const sub = typeof getCurrentSubjectConfig === 'function' ? getCurrentSubjectConfig() : null;
+      if (!sub) return true;
+      if (sub.isIlss) {
+        return typeof ensureIlssObservationCommittedBeforeFileSave === 'function'
+          ? ensureIlssObservationCommittedBeforeFileSave(sub)
+          : true;
+      }
+      const termData = typeof getActiveTermData === 'function' ? getActiveTermData() : null;
+      const subData = termData && termData.subjectData ? termData.subjectData[sub.id] : null;
+      const session = subData && subData.currentObsSession;
+      if (!session) return true;
+      if (session.editingAssignmentId) {
+        return applyObservationSessionToGradebook({ liveSync: true, navigateAfter: false, silent: false });
+      }
+      if (!sessionHasAnyObservationData(session, sub)) return true;
+      return applyObservationSessionToGradebook({ liveSync: false, allowAutoTitle: true, navigateAfter: false, silent: false });
+    }
+
+    function commitObservationSessionToGradebook(options = {}) {
+      const opts = options && typeof options === 'object' && !('preventDefault' in options) ? options : {};
+      return applyObservationSessionToGradebook({
+        liveSync: false,
+        allowAutoTitle: Boolean(opts.allowAutoTitle),
+        navigateAfter: opts.navigateAfter !== false,
+        silent: Boolean(opts.silent)
+      });
     }
 
     // -------------------------------------------------------------------------

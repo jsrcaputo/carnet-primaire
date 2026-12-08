@@ -261,6 +261,7 @@
       document.getElementById('inputImportJSON').addEventListener('cancel', () => {
         pendingImportSnapshot = null;
       });
+      document.getElementById('btnCommitAndLeaveObservation')?.addEventListener('click', () => closeObservationWarning('commit'));
       document.getElementById('btnStayOnObservation').addEventListener('click', () => closeObservationWarning(true));
       document.getElementById('btnLeaveObservation').addEventListener('click', () => closeObservationWarning(false));
       document.getElementById('modalUnsavedObservation').addEventListener('click', event => {
@@ -1496,6 +1497,7 @@
       document.getElementById('qoSessionTitleInput').addEventListener('input', (e) => {
         const termData = getActiveTermData();
         termData.subjectData[appState.activeSubjectId].currentObsSession.title = e.target.value;
+        scheduleAppStateSave();
       });
       document.getElementById('qoSessionTitleInput').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
@@ -1512,9 +1514,8 @@
           if (draft) {
             draft[field] = e.target.value;
             if (e.target.value.trim()) draft.notEvaluated = false;
-            if (session.isIlss) {
-              scheduleAppStateSave();
-            } else {
+            scheduleAppStateSave();
+            if (!session.isIlss) {
               renderQuickObsView();
             }
           }
@@ -1819,8 +1820,12 @@
       const saveBackupDialog = document.getElementById('saveBackupDialog');
       const closeSaveBackup = () => saveBackupDialog.close();
       document.getElementById('btnExportJSON').addEventListener('click', () => {
-        // Sauvegarde immédiate en 1 clic si un fichier est déjà lié et accessible en écriture
-        if (activeFileHandle && activeFileWritable && !fileWriteBlocked) {
+        // 0. Intègre automatiquement toute évaluation ouverte au carnet avant d'écrire le fichier
+        if (typeof ensureActiveObservationCommittedBeforeFileSave === 'function') {
+          if (!ensureActiveObservationCommittedBeforeFileSave()) return;
+        }
+        // 1. Sauvegarde immédiate en 1 clic si un fichier est déjà lié (même en lecture seule : demande l'autorisation directement)
+        if (activeFileHandle && !fileWriteBlocked) {
           if (activeBackupEncryption) saveEncryptedJsonFileSmart();
           else saveJsonFileSmart();
           return;
@@ -2024,6 +2029,13 @@
         const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
         const mod = e.ctrlKey || e.metaKey;
         const key = e.key.toLowerCase();
+        if (mod && key === 's' && !e.altKey) {
+          e.preventDefault();
+          if (!document.documentElement.classList.contains('no-active-group')) {
+            document.getElementById('btnExportJSON')?.click();
+          }
+          return;
+        }
         if (mod && (key === 'z' || key === 'y')) {
           // Dans un champ modifié, Ctrl+Z reste l'annulation native du texte
           if (typing && t.value !== t.__focusValue) return;
@@ -2089,6 +2101,11 @@
       };
       document.getElementById('btnBackupHelp').addEventListener('click', openBackupHelp);
       document.getElementById('btnSettingsBackupHelp')?.addEventListener('click', openBackupHelp);
+      document.getElementById('btnSettingsEncryptedBackup')?.addEventListener('click', () => {
+        closeSettingsPanel();
+        if (typeof ensureActiveObservationCommittedBeforeFileSave === 'function' && !ensureActiveObservationCommittedBeforeFileSave()) return;
+        saveEncryptedJsonFileSmart();
+      });
 
       // Tiroir de navigation mobile (<= 900px)
       const mobileSidebarBtn = document.getElementById('btnMobileSidebarToggle');
@@ -2262,7 +2279,8 @@
         if (key === 'coloredColumns' && appState.activeView === 'viewGradebook') renderGradebookView();
       }));
       window.addEventListener('beforeunload', event => {
-        const needsBackupPrompt = getBackupSnapshot() !== lastSavedFileSnapshot;
+        const needsBackupPrompt = getBackupSnapshot() !== lastSavedFileSnapshot ||
+          (typeof hasUncommittedObservationDraft === 'function' && hasUncommittedObservationDraft());
         if (needsBackupPrompt) {
           event.preventDefault();
           event.returnValue = '';
@@ -2278,6 +2296,258 @@
           resetCarnetToBlank();
         });
       });
+
+      // Bloc-notes calme au vent : pas de flip sur les spirales, des feuilles variées s'envolent et virevoltent au hasard
+      (function initHomeAnimeNotepad() {
+        const notepad = document.getElementById('homeAnimeNotepad');
+        const leaf1 = document.getElementById('homeNotepadLeaf1');
+        const leaf2 = document.getElementById('homeNotepadLeaf2');
+        const baseSheet = document.getElementById('homeNotepadBase');
+        const castShadow = document.getElementById('homeNotepadCastShadow');
+        const flyingLayer = document.getElementById('homeNotepadFlyingLayer');
+        if (!notepad || !leaf1 || !leaf2 || !baseSheet || !flyingLayer) return;
+
+        const prefersReduced = () =>
+          document.documentElement.classList.contains('reduce-motion') ||
+          (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+        const isNotepadVisible = () => {
+          if (document.hidden) return false;
+          const portal = document.getElementById('homePortal');
+          const viewHome = document.getElementById('viewHome');
+          return Boolean(portal && !portal.hidden && (!viewHome || !viewHome.classList.contains('hidden')));
+        };
+
+        const rand = (min, max) => min + Math.random() * (max - min);
+        const pick = list => list[Math.floor(Math.random() * list.length)];
+        const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+        const gradePool = [
+          { pill: 'A+', cls: 'is-mint' },
+          { pill: '95 %', cls: 'is-mint' },
+          { pill: 'A', cls: 'is-mint' },
+          { pill: '91 %', cls: 'is-mint' },
+          { pill: 'A-', cls: 'is-mint' },
+          { pill: 'B+', cls: 'is-indigo' },
+          { pill: '86 %', cls: 'is-indigo' },
+          { pill: 'B', cls: 'is-indigo' },
+          { pill: '82 %', cls: 'is-indigo' },
+          { pill: 'B-', cls: 'is-sky' },
+          { pill: '78 %', cls: 'is-sky' },
+          { pill: 'C+', cls: 'is-amber' },
+          { pill: '74 %', cls: 'is-amber' }
+        ];
+        const lineWidths = ['is-w85', 'is-w80', 'is-w78', 'is-w75', 'is-w70', 'is-w65', 'is-w60', 'is-w55'];
+        let lastGradePill = '';
+
+        const buildRandomSheet = () => {
+          let chosen = pick(gradePool);
+          if (chosen.pill === lastGradePill) {
+            chosen = gradePool[(gradePool.indexOf(chosen) + 1 + Math.floor(Math.random() * (gradePool.length - 1))) % gradePool.length];
+          }
+          lastGradePill = chosen.pill;
+          const rows = Array.from({ length: 4 }, (_, idx) => {
+            const isDot = idx === 3 ? Math.random() < 0.55 : Math.random() < 0.22;
+            return {
+              kind: isDot ? 'dot' : 'check',
+              cls: isDot ? 'is-sky' : (Math.random() < 0.52 ? 'is-mint' : 'is-indigo'),
+              w: pick(lineWidths)
+            };
+          });
+          return { pill: chosen.pill, cls: chosen.cls, rows };
+        };
+
+        const renderSheetBodyHtml = tpl => `
+          <div class="sheet-header-row">
+            <span class="sheet-pill ${tpl.cls}">${tpl.pill}</span>
+            <span class="sheet-line is-title"></span>
+          </div>
+          ${tpl.rows.map(r => r.kind === 'check'
+            ? `<div class="sheet-row"><span class="sheet-check ${r.cls}">✓</span><span class="sheet-line ${r.w}"></span></div>`
+            : `<div class="sheet-row"><span class="sheet-dot ${r.cls}"></span><span class="sheet-line ${r.w}"></span></div>`
+          ).join('')}
+        `;
+
+        let stackSheets = [buildRandomSheet(), buildRandomSheet(), buildRandomSheet()];
+        const applyStackTemplates = () => {
+          const b1 = leaf1.querySelector('.sheet-body');
+          const b2 = leaf2.querySelector('.sheet-body');
+          const bb = baseSheet.querySelector('.sheet-body');
+          if (b1) b1.innerHTML = renderSheetBodyHtml(stackSheets[0]);
+          if (b2) b2.innerHTML = renderSheetBodyHtml(stackSheets[1]);
+          if (bb) bb.innerHTML = renderSheetBodyHtml(stackSheets[2]);
+        };
+        const advanceStackTemplates = () => {
+          const detachedTpl = stackSheets[0];
+          stackSheets = [stackSheets[1], stackSheets[2], buildRandomSheet()];
+          applyStackTemplates();
+          return detachedTpl;
+        };
+
+        // Pages posées calmement (légère brise subtile, aucun flip sur les spirales)
+        const pages = [
+          { el: leaf1, angle: 2.5, settle: 0 },
+          { el: leaf2, angle: 0.8, settle: 0 }
+        ];
+        const flyers = [];
+        let lastDirSector = -1;
+        let rafId = null;
+        let lastTime = 0;
+        let simTime = 0;
+        let nextTearAt = 2.4;
+
+        const spawnTornSheet = () => {
+          if (prefersReduced() || !isNotepadVisible()) return;
+          if (flyers.length >= 3) return;
+
+          // La feuille du dessus se détache réellement et découvre une nouvelle note aléatoire
+          const detachedTpl = advanceStackTemplates();
+          pages[0].settle = 10;
+          pages[1].settle = 4;
+
+          const el = document.createElement('div');
+          el.className = 'notepad-flying-sheet';
+          el.innerHTML = `
+            <div class="sheet-face sheet-face--front">
+              <div class="sheet-body" style="padding-top:11px">${renderSheetBodyHtml(detachedTpl)}</div>
+              <div class="sheet-curl-shade"></div>
+            </div>
+            <div class="sheet-face sheet-face--back">
+              <div class="sheet-back-lines"></div>
+            </div>
+          `;
+          flyingLayer.appendChild(el);
+
+          // 6 directions aléatoires bien variées (jamais 2 fois la même de suite)
+          const sectors = [
+            { vx: [110, 165], vy: [-85, -45], spin: 1 },    // haut-droite
+            { vx: [135, 190], vy: [-18, 22], spin: 1 },     // glisse vers la droite
+            { vx: [-170, -110], vy: [-82, -40], spin: -1 }, // haut-gauche
+            { vx: [-185, -125], vy: [-14, 24], spin: -1 },  // glisse vers la gauche
+            { vx: [45, 105], vy: [-120, -78], spin: 1 },    // envolée haute droite
+            { vx: [-105, -45], vy: [-118, -76], spin: -1 }  // envolée haute gauche
+          ];
+          let sIdx = Math.floor(Math.random() * sectors.length);
+          if (sIdx === lastDirSector) sIdx = (sIdx + 1 + Math.floor(Math.random() * (sectors.length - 1))) % sectors.length;
+          lastDirSector = sIdx;
+          const sec = sectors[sIdx];
+
+          flyers.push({
+            el,
+            age: 0,
+            life: rand(3.1, 4.1),
+            x: 0,
+            y: -4,
+            vx: rand(sec.vx[0], sec.vx[1]),
+            vy: rand(sec.vy[0], sec.vy[1]),
+            windAx: rand(sec.vx[0], sec.vx[1]) * 0.2,
+            windAy: rand(-10, 18),
+            // Virevolte souple dans l'air (balancement + tourbillon doux recto-verso)
+            swayFreq: rand(2.4, 3.6),
+            swayPhase: rand(0, Math.PI * 2),
+            swayAmpX: rand(14, 28),
+            swayAmpY: rand(26, 46),
+            rotZ: -5,
+            rotZRate: sec.spin * rand(28, 52),
+            twirlXRate: rand(42, 78) * (Math.random() < 0.5 ? 1 : -1),
+            twirlYRate: sec.spin * rand(70, 125),
+            twirlPhase: rand(0, Math.PI * 2)
+          });
+        };
+
+        const tick = now => {
+          rafId = null;
+          if (prefersReduced() || !isNotepadVisible()) return;
+          if (!lastTime) lastTime = now;
+          const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+          lastTime = now;
+          simTime += dt;
+
+          if (simTime >= nextTearAt) {
+            spawnTornSheet();
+            nextTearAt = simTime + rand(5.5, 9.5);
+          }
+
+          // Légère respiration très subtile des pages posées (sans flip)
+          const breeze1 = 2.4 + Math.sin(simTime * 1.25) * 1.4 + Math.sin(simTime * 2.4 + 0.8) * 0.6;
+          const breeze2 = 0.8 + Math.sin(simTime * 1.25 - 0.5) * 0.5;
+          const restAngles = [Math.max(0.6, breeze1), Math.max(0.2, breeze2)];
+
+          pages.forEach((pg, idx) => {
+            pg.settle *= Math.exp(-5.5 * dt);
+            const targetAngle = restAngles[idx] + pg.settle;
+            pg.angle += (targetAngle - pg.angle) * Math.min(1, dt * 10);
+            const zBase = idx === 0 ? 2.4 : 1.1;
+            const swayY = -pg.angle * 0.08;
+            pg.el.style.transform = `translateZ(${zBase}px) rotateX(${pg.angle.toFixed(2)}deg) rotateY(${swayY.toFixed(2)}deg)`;
+
+            const shade = pg.el.querySelector('.sheet-curl-shade');
+            if (shade) {
+              shade.style.opacity = (0.16 + clamp(pg.angle / 30, 0, 1) * 0.2).toFixed(2);
+            }
+          });
+
+          if (castShadow) {
+            castShadow.style.opacity = (clamp(pages[0].angle / 40, 0, 1) * 0.16).toFixed(2);
+          }
+
+          // Vol en virevolte réaliste des feuilles détachées
+          for (let i = flyers.length - 1; i >= 0; i--) {
+            const f = flyers[i];
+            f.age += dt;
+            const progress = f.age / f.life;
+            if (progress >= 1) {
+              f.el.remove();
+              flyers.splice(i, 1);
+              continue;
+            }
+            const drag = Math.exp(-0.46 * dt);
+            f.vx = f.vx * drag + f.windAx * dt;
+            f.vy = f.vy * drag + f.windAy * dt;
+
+            const wave = Math.sin(f.age * f.swayFreq + f.swayPhase);
+            const waveCos = Math.cos(f.age * f.swayFreq + f.swayPhase);
+
+            f.x += (f.vx + waveCos * f.swayAmpX) * dt;
+            f.y += (f.vy + wave * f.swayAmpY) * dt;
+
+            const rotZ = f.rotZ + f.rotZRate * f.age + waveCos * 12;
+            const rotX = 14 + Math.sin(f.age * 1.9 + f.twirlPhase) * 32 + f.twirlXRate * Math.sin(progress * Math.PI) * 0.45;
+            const rotY = f.twirlYRate * f.age + wave * 24;
+            const scale = 1 - progress * 0.16;
+            const opacity = progress < 0.7
+              ? 1
+              : Math.max(0, 1 - Math.pow((progress - 0.7) / 0.3, 1.5));
+
+            f.el.style.transform = `translate3d(${f.x.toFixed(1)}px, ${f.y.toFixed(1)}px, 0px) rotateZ(${rotZ.toFixed(1)}deg) rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+            f.el.style.opacity = opacity.toFixed(3);
+          }
+
+          rafId = window.requestAnimationFrame(tick);
+        };
+
+        const ensureRunning = () => {
+          if (rafId || prefersReduced() || !isNotepadVisible()) return;
+          lastTime = 0;
+          rafId = window.requestAnimationFrame(tick);
+        };
+
+        notepad.addEventListener('click', () => {
+          if (prefersReduced()) return;
+          spawnTornSheet();
+          nextTearAt = simTime + rand(5.5, 9.5);
+          ensureRunning();
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) ensureRunning();
+        });
+        const portalEl = document.getElementById('homePortal');
+        if (portalEl && typeof MutationObserver === 'function') {
+          new MutationObserver(() => ensureRunning()).observe(portalEl, { attributes: true, attributeFilter: ['hidden'] });
+        }
+        applyStackTemplates();
+        ensureRunning();
+      })();
 
       window.__carnetReady = true;
       if (typeof window.__carnetCleanupEarlyBoot === 'function') {
