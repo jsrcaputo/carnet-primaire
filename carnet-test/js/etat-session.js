@@ -235,7 +235,6 @@
       summaryStudentSort: 'lastName',
       obsStudentListMode: 'single',
       sidebarCollapsed: false,
-      gradebookDensity: 'full',
       includeModifiedInAverage: false,
       personalDeviceDraft: false
     };
@@ -259,7 +258,6 @@
         if (['firstName', 'lastName'].includes(savedPrefs.summaryStudentSort)) prefs.summaryStudentSort = savedPrefs.summaryStudentSort;
         if (['single', 'grid', 'table'].includes(savedPrefs.obsStudentListMode)) prefs.obsStudentListMode = savedPrefs.obsStudentListMode;
         if (typeof savedPrefs.sidebarCollapsed === 'boolean') prefs.sidebarCollapsed = savedPrefs.sidebarCollapsed;
-        if (['full', 'grading'].includes(savedPrefs.gradebookDensity)) prefs.gradebookDensity = savedPrefs.gradebookDensity;
         if (typeof savedPrefs.includeModifiedInAverage === 'boolean') prefs.includeModifiedInAverage = savedPrefs.includeModifiedInAverage;
         if (typeof savedPrefs.personalDeviceDraft === 'boolean') prefs.personalDeviceDraft = savedPrefs.personalDeviceDraft;
       }
@@ -424,11 +422,6 @@
         collapseBtn.setAttribute('aria-label', collapsed ? 'Afficher le menu latéral' : 'Replier le menu latéral');
         collapseBtn.title = collapsed ? 'Afficher le menu latéral' : 'Replier le menu latéral pour gagner de la largeur';
       }
-      document.querySelectorAll('[data-gb-density]').forEach(btn => {
-        const active = btn.getAttribute('data-gb-density') === (prefs.gradebookDensity || 'full');
-        btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-pressed', String(active));
-      });
       if (!prefs.personalDeviceDraft) {
         try { window.localStorage.removeItem(PERSONAL_DEVICE_DRAFT_KEY); } catch (_) {}
       }
@@ -480,7 +473,6 @@
           ? value.obsStudentListMode
           : (prefs.obsStudentListMode || 'single'),
         sidebarCollapsed: typeof value.sidebarCollapsed === 'boolean' ? value.sidebarCollapsed : Boolean(prefs.sidebarCollapsed),
-        gradebookDensity: ['full', 'grading'].includes(value.gradebookDensity) ? value.gradebookDensity : (prefs.gradebookDensity || 'full'),
         includeModifiedInAverage: typeof value.includeModifiedInAverage === 'boolean' ? value.includeModifiedInAverage : Boolean(prefs.includeModifiedInAverage),
         personalDeviceDraft: Boolean(prefs.personalDeviceDraft)
       };
@@ -514,6 +506,7 @@
     }
 
     let pendingObservationExit = null;
+    let pendingObservationStay = null;
     let modalUnsavedOpenedAt = 0;
 
     function closeObservationWarning(action) {
@@ -533,20 +526,24 @@
         modal.classList.remove('flex');
       }
       const pendingAction = pendingObservationExit;
+      const stayAction = pendingObservationStay;
       pendingObservationExit = null;
+      pendingObservationStay = null;
       if (continueEditing) {
+        if (stayAction) stayAction();
         if (appState.activeView === 'viewQuickObs') renderQuickObsView();
       } else if (pendingAction) {
         pendingAction();
       }
     }
 
-    function requestObservationDraftExit(continueAction) {
+    function requestObservationDraftExit(continueAction, stayAction = null) {
       if (!hasUncommittedObservationDraft()) {
         continueAction();
         return true;
       }
       pendingObservationExit = continueAction;
+      pendingObservationStay = stayAction;
       modalUnsavedOpenedAt = Date.now();
       const modal = document.getElementById('modalUnsavedObservation');
       modal.classList.remove('hidden');
@@ -560,6 +557,82 @@
 
     let gradebookTransitionTimer = null;
     let activeCarnetTransition = null;
+
+    const APP_NAVIGATION_STATE_KEY = 'carnetNotesNavigation';
+    const APP_NAVIGATION_VIEWS = new Set([
+      'viewHome',
+      'viewGradebook',
+      'viewBareme',
+      'viewQuickObs',
+      'viewStudents',
+      'viewGlobalReport'
+    ]);
+    let appNavigationHistoryInitialized = false;
+    let appNavigationHistoryIndex = 0;
+
+    function writeAppNavigationHistory(method, route) {
+      const currentState = window.history.state;
+      const state = currentState && typeof currentState === 'object' ? currentState : {};
+      window.history[method](
+        { ...state, [APP_NAVIGATION_STATE_KEY]: route },
+        '',
+        window.location.href
+      );
+    }
+
+    function syncAppNavigationHistory() {
+      if (!window.history || typeof window.history.replaceState !== 'function') return;
+      const view = APP_NAVIGATION_VIEWS.has(appState.activeView) ? appState.activeView : 'viewHome';
+      const landingPortal = Boolean(landingPortalRequested);
+      const currentState = window.history.state;
+      const currentRoute = currentState && currentState[APP_NAVIGATION_STATE_KEY];
+
+      if (!appNavigationHistoryInitialized) {
+        appNavigationHistoryIndex = currentRoute && Number.isSafeInteger(currentRoute.index)
+          ? currentRoute.index
+          : 0;
+        writeAppNavigationHistory('replaceState', {
+          view,
+          landingPortal,
+          index: appNavigationHistoryIndex
+        });
+        appNavigationHistoryInitialized = true;
+        window.addEventListener('popstate', handleAppNavigationPopState);
+        return;
+      }
+
+      if (currentRoute && currentRoute.view === view && currentRoute.landingPortal === landingPortal) {
+        appNavigationHistoryIndex = Number.isSafeInteger(currentRoute.index)
+          ? currentRoute.index
+          : appNavigationHistoryIndex;
+        return;
+      }
+
+      appNavigationHistoryIndex += 1;
+      writeAppNavigationHistory('pushState', {
+        view,
+        landingPortal,
+        index: appNavigationHistoryIndex
+      });
+    }
+
+    function handleAppNavigationPopState(event) {
+      const route = event.state && event.state[APP_NAVIGATION_STATE_KEY];
+      if (!route || !APP_NAVIGATION_VIEWS.has(route.view) || !Number.isSafeInteger(route.index)) return;
+
+      const previousIndex = appNavigationHistoryIndex;
+      appNavigationHistoryIndex = route.index;
+      if (route.view === appState.activeView && route.landingPortal === Boolean(landingPortalRequested)) return;
+
+      navigateToView(route.view, () => {
+        landingPortalRequested = Boolean(route.landingPortal);
+      }, {
+        onStay: () => {
+          appNavigationHistoryIndex = previousIndex;
+          window.history.go(previousIndex - route.index);
+        }
+      });
+    }
 
     function renderWithCarnetMerge(render, enabled = true) {
       const reducedMotion = typeof isReducedMotionEnabled === 'function' && isReducedMotionEnabled();
@@ -629,7 +702,7 @@
           window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
         }
       };
-      return requestObservationDraftExit(continueNavigation);
+      return requestObservationDraftExit(continueNavigation, options.onStay || null);
     }
 
     function notifyUpdate(toastMsg) {

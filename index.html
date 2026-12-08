@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer" />
   <title>Carnet de notes - 2026/2027</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='2' y='2' width='24' height='24' rx='6.5' fill='%231d4ed8'/%3E%3Crect x='6.5' y='7' width='6.5' height='4' rx='1.5' fill='%23ffffff' fill-opacity='.9'/%3E%3Crect x='15' y='7' width='6.5' height='4' rx='1.5' fill='%2393c5fd'/%3E%3Crect x='6.5' y='13' width='6.5' height='4' rx='1.5' fill='%23bfdbfe'/%3E%3Cpath d='M15.4 15.2l1.8 1.8 3.8-4.1' fill='none' stroke='%2386efac' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='6.5' y='19' width='11' height='2.6' rx='1.3' fill='%23ffffff' fill-opacity='.85'/%3E%3C/svg%3E" />
-  <link rel="shortcut icon" href="favicon.ico" />
+  <link rel="icon" type="image/x-icon" href="favicon.ico" sizes="any" />
   <script src="carnet-test/js/init-theme.js"></script>
   <link rel="stylesheet" href="carnet-test/css/tailwind.css">
   <link rel="stylesheet" href="carnet-test/css/base.css">
@@ -523,20 +523,9 @@
             </div>
           </section>
 
-          <section id="homeDropZone" class="home-main-card home-resume-band" aria-labelledby="homeMainCardTitle">
-            <div class="home-main-card-top">
-              <span class="home-main-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8.5 8.5h7M8.5 12.5h4.5M8.5 16.5h3"/><path d="m14.8 15.6 1.3 1.3 2.5-2.7"/></svg>
-              </span>
-              <span class="home-status-pill">
-                <span class="home-status-dot" aria-hidden="true"></span>
-                <span>100 % local · Confidentialité préservée</span>
-              </span>
-            </div>
-
+          <section id="homeDropZone" class="home-main-card home-resume-band" aria-labelledby="homeDropHint">
             <div class="home-main-card-body">
-              <h3 id="homeMainCardTitle">Mon carnet de notes</h3>
-              <p id="homeDropHint">Créez un nouveau groupe ou ouvrez votre fichier de sauvegarde — vous pouvez aussi le glisser ici.</p>
+              <p id="homeDropHint">Créez un nouveau carnet ou ouvrez votre fichier de sauvegarde.</p>
             </div>
 
             <div class="home-actions-grid">
@@ -591,7 +580,7 @@
                         </li>
                         <li class="home-updates-item">
                           <span class="home-updates-marker" aria-hidden="true"></span>
-                          <p><strong>Confort d’écran et classes multi-niveaux</strong> — Menu latéral repliable, <em>Vue saisie</em> compacte, pilules 1-clic <em>3e | 4e</em>, moyennes par niveau (hors bulletins modifiés) et <em>Tableau rapide</em> dans les grilles.</p>
+                          <p><strong>Confort d’écran et classes multi-niveaux</strong> — Menu latéral repliable, pilules 1-clic <em>3e | 4e</em>, moyennes par niveau (hors bulletins modifiés) et <em>Tableau rapide</em> dans les grilles.</p>
                         </li>
                         <li class="home-updates-item">
                           <span class="home-updates-marker" aria-hidden="true"></span>
@@ -890,10 +879,6 @@
               </div>
             </div>
             <button id="btnWeightMode" type="button" aria-expanded="false" aria-controls="weightControls">Pondération (%)</button>
-            <div class="gb-density-toggle no-print" role="group" aria-label="Affichage du tableau">
-              <button type="button" data-gb-density="full" class="is-active" aria-pressed="true" title="Afficher les commentaires directement dans le tableau">Vue bulletin</button>
-              <button type="button" data-gb-density="grading" aria-pressed="false" title="Replier les commentaires en icône pour voir plus d’évaluations à la fois">Vue saisie</button>
-            </div>
             <span id="weightWarningBanner" class="hidden px-2 py-0.5 rounded-md text-[11px] font-bold bg-red-100 text-red-800 border border-red-300" role="alert">
               Total : <span id="weightTotalVal">0</span> % / 100 %
             </span>

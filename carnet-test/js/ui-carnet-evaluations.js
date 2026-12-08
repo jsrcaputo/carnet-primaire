@@ -102,28 +102,26 @@
       filterButton.classList.toggle('hidden', !gbFilter);
       filterButton.textContent = gbFilter ? `Recherche : ${gbFilter} ✕` : '';
 
-      const isGradingCompact = Boolean(typeof prefs !== 'undefined' && prefs && prefs.gradebookDensity === 'grading');
       const visibleAssignments = (isMulti && activeLvlFilter !== 'ALL')
         ? subData.assignments.filter(a => isAssignmentForLevel(a, activeLvlFilter))
         : subData.assignments;
       const extraHeaders = isPresco
         ? [
             { label: 'Constat de l’étape', sub: '4 constats MEQ', minW: 'min-w-[148px]', width: 148, colClass: 'gb-col-final' },
-            { label: isGradingCompact ? 'Comm.' : 'Commentaires au bulletin', sub: isGradingCompact ? 'Banque' : 'Rédaction ou banque de choix', minW: '', width: isGradingCompact ? 68 : 300, colClass: 'gb-col-comment' }
+            { label: 'Commentaires au bulletin', sub: 'Rédaction ou banque de choix', minW: '', width: 230, colClass: 'gb-col-comment' }
           ]
         : [
             { label: 'Repères', sub: 'Jugement', minW: 'min-w-[106px]', width: 106, colClass: 'gb-col-bareme' },
             { label: 'Moyenne', sub: 'Travaux /100', minW: 'min-w-[92px]', width: 92, colClass: 'gb-col-avg' },
             { label: 'Note finale', sub: 'Modifiable', minW: 'min-w-[116px]', width: 116, colClass: 'gb-col-final' },
-            { label: isGradingCompact ? 'Comm.' : 'Commentaires au bulletin', sub: isGradingCompact ? 'Banque' : 'Rédaction ou banque de choix', minW: '', width: isGradingCompact ? 68 : 300, colClass: 'gb-col-comment' }
+            { label: 'Commentaires au bulletin', sub: 'Rédaction ou banque de choix', minW: '', width: 230, colClass: 'gb-col-comment' }
           ];
-      const asgColWidth = 148;
+      const asgColWidth = 136;
       const extraColsWidth = extraHeaders.reduce((sum, eh) => sum + eh.width, 0);
       const gradebookTable = scrollContainerEl.querySelector('table');
       gradebookTable.style.width = `calc(var(--gradebook-student-width) + ${extraColsWidth + visibleAssignments.length * asgColWidth}px)`;
       const gbFrameEl = document.getElementById('gradebookFrame');
       if (gbFrameEl) {
-        gbFrameEl.classList.toggle('is-grading-compact', isGradingCompact);
         gbFrameEl.classList.toggle('is-presco-gradebook', isPresco);
       }
 
@@ -200,8 +198,9 @@
       };
       visibleAssignments.forEach(asg => {
         const th = document.createElement('th');
-        th.className = 'p-2 font-semibold text-center min-w-[148px] border-l border-slate-800 gb-assignment-column-header';
+        th.className = 'p-2 font-semibold text-center border-l border-slate-800 gb-assignment-column-header';
         th.style.width = `${asgColWidth}px`;
+        th.style.minWidth = `${asgColWidth}px`;
         applyColumnTint(th, asg);
         const boxValid = isPresco ? true : isAssignmentWeightBoxValid(subData, asg);
         const weightBoxClasses = boxValid
@@ -1243,32 +1242,27 @@
         tdFinal.appendChild(finalWrap);
         tr.appendChild(tdFinal);
 
-        // 6. Comment input + Banque de commentaires button (repliable en mode Vue saisie)
+        // 6. Commentaire au bulletin + banque de commentaires
         const tdComm = document.createElement('td');
         tdComm.className = 'p-2 gb-col-comment';
         const commWrap = document.createElement('div');
-        commWrap.className = `comment-cell-wrap${isGradingCompact ? ' is-compact' : ''}`;
-        const hasCommentText = Boolean(rec.comment && String(rec.comment).trim());
+        commWrap.className = 'comment-cell-wrap';
         const inputComm = document.createElement('input');
         inputComm.type = 'text';
         inputComm.autocomplete = 'off';
         inputComm.placeholder = 'Commentaire au bulletin…';
         inputComm.value = rec.comment || '';
         inputComm.id = `cell_comm_${st.id}`;
-        inputComm.className = `w-full px-2 py-1 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500${isGradingCompact ? ' hidden' : ''}`;
+        inputComm.className = 'w-full px-2 py-1 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500';
         inputComm.addEventListener('input', (e) => {
           rec.comment = e.target.value;
         });
         const btnCb = document.createElement('button');
         btnCb.type = 'button';
-        btnCb.className = `btn-open-cb no-print${isGradingCompact && hasCommentText ? ' has-comment' : ''}`;
-        btnCb.title = hasCommentText && isGradingCompact
-          ? `Commentaire rédigé — cliquer pour lire ou modifier : ${String(rec.comment).slice(0, 90)}`
-          : 'Ouvrir la banque et l’assistant de commentaires';
+        btnCb.className = 'btn-open-cb no-print';
+        btnCb.title = 'Ouvrir la banque et l’assistant de commentaires';
         btnCb.setAttribute('aria-label', `Ouvrir la banque de commentaires pour ${st.name}`);
-        btnCb.innerHTML = isGradingCompact
-          ? `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg>${hasCommentText ? '<span class="cb-compact-dot" aria-hidden="true"></span>' : ''}`
-          : `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg><span>Banque</span>`;
+        btnCb.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg><span>Banque</span>`;
         btnCb.addEventListener('click', () => {
           openCommentBankModal(st.id, sub.id, appState.activeTerm);
         });
