@@ -114,19 +114,27 @@
       }
       if (optSummary && optionsSummary) optSummary.textContent = optionsSummary;
 
-      const showAllGrid = typeof prefs !== 'undefined' && prefs && prefs.obsStudentListMode === 'grid';
-      const isRosterVisible = showAllGrid || Boolean(quickObsUiState.rosterOpen);
+      const viewMode = (typeof prefs !== 'undefined' && prefs && prefs.obsStudentListMode) || 'single';
+      const showAllGrid = viewMode === 'grid';
+      const showQuickTable = viewMode === 'table';
+      const isRosterVisible = showAllGrid || (!showQuickTable && Boolean(quickObsUiState.rosterOpen));
       const rosterBtn = document.getElementById('btnQoToggleRoster');
       const rosterBox = document.getElementById('qoStudentBox');
       if (rosterBtn) {
-        rosterBtn.classList.toggle('hidden', showAllGrid);
+        rosterBtn.classList.toggle('hidden', showAllGrid || showQuickTable);
         rosterBtn.setAttribute('aria-expanded', String(isRosterVisible));
       }
       if (rosterBox) rosterBox.classList.toggle('hidden', !isRosterVisible);
+      const quickMatrixWrap = document.getElementById('qoQuickMatrixWrap');
+      const singleRubricWrap = document.getElementById('qoSingleRubricWrap');
+      if (quickMatrixWrap) quickMatrixWrap.classList.toggle('hidden', !showQuickTable);
+      if (singleRubricWrap) singleRubricWrap.classList.toggle('hidden', showQuickTable);
       if (typeof document !== 'undefined' && document.querySelectorAll) {
         document.querySelectorAll('[data-qo-student-view]').forEach(btn => {
-          const isActive = (showAllGrid && btn.getAttribute('data-qo-student-view') === 'grid')
-            || (!showAllGrid && btn.getAttribute('data-qo-student-view') === 'single');
+          const btnMode = btn.getAttribute('data-qo-student-view');
+          const isActive = (showQuickTable && btnMode === 'table')
+            || (showAllGrid && btnMode === 'grid')
+            || (!showAllGrid && !showQuickTable && btnMode === 'single');
           btn.classList.toggle('is-active', isActive);
           btn.setAttribute('aria-pressed', String(isActive));
         });
@@ -150,7 +158,25 @@
       }
     }
 
-    function syncQuickObsStudentNavBar({ student, students, evaluatedCount, partialCount = 0, statusHtml = '', metaText = '', isEditingLive = false }) {
+    function formatQuickObsResultPill(res, isPresco, isAdjusted = false) {
+      if (isPresco && typeof getPreschoolConstatFromCodeOrPct === 'function') {
+        const constat = res.prescoConstat || getPreschoolConstatFromCodeOrPct(res.code || res.pct);
+        if (constat) {
+          return {
+            text: `${constat.short}${isAdjusted ? '*' : ''}`,
+            full: constat.label,
+            cls: `ps-constat-pill ${constat.tone}`
+          };
+        }
+      }
+      return {
+        text: `${res.code} (${res.pct}%)${isAdjusted ? '*' : ''}`,
+        full: `${res.code} (${res.pct}%)`,
+        cls: getBadgeColorClasses(res.code)
+      };
+    }
+
+    function syncQuickObsStudentNavBar({ student, students, evaluatedCount, partialCount = 0, statusHtml = '', metaText = '', isEditingLive = false, isPresco = false }) {
       const total = students.length;
       const idx = student ? students.findIndex(item => item.id === student.id) : -1;
       const nameEl = document.getElementById('qoNavStudentName');
@@ -162,7 +188,7 @@
       const nextBtn = document.getElementById('btnQoNextStudent');
       const saveLbl = document.getElementById('btnCommitTopLabel');
       const liveBadge = document.getElementById('qoLiveSyncBadge');
-      if (nameEl) nameEl.textContent = student ? student.name : (total ? 'Choisir un élève' : 'Aucun élève');
+      if (nameEl) nameEl.textContent = student ? student.name : (total ? (isPresco ? 'Choisir un enfant' : 'Choisir un élève') : 'Aucun élève');
       if (metaEl) {
         const posStr = idx >= 0 && total > 0 ? `${idx + 1}/${total}` : '';
         metaEl.textContent = [posStr, metaText].filter(Boolean).join(' · ');
@@ -177,7 +203,8 @@
         }
       }
       if (counterEl) {
-        counterEl.textContent = `${evaluatedCount}/${total} coté${evaluatedCount > 1 ? 's' : ''}${partialCount ? ` · ${partialCount} en cours` : ''}`;
+        const verb = isPresco ? 'observé' : 'coté';
+        counterEl.textContent = `${evaluatedCount}/${total} ${verb}${evaluatedCount > 1 ? 's' : ''}${partialCount ? ` · ${partialCount} en cours` : ''}`;
       }
       if (progressEl) {
         progressEl.style.width = total > 0 ? `${Math.round((evaluatedCount / total) * 100)}%` : '0%';
@@ -283,18 +310,31 @@
         st = targetedStudents[0];
       }
       const draft = st ? session.studentDrafts[st.id] : null;
+      const isPresco = Boolean(sub && sub.prescoOnly);
       if (st && draft) {
+        if (!Array.isArray(draft.excludedCriteriaIds)) draft.excludedCriteriaIds = [];
         draft.gradeLevel = getObservationDraftGradeLevel(draft, st, session);
+        // Rétrocompatibilité préscolaire : convertir les anciens choix "B" vers "A" (Se développe très bien)
+        if (isPresco && Array.isArray(draft.checked)) {
+          draft.checked = [...new Set(draft.checked.map(k => {
+            const parts = k.split('_');
+            if (parts[parts.length - 2] === 'B') {
+              parts[parts.length - 2] = 'A';
+              return parts.join('_');
+            }
+            return k;
+          }))];
+        }
       }
       const cycle = st && draft ? getStudentCycle(draft.gradeLevel) : null;
       const criteria = st && draft ? getObservationCriteria(sub, draft.gradeLevel, session) : [];
-      document.getElementById('prescoRubricNotice').classList.toggle('hidden', !sub.prescoOnly);
+      document.getElementById('prescoRubricNotice').classList.toggle('hidden', !isPresco);
       document.getElementById('firstCycleExplorationNotice').classList.toggle('hidden',
         cycle !== 1 || !['sciences_global', 'univers_social'].includes(sub.id));
 
       // Sélecteur de format d'outil (Modes 1, 2 et 3)
       const canUseWeighted = isWeightedRubricAvailableForSubject(sub);
-      const effectiveObsMode = getEffectiveSessionObsMode(session, sub);
+      const effectiveObsMode = isPresco ? 'portrait' : getEffectiveSessionObsMode(session, sub);
       session.obsMode = effectiveObsMode;
 
       const repStudent = st || targetedStudents.find(s => getStudentCycle(getEffectiveGradeLevel(s, sub))) || targetedStudents[0] || null;
@@ -327,8 +367,8 @@
       const modeSegment = document.getElementById('qoModeSegment');
       const modeSubtitle = document.getElementById('qoModeSubtitle');
       const inspirationCaption = document.getElementById('qoInspirationCaption');
-      if (toolModeBar) toolModeBar.classList.remove('hidden');
-      if (modeSegment) {
+      if (toolModeBar) toolModeBar.classList.toggle('hidden', isPresco);
+      if (modeSegment && !isPresco) {
         modeSegment.innerHTML = '';
         const modeOptions = [
           {
@@ -430,15 +470,17 @@
         modeSubtitle.classList.toggle('hidden', !modeSubtitle.textContent);
       }
       if (inspirationCaption) {
-        inspirationCaption.textContent = effectiveObsMode === 'weighted'
-          ? (sub.id === 'fra_ecriture' && repCycle === 1
-            ? 'Grille analytique locale pondérée pour les critères d’écriture du 1er cycle.'
-            : 'Grille analytique pondérée selon les barèmes ministériels pour cette compétence.')
-          : effectiveObsMode === 'custom'
-            ? 'Grille personnelle enregistrée dans cette trace et dans le carnet.'
-            : 'Grille locale inspirée des cadres MEQ conçue pour évaluer les apprentissages selon les attentes et le contexte.';
+        inspirationCaption.textContent = isPresco
+          ? 'Grille qualitative inspirée du Programme-cycle de l’éducation préscolaire (4 constats MEQ, sans pourcentage).'
+          : effectiveObsMode === 'weighted'
+            ? (sub.id === 'fra_ecriture' && repCycle === 1
+              ? 'Grille analytique locale pondérée pour les critères d’écriture du 1er cycle.'
+              : 'Grille analytique pondérée selon les barèmes ministériels pour cette compétence.')
+            : effectiveObsMode === 'custom'
+              ? 'Grille personnelle enregistrée dans cette trace et dans le carnet.'
+              : 'Grille locale inspirée des cadres MEQ conçue pour évaluer les apprentissages selon les attentes et le contexte.';
       }
-      renderObservationMatrixHeader(effectiveObsMode, activeCustomRubric);
+      renderObservationMatrixHeader(effectiveObsMode, activeCustomRubric, sub);
 
       // Bandeau de configuration des pondérations MEQ & Variante personnelle (Mode 2 uniquement)
       const weightPresetBar = document.getElementById('qoWeightPresetBar');
@@ -649,10 +691,16 @@
         }
       }
 
-      document.getElementById('qoSubjectBadge').textContent = `${sub.fullName} • Étape ${appState.activeTerm}`;
+      const subjectBadgeText = isPresco
+        ? `${sub.partLabel || sub.shortName} • Étape ${appState.activeTerm}`
+        : `${sub.fullName} • Étape ${appState.activeTerm}`;
+      document.getElementById('qoSubjectBadge').textContent = subjectBadgeText;
       const isModSub = st ? isSubjectModifiedForStudent(st, sub) : false;
+      const studentCycleText = isPresco
+        ? 'Préscolaire'
+        : `${GRADE_LEVEL_LABELS[draft.gradeLevel] || 'niveau à choisir'}${cycle ? ` (${CYCLE_LABELS[cycle]})` : ''}`;
       document.getElementById('sgCurrentStudentName').textContent = st
-        ? `${st.name} — ${GRADE_LEVEL_LABELS[draft.gradeLevel] || 'niveau à choisir'}${cycle ? ` (${CYCLE_LABELS[cycle]})` : ''}${isModSub ? ` [Bulletin modifié · inscrit en ${GRADE_LEVEL_LABELS[st.gradeLevel] || '—'}]` : ''}`
+        ? `${st.name} — ${studentCycleText}${isModSub ? ` [Bulletin modifié · inscrit en ${GRADE_LEVEL_LABELS[st.gradeLevel] || '—'}]` : ''}`
         : 'Sélectionner un nom';
       document.getElementById('qoBottomStudentName').textContent = st ? st.name : 'Sélectionner un nom';
       const editingAsg = session.editingAssignmentId ? subData.assignments.find(a => a.id === session.editingAssignmentId) : null;
@@ -697,9 +745,11 @@
         label.append(cb, document.createTextNode(getSubjectContextDisplay(s).partLabel));
         linkList.appendChild(label);
       });
-      document.getElementById('qoLinkedHint').textContent = sub.singleResult
-        ? 'Résultat unique au bulletin : cette évaluation compte une seule fois (pondération fixée ici).'
-        : 'La cote est copiée dans l’autre compétence (pondération indépendante).';
+      document.getElementById('qoLinkedHint').textContent = isPresco
+        ? 'L’activité est liée dans les autres domaines sans copier le constat : chaque domaine reste « À observer » avec ses propres observables.'
+        : sub.singleResult
+          ? 'Résultat unique au bulletin : cette évaluation compte une seule fois (pondération fixée ici).'
+          : 'La cote est copiée dans l’autre compétence (pondération indépendante).';
 
       const optionsModeLabel = effectiveObsMode === 'weighted'
         ? 'Grille pondérée'
@@ -719,7 +769,7 @@
         const d = session.studentDrafts[student.id];
         const stuLvl = getObservationDraftGradeLevel(d, student, session);
         const studentCriteria = getObservationCriteria(sub, stuLvl, session);
-        const r = computeObservableResult(d.checked, d.overrideCode, studentCriteria, d.notEvaluated, buildStudentObsOptions(session, sub, stuLvl));
+        const r = computeObservableResult(d.checked, d.overrideCode, studentCriteria, d.notEvaluated, buildStudentObsOptions(session, sub, stuLvl, d));
         if (r.hasFinalGrade || r.isNotEvaluated) evaluatedCount++;
         else if (r.hasData) partialCount++;
         else if (r.hasEvidence || hasObservationFeedback(d)) feedbackCount++;
@@ -732,7 +782,7 @@
         const d = session.studentDrafts[student.id];
         const stuLvl = getObservationDraftGradeLevel(d, student, session);
         const studentCriteria = getObservationCriteria(sub, stuLvl, session);
-        const stuRes = computeObservableResult(d.checked, d.overrideCode, studentCriteria, d.notEvaluated, buildStudentObsOptions(session, sub, stuLvl));
+        const stuRes = computeObservableResult(d.checked, d.overrideCode, studentCriteria, d.notEvaluated, buildStudentObsOptions(session, sub, stuLvl, d));
         const isSel = Boolean(st && student.id === st.id);
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -742,12 +792,13 @@
         const stuScoredCount = Number.isFinite(stuRes.requiredCriteriaCount)
           ? stuRes.requiredCriteriaCount
           : getScoredObservableCriteria(studentCriteria).length;
+        const pillData = stuRes.hasFinalGrade ? formatQuickObsResultPill(stuRes, isPresco, Boolean(d.overrideCode)) : null;
         btn.innerHTML = `
           <span class="qo-student-name truncate">${escapeHtml(student.name)}${shortLvl}</span>
           ${stuRes.isNotEvaluated
-            ? `<span class="qo-student-status px-1.5 py-0.2 rounded text-[10px] bg-slate-200 text-slate-600 font-bold">N/A</span>`
+            ? `<span class="qo-student-status px-1.5 py-0.2 rounded text-[10px] bg-slate-200 text-slate-600 font-bold">${isPresco ? 'Non obs.' : 'N/A'}</span>`
             : stuRes.hasFinalGrade
-            ? `<span class="qo-student-status px-1.5 py-0.2 rounded border text-[10px] font-extrabold ${getBadgeColorClasses(stuRes.code)}">${stuRes.code} (${stuRes.pct}%)${d.overrideCode ? '<span class="adj-star" title="Note ajustée manuellement">*</span>' : ''}</span>`
+            ? `<span class="qo-student-status px-1.5 py-0.2 rounded border text-[10px] font-extrabold ${pillData.cls}" title="${escapeHtml(pillData.full)}">${escapeHtml(pillData.text)}</span>`
             : stuRes.hasData
               ? `<span class="qo-student-status px-1.5 py-0.2 rounded text-[10px] bg-amber-100 text-amber-900 font-bold">${stuRes.total}/${stuScoredCount}</span>`
             : stuRes.hasEvidence || hasObservationFeedback(d)
@@ -764,6 +815,152 @@
         });
         stuGrid.appendChild(btn);
       });
+
+      // #18 : Vue « Tableau rapide » (élèves × critères) pour saisie rapide en classe
+      const quickMatrixWrapEl = document.getElementById('qoQuickMatrixWrap');
+      const quickMatrixMode = typeof prefs !== 'undefined' && prefs && prefs.obsStudentListMode === 'table';
+      if (quickMatrixWrapEl) {
+        quickMatrixWrapEl.replaceChildren();
+        if (quickMatrixMode) {
+          const globalExclMatrix = getEffectiveExcludedCriteriaSet(repScoredCriteria, session.excludedCriteriaIds);
+          const matrixCriteria = repScoredCriteria.filter(c => !globalExclMatrix.has(c.id));
+          const matrixLevels = isPresco && typeof PRESCHOOL_CONSTAT_SCALE !== 'undefined'
+            ? PRESCHOOL_CONSTAT_SCALE.map(c => ({ key: c.key, short: c.rank === 4 ? 'TB' : c.rank === 3 ? 'Ad' : c.rank === 2 ? 'CD' : 'DI', label: c.label, tone: c.tone }))
+            : activeCustomRubric
+              ? activeCustomRubric.levels.map(l => ({ key: l.key, short: l.key, label: `${l.name} (${l.percent} %)` }))
+              : ['A', 'B', 'C', 'D', 'E'].map(k => ({ key: k, short: k, label: `Niveau ${k}` }));
+          const infoBar = document.createElement('div');
+          infoBar.className = 'qo-matrix-intro';
+          infoBar.innerHTML = isPresco
+            ? '<strong>Tableau rapide (4 constats MEQ)</strong> · <span><b>TB</b> Très bien · <b>Ad</b> Adéquat · <b>CD</b> Certaines difficultés · <b>DI</b> Difficultés importantes</span>'
+            : '<strong>Tableau rapide (élèves × critères)</strong> · <span>Cliquez une cote pour évaluer rapidement ; cliquez un nom pour ouvrir les descripteurs détaillés.</span>';
+          quickMatrixWrapEl.appendChild(infoBar);
+
+          if (!targetedStudents.length || !matrixCriteria.length) {
+            const emptyP = document.createElement('p');
+            emptyP.className = 'p-4 text-center text-xs text-slate-500';
+            emptyP.textContent = !targetedStudents.length
+              ? 'Aucun élève dans ce filtre de niveaux.'
+              : 'Aucun critère disponible pour cette vue.';
+            quickMatrixWrapEl.appendChild(emptyP);
+          } else {
+            const scrollDiv = document.createElement('div');
+            scrollDiv.className = 'overflow-x-auto';
+            const tbl = document.createElement('table');
+            tbl.className = 'qo-quick-matrix-table w-full text-left border-collapse text-xs';
+            const thead = document.createElement('thead');
+            const htr = document.createElement('tr');
+            const thStu = document.createElement('th');
+            thStu.textContent = isPresco ? 'Enfant' : 'Élève';
+            htr.appendChild(thStu);
+            matrixCriteria.forEach(c => {
+              const th = document.createElement('th');
+              th.textContent = c.title.replace(/^\d+\.\s*/, '').split('(')[0].trim();
+              th.title = c.title;
+              htr.appendChild(th);
+            });
+            const thRes = document.createElement('th');
+            thRes.className = 'text-center';
+            thRes.textContent = isPresco ? 'Constat' : 'Résultat';
+            htr.appendChild(thRes);
+            thead.appendChild(htr);
+            tbl.appendChild(thead);
+
+            const mtbody = document.createElement('tbody');
+            targetedStudents.forEach(student => {
+              const d = session.studentDrafts[student.id];
+              if (!d) return;
+              const stuLvl = getObservationDraftGradeLevel(d, student, session);
+              const stuCritList = getObservationCriteria(sub, stuLvl, session);
+              const stuRes = computeObservableResult(d.checked, d.overrideCode, stuCritList, d.notEvaluated, buildStudentObsOptions(session, sub, stuLvl, d));
+              const tr = document.createElement('tr');
+              if (st && st.id === student.id) tr.classList.add('is-selected-row');
+
+              const tdName = document.createElement('td');
+              tdName.className = 'qo-qm-name';
+              const nameBtn = document.createElement('button');
+              nameBtn.type = 'button';
+              nameBtn.className = 'qo-qm-student-btn';
+              nameBtn.textContent = student.name;
+              nameBtn.title = `Ouvrir la grille détaillée de ${student.name}`;
+              nameBtn.addEventListener('click', () => {
+                appState.selectedStudentId = student.id;
+                if (typeof prefs !== 'undefined' && prefs) {
+                  prefs.obsStudentListMode = 'single';
+                  if (typeof savePrefs === 'function') savePrefs();
+                }
+                renderQuickObsView();
+              });
+              tdName.appendChild(nameBtn);
+              if (isMulti && student.gradeLevel) {
+                const lvlTag = document.createElement('span');
+                lvlTag.className = 'qo-qm-lvl';
+                lvlTag.textContent = formatShortLevelTag(student.gradeLevel);
+                tdName.appendChild(lvlTag);
+              }
+              tr.appendChild(tdName);
+
+              const stuExclIds = new Set(Array.isArray(d.excludedCriteriaIds) ? d.excludedCriteriaIds : []);
+              matrixCriteria.forEach((mc, cIdx) => {
+                const td = document.createElement('td');
+                td.className = 'qo-qm-cell';
+                // Associer le critère correspondant de l'élève (par id ou par index si cycles différents en multi-niveau)
+                const matchedCrit = stuCritList.find(sc => sc.id === mc.id) || getScoredObservableCriteria(stuCritList)[cIdx] || null;
+                if (!matchedCrit || stuExclIds.has(matchedCrit.id)) {
+                  td.innerHTML = '<span class="text-[10px] text-slate-400">Non obs.</span>';
+                  tr.appendChild(td);
+                  return;
+                }
+                const btnGroup = document.createElement('div');
+                btnGroup.className = 'qo-qm-btns';
+                matrixLevels.forEach(lvlOpt => {
+                  const key = `${matchedCrit.id}_${lvlOpt.key}_0`;
+                  const isActive = (d.checked || []).some(k => k.startsWith(`${matchedCrit.id}_${lvlOpt.key}_`));
+                  const b = document.createElement('button');
+                  b.type = 'button';
+                  b.dataset.qmStudent = student.id;
+                  b.dataset.qmCrit = matchedCrit.id;
+                  b.dataset.qmLevel = lvlOpt.key;
+                  b.setAttribute('aria-pressed', String(isActive));
+                  b.className = `qo-qm-btn${isActive ? ` is-active stmt-checked-${lvlOpt.key}` : ''}`;
+                  b.textContent = lvlOpt.short;
+                  b.title = `${student.name} · ${matchedCrit.title} → ${lvlOpt.label}`;
+                  b.addEventListener('click', () => {
+                    d.notEvaluated = false;
+                    d.checked = toggleSingleChoiceInRow(d.checked || [], matchedCrit.id, key);
+                    d.overrideCode = null;
+                    appState.selectedStudentId = student.id;
+                    scheduleAppStateSave();
+                    renderQuickObsView();
+                  });
+                  btnGroup.appendChild(b);
+                });
+                td.appendChild(btnGroup);
+                tr.appendChild(td);
+              });
+
+              const tdRes = document.createElement('td');
+              tdRes.className = 'qo-qm-res text-center';
+              if (stuRes.isNotEvaluated) {
+                tdRes.innerHTML = `<span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-200 text-slate-600 font-bold">${isPresco ? 'Non obs.' : 'N/A'}</span>`;
+              } else if (stuRes.hasFinalGrade) {
+                const p = formatQuickObsResultPill(stuRes, isPresco, Boolean(d.overrideCode));
+                tdRes.innerHTML = `<span class="px-1.5 py-0.5 rounded border text-[10px] font-extrabold ${p.cls}" title="${escapeHtml(p.full)}">${escapeHtml(p.text)}</span>`;
+              } else if (stuRes.hasData) {
+                const p = formatQuickObsResultPill(stuRes, isPresco, false);
+                tdRes.innerHTML = `<span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${p.cls}">${stuRes.total}/${matrixCriteria.length}</span>`;
+              } else {
+                tdRes.innerHTML = `<span class="text-[11px] text-slate-400">${isPresco ? 'À observer' : 'À évaluer'}</span>`;
+              }
+              tr.appendChild(tdRes);
+              mtbody.appendChild(tr);
+            });
+            tbl.appendChild(mtbody);
+            scrollDiv.appendChild(tbl);
+            quickMatrixWrapEl.appendChild(scrollDiv);
+          }
+        }
+      }
 
       const liveBadgeEmpty = document.getElementById('qoSideLiveBadge');
       const resetOverrideBtnEmpty = document.getElementById('btnQoResetOverride');
@@ -782,14 +979,15 @@
           partialCount,
           statusHtml: '',
           metaText: '',
-          isEditingLive
+          isEditingLive,
+          isPresco
         });
         if (clearStudentBtn) clearStudentBtn.classList.add('hidden');
         document.getElementById('sgMajorityExplanation').textContent = targetedStudents.length
           ? 'Choisissez un élève dans la barre ci-dessus pour commencer.'
           : 'Aucun élève ne correspond aux niveaux sélectionnés.';
         document.getElementById('sgMatrixBody').innerHTML =
-          `<tr><td colspan="${(activeCustomRubric ? activeCustomRubric.levels.length : 5) + 1}" class="p-6 text-center text-sm font-semibold text-slate-600 bg-slate-50">${targetedStudents.length ? 'Choisissez un élève pour afficher sa grille d’évaluation.' : 'Aucun élève dans ce filtre de niveaux.'}</td></tr>`;
+          `<tr><td colspan="${(activeCustomRubric ? activeCustomRubric.levels.length : (isPresco ? 4 : 5)) + 1}" class="p-6 text-center text-sm font-semibold text-slate-600 bg-slate-50">${targetedStudents.length ? 'Choisissez un élève pour afficher sa grille d’évaluation.' : 'Aucun élève dans ce filtre de niveaux.'}</td></tr>`;
         const selCountElEmpty = document.getElementById('qoSelectedTagsCount');
         if (selCountElEmpty) selCountElEmpty.textContent = '0 sélectionné(s)';
         const catTabsEmpty = document.getElementById('qoCategoryTabs');
@@ -809,14 +1007,21 @@
 
       if (clearStudentBtn) {
         clearStudentBtn.classList.remove('hidden');
-        clearStudentBtn.textContent = draft && draft.notEvaluated ? 'Retirer « Non évalué »' : 'Absent / Non évalué';
+        clearStudentBtn.textContent = draft && draft.notEvaluated
+          ? (isPresco ? 'Retirer « Non observé »' : 'Retirer « Non évalué »')
+          : (isPresco ? 'Absent / Non observé' : 'Absent / Non évalué');
       }
 
-      // 2. Compute the current student's live mark from the selected rubric statements
-      const studentObsOptions = buildStudentObsOptions(session, sub, draft.gradeLevel);
+      // 2. Compute the current student's live mark from the selected rubric statements (with per-student exclusions)
+      const studentObsOptions = buildStudentObsOptions(session, sub, draft.gradeLevel, draft);
       const res = computeObservableResult(draft.checked, draft.overrideCode, criteria, draft.notEvaluated, studentObsOptions);
       const allScoredCriteria = getScoredObservableCriteria(criteria);
-      const studentExcludedSet = getEffectiveExcludedCriteriaSet(allScoredCriteria, session.excludedCriteriaIds);
+      const globalExcludedSet = getEffectiveExcludedCriteriaSet(allScoredCriteria, session.excludedCriteriaIds);
+      const studentOnlyExcludedRaw = Array.isArray(draft.excludedCriteriaIds)
+        ? draft.excludedCriteriaIds.filter(id => !globalExcludedSet.has(id))
+        : [];
+      const studentExcludedSet = getEffectiveExcludedCriteriaSet(allScoredCriteria, [...globalExcludedSet, ...studentOnlyExcludedRaw]);
+      const studentOnlyExcludedSet = new Set([...studentExcludedSet].filter(id => !globalExcludedSet.has(id)));
       const activeScoredCriteria = allScoredCriteria.filter(c => !studentExcludedSet.has(c.id));
       const scoredCriteriaCount = Number.isFinite(res.requiredCriteriaCount)
         ? res.requiredCriteriaCount
@@ -852,18 +1057,21 @@
       })();
       const expEl = document.getElementById('sgMajorityExplanation');
 
+      const resPill = res.hasData ? formatQuickObsResultPill(res, isPresco, Boolean(draft.overrideCode)) : null;
       const navStatusHtml = res.isNotEvaluated
-        ? `<span class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold bg-slate-100 text-slate-600 border-slate-200">Non évalué</span>`
+        ? `<span class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold bg-slate-100 text-slate-600 border-slate-200">${isPresco ? 'Non observé' : 'Non évalué'}</span>`
         : res.hasFinalGrade
-          ? `<span class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold ${getBadgeColorClasses(res.code)}">${res.code} (${res.pct}%)${draft.overrideCode ? '*' : ''}</span>`
+          ? `<span class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold ${resPill.cls}" title="${escapeHtml(resPill.full)}">${escapeHtml(resPill.text)}</span>`
           : res.hasData
-            ? `<span class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold ${getBadgeColorClasses(res.code)}">${res.total}/${scoredCriteriaCount} · ${res.code}</span>`
+            ? `<span class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold ${resPill.cls}">${res.total}/${scoredCriteriaCount} · ${escapeHtml(resPill.text)}</span>`
             : '';
-      const navMetaText = [
-        GRADE_LEVEL_LABELS[draft.gradeLevel] || '',
-        cycle ? CYCLE_LABELS[cycle] : '',
-        isModSub ? 'Bulletin modifié' : ''
-      ].filter(Boolean).join(' · ');
+      const navMetaText = isPresco
+        ? 'Préscolaire'
+        : [
+            GRADE_LEVEL_LABELS[draft.gradeLevel] || '',
+            cycle ? CYCLE_LABELS[cycle] : '',
+            isModSub ? 'Bulletin modifié' : ''
+          ].filter(Boolean).join(' · ');
       syncQuickObsStudentNavBar({
         student: st,
         students: targetedStudents,
@@ -871,19 +1079,20 @@
         partialCount,
         statusHtml: navStatusHtml,
         metaText: navMetaText,
-        isEditingLive
+        isEditingLive,
+        isPresco
       });
 
       if (liveBadgeEmpty) {
         if (res.isNotEvaluated) {
           liveBadgeEmpty.className = 'shrink-0 px-2 py-0.5 rounded-md border text-[11px] font-extrabold whitespace-nowrap bg-slate-100 text-slate-600 border-slate-200';
-          liveBadgeEmpty.textContent = 'N/A';
+          liveBadgeEmpty.textContent = isPresco ? 'Non observé' : 'N/A';
         } else if (res.hasFinalGrade) {
-          liveBadgeEmpty.className = `shrink-0 px-2 py-0.5 rounded-md border text-[11px] font-extrabold whitespace-nowrap ${getBadgeColorClasses(res.code)}`;
-          liveBadgeEmpty.textContent = `${res.code} (${res.pct}%)${draft.overrideCode ? '*' : ''}`;
+          liveBadgeEmpty.className = `shrink-0 px-2 py-0.5 rounded-md border text-[11px] font-extrabold whitespace-nowrap ${resPill.cls}`;
+          liveBadgeEmpty.textContent = resPill.text;
         } else if (res.hasData) {
-          liveBadgeEmpty.className = `shrink-0 px-2 py-0.5 rounded-md border text-[11px] font-extrabold whitespace-nowrap ${getBadgeColorClasses(res.code)}`;
-          liveBadgeEmpty.textContent = `${res.total}/${scoredCriteriaCount} · ${res.code}`;
+          liveBadgeEmpty.className = `shrink-0 px-2 py-0.5 rounded-md border text-[11px] font-extrabold whitespace-nowrap ${resPill.cls}`;
+          liveBadgeEmpty.textContent = `${res.total}/${scoredCriteriaCount} · ${resPill.text}`;
         } else {
           liveBadgeEmpty.classList.add('hidden');
           liveBadgeEmpty.textContent = '';
@@ -898,18 +1107,67 @@
         };
       }
 
+      // #6c : Bannière de bascule vers la grille du cycle modifié si l'élève MOD. a changé de cycle depuis la création de la trace
+      const modSwitchEl = document.getElementById('qoModCycleSwitchBanner');
+      const currentEffectiveLevel = getEffectiveGradeLevel(st, sub);
+      const currentEffectiveCycle = getStudentCycle(currentEffectiveLevel);
+      const hasModCycleMismatch = Boolean(
+        !isPresco &&
+        isModSub &&
+        currentEffectiveLevel &&
+        draft.gradeLevel &&
+        currentEffectiveLevel !== draft.gradeLevel
+      );
+      if (modSwitchEl) {
+        modSwitchEl.classList.toggle('hidden', !hasModCycleMismatch);
+        modSwitchEl.replaceChildren();
+        if (hasModCycleMismatch) {
+          const msg = document.createElement('span');
+          msg.textContent = `Bulletin modifié actif (${GRADE_LEVEL_LABELS[currentEffectiveLevel]}${currentEffectiveCycle ? ` — ${CYCLE_LABELS[currentEffectiveCycle]}` : ''}). Cette trace utilise encore la grille de ${GRADE_LEVEL_LABELS[draft.gradeLevel] || draft.gradeLevel}.`;
+          const switchBtn = document.createElement('button');
+          switchBtn.type = 'button';
+          switchBtn.className = 'qo-mod-switch-btn';
+          switchBtn.textContent = `Utiliser la grille du cycle modifié (${GRADE_LEVEL_LABELS[currentEffectiveLevel]})`;
+          switchBtn.addEventListener('click', () => {
+            const oldCycle = getStudentCycle(draft.gradeLevel);
+            draft.gradeLevel = currentEffectiveLevel;
+            if (oldCycle !== currentEffectiveCycle) {
+              draft.checked = [];
+              draft.overrideCode = null;
+              draft.excludedCriteriaIds = [];
+            }
+            scheduleAppStateSave();
+            renderQuickObsView();
+            if (typeof showToast === 'function') {
+              showToast(`Grille basculée vers ${GRADE_LEVEL_LABELS[currentEffectiveLevel]} pour ${st.name}.`);
+            }
+          });
+          modSwitchEl.append(msg, switchBtn);
+        }
+      }
+
       if (res.isNotEvaluated) {
-        expEl.textContent = 'N/A — élève non évalué pour cette trace. Vous pouvez encore sélectionner des critères.';
+        expEl.textContent = isPresco
+          ? 'Non observé pour cette activité. Vous pouvez cocher un constat dès que vous observez l’enfant.'
+          : 'N/A — élève non évalué pour cette trace. Vous pouvez encore sélectionner des critères.';
       } else if (res.hasData) {
-        const weightedSummaryHtml = (['weighted', 'custom'].includes(effectiveObsMode) && res.isWeighted && res.rawWeightedPct !== null)
-          ? `<span class="mr-1.5 text-indigo-300">Score analytique${res.isComplete ? '' : ' provisoire'} : <strong>${formatScoreNumber(res.earnedPointsTotal)} / ${formatScoreNumber(res.evaluatedWeightSum)} pts</strong> ·</span>`
-          : '';
-        expEl.innerHTML = `
-          ${weightedSummaryHtml}<strong>${res.total} / ${scoredCriteriaCount} critère(s) coté(s)</strong>
-          → ${res.hasFinalGrade ? 'Cote finale :' : 'Cote provisoire :'}
-          <span class="px-2 py-0.5 rounded border ${getBadgeColorClasses(res.code)} font-extrabold">${res.code} (${res.pct}%)${draft.overrideCode ? '*' : ''}</span>
-          ${draft.overrideCode ? '<span class="adj-star">* note ajustée manuellement</span>' : ''}
-        `;
+        if (isPresco) {
+          expEl.innerHTML = `
+            <strong>${res.total} / ${scoredCriteriaCount} composante${res.total > 1 ? 's' : ''} observée${res.total > 1 ? 's' : ''}</strong>
+            → ${res.hasFinalGrade ? 'Constat suggéré :' : 'Tendance provisoire :'}
+            <span class="px-2 py-0.5 rounded border ${resPill.cls} font-extrabold">${escapeHtml(resPill.full)}</span>
+          `;
+        } else {
+          const weightedSummaryHtml = (['weighted', 'custom'].includes(effectiveObsMode) && res.isWeighted && res.rawWeightedPct !== null)
+            ? `<span class="mr-1.5 text-indigo-300">Score analytique${res.isComplete ? '' : ' provisoire'} : <strong>${formatScoreNumber(res.earnedPointsTotal)} / ${formatScoreNumber(res.evaluatedWeightSum)} pts</strong> ·</span>`
+            : '';
+          expEl.innerHTML = `
+            ${weightedSummaryHtml}<strong>${res.total} / ${scoredCriteriaCount} critère(s) coté(s)</strong>
+            → ${res.hasFinalGrade ? 'Cote finale :' : 'Cote provisoire :'}
+            <span class="px-2 py-0.5 rounded border ${getBadgeColorClasses(res.code)} font-extrabold">${res.code} (${res.pct}%)${draft.overrideCode ? '*' : ''}</span>
+            ${draft.overrideCode ? '<span class="adj-star">* note ajustée manuellement</span>' : ''}
+          `;
+        }
       } else {
         expEl.textContent = res.hasEvidence
           ? 'Observation consignée pour rétroaction; elle ne contribue pas à la cote.'
@@ -920,14 +1178,14 @@
               : 'Choisissez le niveau de cet élève dans sa fiche avant de remplir sa grille.';
       }
 
-      // 3A. Render cycle-adapted rubric table (Modes 1 & 2)
-      const activeLevels = renderObservationMatrixHeader(effectiveObsMode, activeCustomRubric);
+      // 3A. Render cycle-adapted rubric table (Modes 1 & 2, ou 4 constats au préscolaire)
+      const activeLevels = renderObservationMatrixHeader(effectiveObsMode, activeCustomRubric, sub);
       const tbody = document.getElementById('sgMatrixBody');
       tbody.innerHTML = '';
       if (!criteria.length) {
         const tr = document.createElement('tr');
         const td = document.createElement('td');
-        td.colSpan = 6;
+        td.colSpan = isPresco ? 5 : 6;
         td.className = 'qo-unavailable-cell p-6 text-center text-sm text-amber-900 bg-amber-50';
         td.textContent = cycle
           ? CYCLE_RUBRIC_UNAVAILABLE_MESSAGES[sub.id] || 'Aucun critère n’est disponible pour ce niveau.'
@@ -936,15 +1194,22 @@
         tbody.appendChild(tr);
       }
 
+      const activeStudentFirstName = (st.firstName || String(st.name || '').split(/\s+/)[0] || 'cet élève').trim();
+      const globalActiveCount = allScoredCriteria.filter(c => !globalExcludedSet.has(c.id)).length;
       criteria.forEach(crit => {
-        const isExcluded = !crit.formativeOnly && allScoredCriteria.length > 1 && studentExcludedSet.has(crit.id);
-        const isLastActive = !crit.formativeOnly && !isExcluded && activeScoredCriteria.length <= 1;
+        const isGlobalExcluded = !crit.formativeOnly && allScoredCriteria.length > 1 && globalExcludedSet.has(crit.id);
+        const isStudentOnlyExcluded = !crit.formativeOnly && !isGlobalExcluded && allScoredCriteria.length > 1 && studentOnlyExcludedSet.has(crit.id);
+        const isExcluded = isGlobalExcluded || isStudentOnlyExcluded;
+        const isLastGlobalActive = !crit.formativeOnly && !isGlobalExcluded && globalActiveCount <= 1;
+        const isLastStudentActive = !crit.formativeOnly && !isExcluded && activeScoredCriteria.length <= 1;
         const tr = document.createElement('tr');
         tr.className = crit.formativeOnly
           ? 'qo-formative-row border-b border-amber-200 bg-amber-50/40 align-top'
-          : isExcluded
+          : isGlobalExcluded
             ? 'qo-excluded-row border-b border-slate-200 align-top'
-            : 'border-b border-slate-200 align-top';
+            : isStudentOnlyExcluded
+              ? 'qo-excluded-row qo-student-excluded-row border-b border-slate-200 align-top'
+              : 'border-b border-slate-200 align-top';
 
         const tdTitle = document.createElement('td');
         tdTitle.className = crit.formativeOnly
@@ -967,24 +1232,24 @@
           const switchBtn = document.createElement('button');
           switchBtn.type = 'button';
           switchBtn.setAttribute('role', 'switch');
-          switchBtn.setAttribute('aria-checked', String(!isExcluded));
+          switchBtn.setAttribute('aria-checked', String(!isGlobalExcluded));
           switchBtn.dataset.critToggle = crit.id;
-          switchBtn.className = `qo-crit-switch no-print${isExcluded ? ' is-excluded' : ''}${isLastActive ? ' is-last-active' : ''}`;
-          switchBtn.setAttribute('aria-label', `${titleText.textContent} : ${isExcluded ? 'non évalué' : 'évalué'}`);
-          switchBtn.title = isExcluded
-            ? 'Inclure ce critère dans l’évaluation'
-            : isLastActive
-              ? 'Au moins un critère doit rester évalué'
-              : 'Marquer ce critère comme non évalué';
-          switchBtn.innerHTML = `<span class="qo-crit-switch-track" aria-hidden="true"><span class="qo-crit-switch-thumb"></span></span><span class="qo-crit-switch-label">${isExcluded ? 'non évalué' : 'évalué'}</span>`;
+          switchBtn.className = `qo-crit-switch no-print${isGlobalExcluded ? ' is-excluded' : ''}${isLastGlobalActive ? ' is-last-active' : ''}`;
+          switchBtn.setAttribute('aria-label', `${titleText.textContent} (groupe) : ${isGlobalExcluded ? 'non évalué' : 'évalué'}`);
+          switchBtn.title = isGlobalExcluded
+            ? 'Inclure ce critère pour tout le groupe'
+            : isLastGlobalActive
+              ? 'Au moins un critère doit rester évalué pour le groupe'
+              : 'Réglage pour tout le groupe : désactiver ce critère pour toute la classe';
+          switchBtn.innerHTML = `<span class="qo-crit-switch-track" aria-hidden="true"><span class="qo-crit-switch-thumb"></span></span><span class="qo-crit-switch-label">${isGlobalExcluded ? 'non évalué' : 'évalué'}</span><span class="qo-crit-scope-tag" aria-hidden="true">groupe</span>`;
           switchBtn.addEventListener('click', () => {
             const hadFocus = document.activeElement === switchBtn;
-            if (!isExcluded && activeScoredCriteria.length <= 1) {
+            if (!isGlobalExcluded && globalActiveCount <= 1) {
               if (typeof showToast === 'function') showToast('Au moins un critère doit rester évalué.');
               return;
             }
             const nextExcluded = getNormalizedSessionExcludedCriteria(session).filter(id => id !== crit.id);
-            if (!isExcluded) nextExcluded.push(crit.id);
+            if (!isGlobalExcluded) nextExcluded.push(crit.id);
             session.excludedCriteriaIds = nextExcluded;
             if (effectiveObsMode === 'weighted') {
               rebalanceSessionWeightsForExclusions(session, sub, cycle || repCycle || 2, allScoredCriteria);
@@ -997,10 +1262,42 @@
             }
           });
           badgeWrap.appendChild(switchBtn);
+
+          // Bascule individuelle par élève (sans affecter le reste de la classe)
+          if (!isGlobalExcluded) {
+            const stuSkipBtn = document.createElement('button');
+            stuSkipBtn.type = 'button';
+            stuSkipBtn.dataset.studentCritToggle = crit.id;
+            stuSkipBtn.setAttribute('aria-pressed', String(isStudentOnlyExcluded));
+            stuSkipBtn.className = `qo-student-crit-btn no-print${isStudentOnlyExcluded ? ' is-active' : ''}`;
+            stuSkipBtn.title = isStudentOnlyExcluded
+              ? `Réactiver ce critère uniquement pour ${st.name}`
+              : isLastStudentActive
+                ? `Au moins un critère doit rester actif pour ${st.name}`
+                : `${isPresco ? 'Non observé' : 'Non évalué'} uniquement pour ${st.name} (le reste du groupe conserve ce critère)`;
+            stuSkipBtn.textContent = isStudentOnlyExcluded
+              ? `${isPresco ? 'Non observé' : 'Non évalué'} (${activeStudentFirstName})`
+              : `${isPresco ? 'Non obs.' : 'Exclure'} · ${activeStudentFirstName}`;
+            stuSkipBtn.addEventListener('click', () => {
+              if (!isStudentOnlyExcluded && isLastStudentActive) {
+                if (typeof showToast === 'function') showToast(`Au moins un critère doit rester actif pour ${st.name}.`);
+                return;
+              }
+              const currentStuExcluded = Array.isArray(draft.excludedCriteriaIds) ? draft.excludedCriteriaIds.slice() : [];
+              if (isStudentOnlyExcluded) {
+                draft.excludedCriteriaIds = currentStuExcluded.filter(id => id !== crit.id);
+              } else {
+                draft.excludedCriteriaIds = [...new Set([...currentStuExcluded, crit.id])];
+              }
+              scheduleAppStateSave();
+              renderQuickObsView();
+            });
+            badgeWrap.appendChild(stuSkipBtn);
+          }
         } else {
           const roleBadge = document.createElement('span');
           roleBadge.className = 'qo-badge-scored inline-block max-w-full px-1.5 py-0.5 rounded text-[9px] leading-tight font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200';
-          roleBadge.textContent = 'Critère coté';
+          roleBadge.textContent = isPresco ? 'Composante observée' : 'Critère coté';
           badgeWrap.appendChild(roleBadge);
         }
 
@@ -1228,7 +1525,7 @@
         if (!d) return false;
         const stuLvl = getObservationDraftGradeLevel(d, st, session);
         const criteria = getObservationCriteria(sub, stuLvl, session);
-        const r = computeObservableResult(d.checked, d.overrideCode, criteria, d.notEvaluated, buildStudentObsOptions(session, sub, stuLvl));
+        const r = computeObservableResult(d.checked, d.overrideCode, criteria, d.notEvaluated, buildStudentObsOptions(session, sub, stuLvl, d));
         return r.hasEvidence || hasObservationFeedback(d);
       });
     }
@@ -1302,7 +1599,7 @@
         if (!d) return;
         const stuLvl = getObservationDraftGradeLevel(d, st, session);
         const criteria = getObservationCriteria(sub, stuLvl, session);
-        const r = computeObservableResult(d.checked, d.overrideCode, criteria, d.notEvaluated, buildStudentObsOptions(session, sub, stuLvl));
+        const r = computeObservableResult(d.checked, d.overrideCode, criteria, d.notEvaluated, buildStudentObsOptions(session, sub, stuLvl, d));
         if (r.hasEvidence || hasObservationFeedback(d)) draftsWithData++;
       });
 
@@ -1376,7 +1673,7 @@
         rec.scoreMeta = rec.scoreMeta || {};
         const prevFlags = getCellFlags(rec, targetAsgId);
         if (origAsg && !isAssignmentForStudent(origAsg, st)) {
-          rec.scores[targetAsgId] = '-';
+          delete rec.scores[targetAsgId];
           if (prevFlags.length) rec.scoreMeta[targetAsgId] = { flags: prevFlags };
           else delete rec.scoreMeta[targetAsgId];
           termData.observations = termData.observations.filter(o => !(o.asgId === targetAsgId && o.studentId === st.id));
@@ -1387,13 +1684,19 @@
         const gradeLevel = getObservationDraftGradeLevel(d, st, session);
         d.gradeLevel = gradeLevel;
         const criteria = getObservationCriteria(sub, gradeLevel, session);
-        const r = computeObservableResult(d.checked, d.overrideCode, criteria, d.notEvaluated, buildStudentObsOptions(session, sub, gradeLevel));
+        const r = computeObservableResult(d.checked, d.overrideCode, criteria, d.notEvaluated, buildStudentObsOptions(session, sub, gradeLevel, d));
 
         if (rec.scoreMeta[targetAsgId] && rec.scoreMeta[targetAsgId].linkedCopy &&
             !r.hasEvidence && !hasObservationFeedback(d) && !d.notEvaluated) return;
 
         if (r.hasEvidence || hasObservationFeedback(d)) {
-          const studentExcludedSet = getEffectiveExcludedCriteriaSet(getScoredObservableCriteria(criteria), savedExcludedCriteriaIds);
+          const stuOnlyExcluded = Array.isArray(d.excludedCriteriaIds)
+            ? d.excludedCriteriaIds.filter(id => !savedExcludedCriteriaIds.includes(id))
+            : [];
+          const studentExcludedSet = getEffectiveExcludedCriteriaSet(
+            getScoredObservableCriteria(criteria),
+            [...savedExcludedCriteriaIds, ...stuOnlyExcluded]
+          );
           const persistedChecked = studentExcludedSet.size
             ? d.checked.filter(key => {
                 const parts = key.split('_');
@@ -1401,7 +1704,9 @@
                 return !studentExcludedSet.has(criterionId);
               })
             : d.checked.slice();
-          rec.scores[targetAsgId] = r.hasFinalGrade ? r.pct : '-';
+          if (r.hasFinalGrade) rec.scores[targetAsgId] = r.pct;
+          else if (r.isNotEvaluated) rec.scores[targetAsgId] = '-';
+          else delete rec.scores[targetAsgId];
           rec.scoreMeta[targetAsgId] = {
             checked: persistedChecked,
             overrideCode: d.overrideCode,
@@ -1418,6 +1723,8 @@
           };
           if (savedCriteriaWeights) rec.scoreMeta[targetAsgId].criteriaWeights = { ...savedCriteriaWeights };
           if (studentExcludedSet.size) rec.scoreMeta[targetAsgId].excludedCriteriaIds = [...studentExcludedSet];
+          const cleanStuOnly = stuOnlyExcluded.filter(id => studentExcludedSet.has(id));
+          if (cleanStuOnly.length) rec.scoreMeta[targetAsgId].studentExcludedCriteriaIds = cleanStuOnly;
           if (savedCustomRubric) rec.scoreMeta[targetAsgId].customRubric = cloneCustomRubric(savedCustomRubric);
           if (prevFlags.length) rec.scoreMeta[targetAsgId].flags = prevFlags;
           const prevObs = termData.observations.find(o => o.asgId === targetAsgId && o.studentId === st.id);
@@ -1432,14 +1739,19 @@
             date: obsDate,
             traceType: 'Trace observable',
             activity: actTitle,
-            gradeCode: r.isNotEvaluated ? 'N/A' : r.hasFinalGrade ? r.code : r.hasData ? 'En cours' : 'Rétroaction',
+            gradeCode: r.isNotEvaluated
+              ? (sub.prescoOnly ? 'Non observé' : 'N/A')
+              : r.hasFinalGrade
+                ? (sub.prescoOnly && r.prescoConstat ? r.prescoConstat.short : r.code)
+                : r.hasData ? 'En cours' : 'Rétroaction',
             tags: d.tags.slice(),
             comment: d.comment,
             strengths: d.strengths || '',
             challenges: d.challenges || ''
           });
         } else {
-          rec.scores[targetAsgId] = '-'; // Dash for non-evaluated students (never 0!)
+          // #1 : Laisser la cellule vierge (« À évaluer » / « À observer ») plutôt que « Exempté » par défaut !
+          delete rec.scores[targetAsgId];
           if (prevFlags.length) rec.scoreMeta[targetAsgId] = { flags: prevFlags };
           else delete rec.scoreMeta[targetAsgId];
           termData.observations = termData.observations.filter(o => !(o.asgId === targetAsgId && o.studentId === st.id));
@@ -1500,6 +1812,10 @@
             if (targetLevels.length) other.targetLevels = targetLevels.slice();
             else delete other.targetLevels;
             if (prevOtherTargets !== targetLevels.join(',')) rebalanceWeightsTo100(otherData);
+            // #18 : Au préscolaire, lier l'activité dans les autres domaines SANS copier mécaniquement le constat
+            if (sub.prescoOnly || (otherSubObj && otherSubObj.prescoOnly)) {
+              return;
+            }
             appState.students.forEach(st => {
               const src = subData.studentRecords[st.id];
               const dst = otherData.studentRecords[st.id];

@@ -172,17 +172,67 @@
       return { hasAlert, hasFollowup };
     }
 
+    let grLevelFilter = 'ALL';
+
     function renderGrStudentSelectorOnly() {
       const band = document.getElementById('grStudentBand');
       if (!band) return null;
-      const orderedStudents = getGlobalReportOrderedStudents();
-      const st = orderedStudents.find(s => s.id === appState.selectedStudentId) || null;
+      const presentLevels = typeof getPresentStudentLevels === 'function' ? getPresentStudentLevels() : [];
+      const isMulti = presentLevels.length > 1;
+      if (!isMulti || (grLevelFilter !== 'ALL' && !presentLevels.includes(grLevelFilter))) {
+        grLevelFilter = 'ALL';
+      }
+      const levelFilterBar = document.getElementById('grLevelFilterBar');
+      if (levelFilterBar) {
+        levelFilterBar.classList.toggle('hidden', !isMulti);
+        levelFilterBar.replaceChildren();
+        if (isMulti) {
+          const allBtn = document.createElement('button');
+          allBtn.type = 'button';
+          allBtn.dataset.grLevel = 'ALL';
+          allBtn.setAttribute('aria-pressed', String(grLevelFilter === 'ALL'));
+          allBtn.className = `gr-level-pill${grLevelFilter === 'ALL' ? ' is-active' : ''}`;
+          allBtn.textContent = 'Tous';
+          allBtn.addEventListener('click', () => {
+            grLevelFilter = 'ALL';
+            renderGlobalReportView();
+          });
+          levelFilterBar.appendChild(allBtn);
+          presentLevels.forEach(lvl => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.grLevel = lvl;
+            btn.setAttribute('aria-pressed', String(grLevelFilter === lvl));
+            btn.className = `gr-level-pill${grLevelFilter === lvl ? ' is-active' : ''}`;
+            btn.textContent = formatShortLevelTag(lvl);
+            btn.addEventListener('click', () => {
+              grLevelFilter = lvl;
+              renderGlobalReportView();
+            });
+            levelFilterBar.appendChild(btn);
+          });
+        }
+      }
+      const allOrdered = getGlobalReportOrderedStudents();
+      const orderedStudents = isMulti && grLevelFilter !== 'ALL'
+        ? allOrdered.filter(s => s.gradeLevel === grLevelFilter)
+        : allOrdered;
+      let st = orderedStudents.find(s => s.id === appState.selectedStudentId) || null;
+      // #21 : Pré-sélectionner automatiquement le 1er élève à l'ouverture de Synthèse (zéro écran vide)
+      if (!st && orderedStudents.length > 0) {
+        st = orderedStudents[0];
+        appState.selectedStudentId = st.id;
+      }
       ['btnGrPrevStudent', 'btnGrNextStudent'].forEach(id => {
         const btn = document.getElementById(id);
         if (btn) btn.disabled = !st || orderedStudents.length < 2;
       });
 
       const activeGroup = appState.groups.find(g => g.id === appState.activeGroupId);
+      const isPrescoGroup = Boolean(
+        (activeGroup && activeGroup.level === 'P') ||
+        (SUBJECTS_CONFIG.length > 0 && SUBJECTS_CONFIG.every(s => s.prescoOnly))
+      );
       const groupPill = document.getElementById('grGroupNamePill');
       if (groupPill) {
         const showPill = Boolean(activeGroup && !activeGroup.placeholder);
@@ -242,7 +292,12 @@
         orderedStudents.forEach(student => {
           const option = document.createElement('option');
           option.value = student.id;
-          option.textContent = student.name;
+          const adapt = getStudentAdaptationSummary(student);
+          const suffix = [
+            isMulti && student.gradeLevel ? formatShortLevelTag(student.gradeLevel) : '',
+            adapt.hasPia ? 'PI' : ''
+          ].filter(Boolean).join(' · ');
+          option.textContent = suffix ? `${student.name} (${suffix})` : student.name;
           option.selected = Boolean(st && student.id === st.id);
           select.appendChild(option);
         });
@@ -255,7 +310,6 @@
         return { orderedStudents, st };
       }
 
-      const isMulti = typeof getPresentStudentLevels === 'function' && getPresentStudentLevels().length > 1;
       const filteredStudents = query
         ? orderedStudents.filter(student => studentMatches(student, query))
         : orderedStudents;
@@ -272,7 +326,10 @@
       let anyDotRendered = false;
       filteredStudents.forEach(student => {
         const isSel = Boolean(st && student.id === st.id);
-        const status = getGlobalReportStudentStatus(student);
+        const status = isPrescoGroup || student.gradeLevel === 'P'
+          ? { hasAlert: false, hasFollowup: false }
+          : getGlobalReportStudentStatus(student);
+        const adapt = getStudentAdaptationSummary(student);
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.setAttribute('aria-pressed', String(isSel));
@@ -288,6 +345,13 @@
           lvl.className = 'gr-student-pill-lvl';
           lvl.textContent = formatShortLevelTag(student.gradeLevel);
           metaWrap.appendChild(lvl);
+        }
+        if (adapt.hasPia) {
+          const piTag = document.createElement('span');
+          piTag.className = 'gr-student-pill-pi';
+          piTag.textContent = 'PI';
+          piTag.title = 'Plan d’intervention';
+          metaWrap.appendChild(piTag);
         }
         if (status.hasAlert || status.hasFollowup) {
           anyDotRendered = true;
@@ -306,7 +370,7 @@
         });
         band.appendChild(btn);
       });
-      if (legendEl) legendEl.classList.toggle('hidden', !anyDotRendered);
+      if (legendEl) legendEl.classList.toggle('hidden', isPrescoGroup || !anyDotRendered);
       return { orderedStudents, st };
     }
 
@@ -674,6 +738,35 @@
               text: trimmedComment
             });
           }
+          // #12 : Notes d'observation rapides (sur le vif) enregistrées dans term.observations
+          const quickNotes = (appState.terms[tKey].observations || []).filter(o =>
+            o && o.studentId === st.id && o.subjectId === sub.id && (!o.asgId || o.traceType === 'Note rapide')
+          );
+          quickNotes.forEach(qn => {
+            if (Array.isArray(qn.tags)) {
+              qn.tags.forEach(tg => {
+                tagFrequency[tg] = (tagFrequency[tg] || 0) + 1;
+              });
+              const obsGrp = groupObservationTags(qn.tags);
+              obsGrp.strengths.forEach(tag => countTag(domain.strengths, tag));
+              obsGrp.challenges.forEach(tag => countTag(domain.challenges, tag));
+            }
+            const parts = [];
+            if (qn.category === 'force') parts.push('Force');
+            else if (qn.category === 'defi') parts.push('À soutenir');
+            const noteBody = String(qn.comment || '').trim();
+            if (noteBody) {
+              const ctxDate = qn.date ? `Note rapide (${qn.date})` : 'Note rapide';
+              const fullText = parts.length ? `[${parts[0]}] ${noteBody}` : noteBody;
+              if (!domain.latestComment) domain.latestComment = { term: tKey, text: noteBody };
+              recordedComments.push({
+                term: tKey,
+                subject: sub.shortName,
+                context: qn.activity || ctxDate,
+                text: fullText
+              });
+            }
+          });
         });
         evalDetailsBySubject[sub.id] = evalItems;
 
@@ -912,8 +1005,10 @@
                   <select class="cc-btn" data-comp-pron aria-label="Formulation du commentaire">
                     <option value="prenom"${pron === 'prenom' ? ' selected' : ''}>Prénom + « il »</option>
                     <option value="prenom_elle"${pron === 'prenom_elle' ? ' selected' : ''}>Prénom + « elle »</option>
+                    <option value="prenom_iel"${pron === 'prenom_iel' ? ' selected' : ''}>Prénom + « iel »</option>
                     <option value="il"${pron === 'il' ? ' selected' : ''}>Avec « il » seulement</option>
                     <option value="elle"${pron === 'elle' ? ' selected' : ''}>Avec « elle » seulement</option>
+                    <option value="iel"${pron === 'iel' ? ' selected' : ''}>Avec « iel » seulement</option>
                   </select>
                   <button type="button" class="cc-btn" data-comp-insert-general="${scale.id}" title="Ajouter ce texte au commentaire général de l’élève">＋ Insérer au commentaire général</button>
                   <button type="button" class="cc-btn" data-comp-regen="${scale.id}" ${comment.custom ? '' : 'disabled'} title="Remplacer mes modifications par le texte généré">Régénérer</button>
@@ -1076,7 +1171,7 @@
               ${strengths ? `<p class="ps-tags"><b>Forces :</b> ${strengths}</p>` : ''}
               ${challenges ? `<p class="ps-tags"><b>À soutenir :</b> ${challenges}</p>` : ''}
               ${notes.length ? `<details class="ps-more">
-                <summary>Voir les ${notes.length} observation${notes.length > 1 ? 's' : ''} écrite${notes.length > 1 ? 's' : ''}</summary>
+                <summary>${notes.length === 1 ? 'Voir 1 observation écrite' : `Voir les ${notes.length} observations écrites`}</summary>
                 ${notesByTerm.map(group => `<div class="ps-more-term"><span class="ps-more-badge">Étape ${group.term}</span><ul>${group.items.map(item => `<li><b>${escapeHtml(shortContext(item.context, sub))}</b>${escapeHtml(item.text)}</li>`).join('')}</ul></div>`).join('')}
               </details>` : ''}
             </div>` : ''}
@@ -1137,21 +1232,21 @@
       });
       const writtenComments = recordedComments.filter(item => !item.fromTags);
 
-      const resultsTableHtml = showNumericalResults ? `
-        ${st.gradeLevel === 'P' ? '<details class="gr-card"><summary class="gr-legacy-summary">Voir les résultats numériques conservés</summary><p class="gr-legacy-note">Calcul local indicatif seulement : les pondérations 20/20/60 et le seuil de 60 % ne constituent pas une méthode officielle pour le préscolaire.</p>' : ''}
-        <div class="${st.gradeLevel === 'P' ? '' : 'gr-card gr-results-card'}">
+      const isPrescoStudent = st.gradeLevel === 'P';
+      const resultsTableHtml = (showNumericalResults && !isPrescoStudent) ? `
+        <div class="gr-card gr-results-card">
           <div class="gr-results-heading">
             <div>
-              <h4>Résultats par ${st.gradeLevel === 'P' ? 'compétence' : 'matière'}</h4>
+              <h4>Résultats par matière</h4>
               ${overallProvisional ? '<p class="gr-provisional-note">Résultats provisoires : la pondération s’ajuste aux étapes complétées.</p>' : ''}
             </div>
-            <span class="gr-weight-label">${st.gradeLevel === 'P' ? 'Calcul local indicatif (20 % / 20 % / 60 %)' : weightModeLabel}</span>
+            <span class="gr-weight-label">${weightModeLabel}</span>
           </div>
           <div class="gr-results-scroll">
           <table class="gr-table w-full text-left border-collapse text-xs">
             <thead>
               <tr class="text-[11px] uppercase">
-                <th class="gr-col-subject">${st.gradeLevel === 'P' ? 'Compétence' : 'Matière / Compétence'}</th>
+                <th class="gr-col-subject">Matière / Compétence</th>
                 <th>Étape 1${weightMode === 'official' ? ' (20 %)' : ''}</th>
                 <th>Étape 2${weightMode === 'official' ? ' (20 %)' : ''}</th>
                 <th>Étape 3${weightMode === 'official' ? ' (60 %)' : ''}</th>
@@ -1229,20 +1324,23 @@
           </table>
           </div>
           ${subjectRows.some(r => r.termOverrides && ['1', '2', '3'].some(tk => r.termOverrides[tk]?.overridden)) ? '<p class="gr-adj-legend">* Jugement ajusté manuellement par l’enseignant(e).</p>' : ''}
-        </div>
-        ${st.gradeLevel === 'P' ? '</details>' : ''}` : '';
+        </div>` : '';
 
       const teacherCommentText = st.reportComment || '';
       const pendingActionable = pendingStatuses.filter(p => p.code !== 'JUST');
       const pendingJustified = pendingStatuses.filter(p => p.code === 'JUST');
       const quickSummaryBadges = [];
       if (populatedSubjects.length > 0) {
-        quickSummaryBadges.push(`<span class="gr-quick-stat">${populatedSubjects.length} matière${populatedSubjects.length > 1 ? 's' : ''} évaluée${populatedSubjects.length > 1 ? 's' : ''}</span>`);
+        if (isPrescoStudent) {
+          quickSummaryBadges.push(`<span class="gr-quick-stat">${populatedSubjects.length} domaine${populatedSubjects.length > 1 ? 's' : ''} observé${populatedSubjects.length > 1 ? 's' : ''}</span>`);
+        } else {
+          quickSummaryBadges.push(`<span class="gr-quick-stat">${populatedSubjects.length} matière${populatedSubjects.length > 1 ? 's' : ''} évaluée${populatedSubjects.length > 1 ? 's' : ''}</span>`);
+        }
       }
-      if (pendingActionable.length > 0) {
+      if (!isPrescoStudent && pendingActionable.length > 0) {
         quickSummaryBadges.push(`<span class="gr-quick-stat is-warn">${pendingActionable.length} travail${pendingActionable.length > 1 ? 'aux' : ''} à récupérer</span>`);
       }
-      if (missingModifiedCount > 0) {
+      if (!isPrescoStudent && missingModifiedCount > 0) {
         quickSummaryBadges.push(`<span class="gr-quick-stat is-warn">${missingModifiedCount} échelle${missingModifiedCount > 1 ? 's' : ''} modifiée${missingModifiedCount > 1 ? 's' : ''} à compléter</span>`);
       }
 

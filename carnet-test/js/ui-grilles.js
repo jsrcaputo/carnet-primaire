@@ -16,18 +16,24 @@
       return 'portrait';
     }
 
-    function buildStudentObsOptions(session, sub, gradeLevel) {
+    function buildStudentObsOptions(session, sub, gradeLevel, draft = null) {
       const effectiveMode = getEffectiveSessionObsMode(session, sub);
+      const globalExcluded = Array.isArray(session && session.excludedCriteriaIds)
+        ? session.excludedCriteriaIds
+        : [];
+      const studentExcluded = Array.isArray(draft && draft.excludedCriteriaIds)
+        ? draft.excludedCriteriaIds
+        : [];
+      const mergedExcluded = [...new Set([...globalExcluded, ...studentExcluded])];
       return {
         obsMode: effectiveMode,
         criteriaWeights: (session && session.criteriaWeights && typeof session.criteriaWeights === 'object')
           ? session.criteriaWeights
           : null,
-        excludedCriteriaIds: Array.isArray(session && session.excludedCriteriaIds)
-          ? session.excludedCriteriaIds.slice()
-          : [],
+        excludedCriteriaIds: mergedExcluded,
         customRubric: session && session.customRubric ? cloneCustomRubric(session.customRubric) : null,
         subjectId: sub ? sub.id : '',
+        isPresco: Boolean(sub && sub.prescoOnly),
         cycle: getStudentCycle(gradeLevel) || 2
       };
     }
@@ -375,29 +381,35 @@
       showToast('Grille personnelle supprimée de la bibliothèque. Les traces existantes sont conservées.');
     }
 
-    function renderObservationMatrixHeader(obsMode, customRubric) {
+    function renderObservationMatrixHeader(obsMode, customRubric, sub = null) {
       const matrixHead = document.getElementById('sgMatrixHead');
       if (!matrixHead) return [];
+      const isPresco = Boolean(sub && sub.prescoOnly && obsMode !== 'custom');
       const activeLevels = obsMode === 'custom' && customRubric
         ? customRubric.levels
-        : [
-            { key: 'A', name: 'Niveau A', percentLabel: '90–100 %' },
-            { key: 'B', name: 'Niveau B', percentLabel: '75–85 %' },
-            { key: 'C', name: 'Niveau C', percentLabel: '60–70 %' },
-            { key: 'D', name: 'Niveau D', percentLabel: '50–55 %' },
-            { key: 'E', name: 'Niveau E', percentLabel: '≤ 40 %' }
-          ];
+        : isPresco && typeof PRESCHOOL_CONSTAT_SCALE !== 'undefined'
+          ? PRESCHOOL_CONSTAT_SCALE.map(c => ({ key: c.key, name: c.label, percentLabel: c.sub, isPresco: true, tone: c.tone }))
+          : [
+              { key: 'A', name: 'Niveau A', percentLabel: '90–100 %' },
+              { key: 'B', name: 'Niveau B', percentLabel: '75–85 %' },
+              { key: 'C', name: 'Niveau C', percentLabel: '60–70 %' },
+              { key: 'D', name: 'Niveau D', percentLabel: '50–55 %' },
+              { key: 'E', name: 'Niveau E', percentLabel: '≤ 40 %' }
+            ];
       const headRow = document.createElement('tr');
       headRow.className = 'bg-slate-100 text-slate-800 text-[11px]';
       const criterionHead = document.createElement('th');
-      criterionHead.className = 'p-2 border border-slate-200 w-[15%] font-bold text-left';
-      criterionHead.innerHTML = 'Critère observé<br>(1 choix / rangée)';
+      criterionHead.className = `p-2 border border-slate-200 ${isPresco ? 'w-[18%]' : 'w-[15%]'} font-bold text-left`;
+      criterionHead.innerHTML = isPresco
+        ? 'Composante observée<br><span class="font-normal text-[10px] text-slate-500">1 constat par rangée</span>'
+        : 'Critère observé<br>(1 choix / rangée)';
       headRow.appendChild(criterionHead);
       activeLevels.forEach(level => {
         const th = document.createElement('th');
-        th.className = `p-2 border border-slate-200 text-center rubric-col-${level.key}`;
-        if (obsMode !== 'custom') th.classList.add('w-[17%]');
-        else th.style.width = `${85 / activeLevels.length}%`;
+        th.className = `p-2 border border-slate-200 text-center rubric-col-${level.key}${level.tone ? ` ${level.tone}` : ''}`;
+        if (obsMode === 'custom') th.style.width = `${85 / activeLevels.length}%`;
+        else if (isPresco) th.style.width = '20.5%';
+        else th.classList.add('w-[17%]');
         const name = document.createElement('div');
         name.className = 'font-extrabold';
         name.textContent = level.name;

@@ -305,8 +305,34 @@
         (obsOptions.obsMode === 'custom' || typeof getEffectiveCriteriaWeights === 'function')
       );
 
+      const isPrescoSubject = Boolean(
+        obsOptions && (obsOptions.isPresco || String(obsOptions.subjectId || '').startsWith('presco_'))
+      );
       let result;
-      if (isWeighted && activeScoredCriteria.length) {
+      if (isPrescoSubject && !customRubric) {
+        // Préscolaire : 4 constats MEQ (A/B → 4 Très bien, C → 3 Adéquatement, D → 2 Certaines difficultés, E → 1 Difficultés importantes)
+        const prescoScoredKeys = scoredKeys.map(k => {
+          const parts = k.split('_');
+          if (parts[parts.length - 2] === 'B') {
+            parts[parts.length - 2] = 'A';
+            return parts.join('_');
+          }
+          return k;
+        });
+        result = activeScoredCriteria.length
+          ? computeMajorityFromChecked(prescoScoredKeys, overrideCode, activeScoredCriteria.length)
+          : computeMajorityFromChecked([], null, 0);
+        if (result.hasData && typeof getPreschoolConstatFromCodeOrPct === 'function') {
+          const constat = getPreschoolConstatFromCodeOrPct(result.code || result.pct);
+          if (constat) {
+            result.prescoConstat = constat;
+            result.prescoRank = constat.rank;
+            result.pct = constat.pct;
+            result.code = constat.key;
+            result.family = constat.key;
+          }
+        }
+      } else if (isWeighted && activeScoredCriteria.length) {
         let weightsMap;
         if (customRubric) {
           const baseCustomWeights = Object.fromEntries(customRubric.criteria.map(criterion => [criterion.id, criterion.weight]));
@@ -422,7 +448,10 @@
         baremeRes,
         autoCombinedPct,
         finalPct,
-        finalLetter
+        finalLetter,
+        prescoConstat: (subject && subject.prescoOnly && typeof getPreschoolConstatFromCodeOrPct === 'function')
+          ? getPreschoolConstatFromCodeOrPct(finalPct)
+          : null
       };
     }
 
@@ -692,11 +721,15 @@
 
     function getObservationDraftGradeLevel(draft, student, session, subjectOrId) {
       const savedGradeLevel = String(draft.gradeLevel || '');
-      if (session && session.editingAssignmentId && GRADE_LEVEL_LABELS[savedGradeLevel]) {
-        return savedGradeLevel;
-      }
       const subTarget = subjectOrId || appState.activeSubjectId;
       const effectiveLevel = getEffectiveGradeLevel(student, subTarget);
+      if (session && session.editingAssignmentId && GRADE_LEVEL_LABELS[savedGradeLevel]) {
+        const hasRubricPicks = Array.isArray(draft.checked) && draft.checked.length > 0;
+        if (!hasRubricPicks && !draft.overrideCode && GRADE_LEVEL_LABELS[effectiveLevel] && effectiveLevel !== savedGradeLevel) {
+          return effectiveLevel;
+        }
+        return savedGradeLevel;
+      }
       return GRADE_LEVEL_LABELS[effectiveLevel] ? effectiveLevel : '';
     }
 
@@ -717,9 +750,9 @@
           makeScale('fra_ecriture', 'Écriture (C2)', 'Français · Écriture (C2)'),
           makeScale('fra_oral', 'Oral (C3)', 'Français · Oral (C3)')
         ] },
-        { id: 'ccq_global', label: 'Culture et citoyenneté québ.', scales: [], disabled: true },
-        { id: 'sciences_global', label: 'Sciences', scales: [makeScale('sciences_global', 'Sciences', 'Sciences')] },
-        { id: 'univers_social', label: 'Géo. / Histoire', scales: [
+        { id: 'ccq_global', label: 'Culture et citoyenneté québécoise', scales: [], disabled: true },
+        { id: 'sciences_global', label: 'Science et technologie', scales: [makeScale('sciences_global', 'Science et technologie', 'Science et tech.')] },
+        { id: 'univers_social', label: 'Univers social — GHEC', scales: [
           makeScale('us_organisation', 'Organisation', 'GHEC · Organisation'),
           makeScale('us_changement', 'Changement', 'GHEC · Changement'),
           makeScale('us_diversite', 'Diversité', 'GHEC · Diversité')

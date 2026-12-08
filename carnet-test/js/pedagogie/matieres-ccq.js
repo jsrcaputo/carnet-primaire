@@ -1,7 +1,7 @@
     ALL_SUBJECTS_CONFIG.push(
       {
         id: 'ccq_global',
-        shortName: 'Culture et citoyenneté québécoise', tabLabel: 'Culture et citoyenneté québ.',
+        shortName: 'Culture et citoyenneté québécoise', tabLabel: 'Culture et citoyenneté québécoise',
         fullName: 'Culture et citoyenneté québécoise (CCQ) — Explorer · Examiner · Réfléchir',
         icon: 'CCQ',
         refUrl: 'https://cdn-contenu.quebec.ca/cdn-contenu/education/pfeq/cadres-evaluation/primaire/francais/PFEQ-cadre-evaluation-culture-citoyennete-quebecoise-primaire.pdf',

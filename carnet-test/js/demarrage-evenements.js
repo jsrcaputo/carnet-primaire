@@ -356,7 +356,8 @@
       });
       document.querySelectorAll('[data-qo-student-view]').forEach(button => {
         button.addEventListener('click', () => {
-          const nextMode = button.getAttribute('data-qo-student-view') === 'grid' ? 'grid' : 'single';
+          const rawMode = button.getAttribute('data-qo-student-view');
+          const nextMode = rawMode === 'grid' || rawMode === 'table' ? rawMode : 'single';
           prefs.obsStudentListMode = nextMode;
           if (typeof quickObsUiState !== 'undefined') {
             quickObsUiState.rosterOpen = nextMode === 'grid';
@@ -393,14 +394,14 @@
         const computeCbPronounMode = (genderOverride, useNameOverride) => {
           const sel = document.getElementById('cbPronounSelect');
           const cur = sel ? sel.value : 'prenom';
-          const isFem = genderOverride !== undefined
-            ? genderOverride === 'elle'
-            : (cur === 'elle' || cur === 'prenom_elle');
+          const gender = genderOverride !== undefined
+            ? genderOverride
+            : ((cur === 'elle' || cur === 'prenom_elle') ? 'elle' : (cur === 'iel' || cur === 'prenom_iel') ? 'iel' : 'il');
           const useName = useNameOverride !== undefined
             ? Boolean(useNameOverride)
-            : (cur === 'prenom' || cur === 'prenom_elle');
-          if (useName) return isFem ? 'prenom_elle' : 'prenom';
-          return isFem ? 'elle' : 'il';
+            : (cur === 'prenom' || cur === 'prenom_elle' || cur === 'prenom_iel');
+          if (useName) return gender === 'elle' ? 'prenom_elle' : gender === 'iel' ? 'prenom_iel' : 'prenom';
+          return gender === 'elle' ? 'elle' : gender === 'iel' ? 'iel' : 'il';
         };
         const showCbInlineConfirm = (message, actions) => {
           const bar = document.getElementById('cbInlineConfirmBar');
@@ -966,6 +967,113 @@
         startNewVisualTraceSession();
       });
 
+      // #12 : Prise de note d'observation rapide (3 clics : élève(s) + domaine + Force/Défi + note datée)
+      const quickNoteDialog = document.getElementById('quickNoteDialog');
+      const openQuickNoteDialog = () => {
+        if (!quickNoteDialog) return;
+        if (!hasActiveGroup() || !appState.students.length) {
+          showToast('Ajoutez d’abord au moins un élève pour consigner une note rapide.');
+          return;
+        }
+        hideNewEvalChoicesPopover();
+        const studentsWrap = document.getElementById('quickNoteStudents');
+        const subjectSel = document.getElementById('quickNoteSubject');
+        const dateIn = document.getElementById('quickNoteDate');
+        const textIn = document.getElementById('quickNoteText');
+        const visibleSubs = typeof getVisibleSubjectsForContext === 'function'
+          ? getVisibleSubjectsForContext(SUBJECTS_CONFIG)
+          : SUBJECTS_CONFIG;
+        if (subjectSel) {
+          subjectSel.replaceChildren();
+          visibleSubs.forEach(s => {
+            const display = typeof getSubjectContextDisplay === 'function' ? getSubjectContextDisplay(s) : s;
+            const opt = document.createElement('option');
+            opt.value = s.id;
+            opt.textContent = s.prescoOnly
+              ? (s.partLabel || s.shortName)
+              : (display.partLabel ? `${display.groupLabel || display.shortName} — ${display.partLabel}` : (display.fullName || display.shortName));
+            subjectSel.appendChild(opt);
+          });
+          if (visibleSubs.some(s => s.id === appState.activeSubjectId)) {
+            subjectSel.value = appState.activeSubjectId;
+          }
+        }
+        if (studentsWrap) {
+          studentsWrap.replaceChildren();
+          const defaultStuId = appState.selectedStudentId && appState.students.some(s => s.id === appState.selectedStudentId)
+            ? appState.selectedStudentId
+            : (appState.students.length === 1 ? appState.students[0].id : null);
+          appState.students.forEach(st => {
+            const label = document.createElement('label');
+            label.className = 'qn-student-chip';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.value = st.id;
+            cb.checked = st.id === defaultStuId;
+            const span = document.createElement('span');
+            span.textContent = st.name;
+            label.append(cb, span);
+            studentsWrap.appendChild(label);
+          });
+        }
+        if (dateIn) dateIn.value = new Date().toISOString().slice(0, 10);
+        if (textIn) textIn.value = '';
+        quickNoteDialog.querySelectorAll('input[name="quickNoteCat"]').forEach(r => {
+          r.checked = r.value === 'observation';
+        });
+        quickNoteDialog.showModal();
+        setTimeout(() => textIn?.focus(), 40);
+      };
+      document.getElementById('btnQuickNoteFromGb')?.addEventListener('click', openQuickNoteDialog);
+      document.getElementById('btnDashQuickNote')?.addEventListener('click', openQuickNoteDialog);
+      if (quickNoteDialog) {
+        document.getElementById('btnCloseQuickNote')?.addEventListener('click', () => quickNoteDialog.close());
+        document.getElementById('btnCancelQuickNote')?.addEventListener('click', () => quickNoteDialog.close());
+        document.getElementById('btnQuickNoteSelectAll')?.addEventListener('click', () => {
+          const inputs = [...quickNoteDialog.querySelectorAll('#quickNoteStudents input[type="checkbox"]')];
+          const shouldCheck = inputs.some(i => !i.checked);
+          inputs.forEach(i => { i.checked = shouldCheck; });
+        });
+        document.getElementById('quickNoteForm')?.addEventListener('submit', event => {
+          event.preventDefault();
+          const stuIds = [...quickNoteDialog.querySelectorAll('#quickNoteStudents input[type="checkbox"]:checked')].map(i => i.value);
+          if (!stuIds.length) {
+            showToast('Sélectionnez au moins un élève.');
+            return;
+          }
+          const subjectId = document.getElementById('quickNoteSubject')?.value || appState.activeSubjectId;
+          const dateVal = document.getElementById('quickNoteDate')?.value || new Date().toISOString().slice(0, 10);
+          const category = quickNoteDialog.querySelector('input[name="quickNoteCat"]:checked')?.value || 'observation';
+          const textVal = String(document.getElementById('quickNoteText')?.value || '').trim();
+          if (!textVal) {
+            showToast('Écrivez une courte note d’observation.');
+            document.getElementById('quickNoteText')?.focus();
+            return;
+          }
+          const termData = getActiveTermData();
+          if (!Array.isArray(termData.observations)) termData.observations = [];
+          const subObj = SUBJECTS_CONFIG.find(s => s.id === subjectId);
+          const stamp = Date.now();
+          stuIds.forEach((stuId, idx) => {
+            termData.observations.push({
+              id: `qn_${stamp}_${idx}_${stuId}`,
+              studentId: stuId,
+              subjectId,
+              date: dateVal,
+              traceType: 'Note rapide',
+              category,
+              activity: `Note rapide (${dateVal})`,
+              comment: textVal,
+              tags: []
+            });
+          });
+          quickNoteDialog.close();
+          const subName = subObj ? (subObj.partLabel || subObj.shortName) : '';
+          notifyUpdate(`Note rapide ajoutée pour ${stuIds.length} élève${stuIds.length > 1 ? 's' : ''}${subName ? ` (${subName})` : ''}`);
+          renderAll();
+        });
+      }
+
       // Mode pondération : conserve les cadenas fixés en quittant et propose un bouton Terminer explicite
       const closeWeightMode = () => {
         const controls = document.getElementById('weightControls');
@@ -1017,11 +1125,13 @@
         const current = getCurrentSubjectConfig();
         const isIlss = Boolean(current && current.isIlss);
         const isPresco = Boolean(current && current.prescoOnly);
-        document.getElementById('asgOutOfBox').classList.toggle('hidden', isIlss);
+        document.getElementById('asgOutOfBox').classList.toggle('hidden', isIlss || isPresco);
         const weightBox = document.getElementById('asgWeightBox');
         if (weightBox) weightBox.classList.toggle('hidden', isIlss || isPresco);
         const evidenceBox = document.getElementById('asgIlssEvidenceBox');
         if (evidenceBox) evidenceBox.classList.toggle('hidden', !isIlss);
+        const prescoBox = document.getElementById('asgPrescoQuickBox');
+        if (prescoBox) prescoBox.classList.toggle('hidden', !isPresco);
         const titleInput = document.getElementById('inputAssignmentTitle');
         if (titleInput) {
           if (isIlss) {
@@ -1031,9 +1141,15 @@
               ecriture: 'Ex. : Court récit, message, fiche d’information...'
             };
             titleInput.placeholder = placeholders[current.ilssCompetency] || 'Ex. : Activité ou tâche observée...';
+          } else if (isPresco) {
+            titleInput.placeholder = 'Ex. : Causerie du matin, Atelier découpage, Jeu libre…';
           } else {
-            titleInput.placeholder = 'Ex: Situation-problème : Le jardin, Dictée #1...';
+            titleInput.placeholder = 'Ex. : Situation-problème : Le jardin, Dictée #1…';
           }
+        }
+        if (isPresco) {
+          document.getElementById('asgTargetLevelsBox')?.classList.add('hidden');
+          modalAddAsgTargetLevels = [];
         }
         if (!isIlss) return;
         const chosenRadio = document.querySelector(`input[name="asgIlssEvidence"][value="${evidenceType || 'production'}"]`)
@@ -1136,9 +1252,12 @@
       });
 
       document.getElementById('btnOpenAddAssignment').addEventListener('click', () => {
+        hideNewEvalChoicesPopover();
         modalEditingAssignmentId = null;
-        document.getElementById('modalAddAssignmentTitle').textContent = 'Ajout d’une évaluation';
-        document.getElementById('btnConfirmAddAssignment').textContent = 'Ajouter au carnet';
+        const curSubOpen = getCurrentSubjectConfig();
+        const isPrescoOpen = Boolean(curSubOpen && curSubOpen.prescoOnly);
+        document.getElementById('modalAddAssignmentTitle').textContent = isPrescoOpen ? 'Nouveau constat rapide' : 'Ajout d’une évaluation';
+        document.getElementById('btnConfirmAddAssignment').textContent = isPrescoOpen ? 'Ajouter cette observation' : 'Ajouter au carnet';
         const titleIn = document.getElementById('inputAssignmentTitle');
         titleIn.value = '';
         document.getElementById('inputAssignmentOutOf').value = '100';
@@ -1153,7 +1272,8 @@
         const linkList = document.getElementById('asgLinkedParts');
         linkList.innerHTML = '';
         const current = getCurrentSubjectConfig();
-        const siblings = current.group ? getVisibleSubjectsForContext(SUBJECTS_CONFIG).filter(s => s.group === current.group && s.id !== current.id) : [];
+        const isPrescoNew = Boolean(current && current.prescoOnly);
+        const siblings = current.group && !isPrescoNew ? getVisibleSubjectsForContext(SUBJECTS_CONFIG).filter(s => s.group === current.group && s.id !== current.id) : [];
         linkBox.classList.toggle('hidden', !siblings.length);
         siblings.forEach(s => {
           const label = document.createElement('label');
@@ -1196,7 +1316,8 @@
         const linkList = document.getElementById('asgLinkedParts');
         linkList.innerHTML = '';
         const current = getCurrentSubjectConfig();
-        const siblings = current.group ? getVisibleSubjectsForContext(SUBJECTS_CONFIG).filter(s => s.group === current.group && s.id !== current.id) : [];
+        const isPrescoNew = Boolean(current && current.prescoOnly);
+        const siblings = current.group && !isPrescoNew ? getVisibleSubjectsForContext(SUBJECTS_CONFIG).filter(s => s.group === current.group && s.id !== current.id) : [];
         linkBox.classList.toggle('hidden', !assignment.linkId || !siblings.length);
         siblings.forEach(subject => {
           const linked = assignment.linkId
@@ -1269,6 +1390,37 @@
         }
         const date = document.getElementById('inputAssignmentDate').value;
         const activeSub = getCurrentSubjectConfig();
+        if (activeSub && activeSub.prescoOnly) {
+          const termData = getActiveTermData();
+          const subData = termData.subjectData[activeSub.id];
+          if (modalEditingAssignmentId) {
+            const assignment = subData && (subData.assignments || []).find(item => item.id === modalEditingAssignmentId);
+            if (assignment) {
+              assignment.title = title;
+              assignment.date = date;
+              assignment.isPrescoQuick = true;
+            }
+            closeAsgModal();
+            notifyUpdate(`Observation « ${title} » modifiée`);
+            renderAll();
+            return;
+          }
+          const entry = {
+            id: `asg_${Date.now()}_${activeSub.id}`,
+            title,
+            date,
+            weight: 100,
+            outOf: 100,
+            isObservation: false,
+            isPrescoQuick: true
+          };
+          subData.assignments.push(entry);
+          rebalanceWeightsTo100(subData, { preferredAssignment: entry });
+          closeAsgModal();
+          notifyUpdate(`Constat rapide « ${title} » ajouté — cliquez sur une case pour choisir un constat MEQ.`);
+          renderAll();
+          return;
+        }
         if (activeSub && activeSub.isIlss) {
           const subData = getActiveTermData().subjectData[activeSub.id];
           const evidenceRadio = document.querySelector('input[name="asgIlssEvidence"]:checked');
@@ -1701,13 +1853,25 @@
         .map(line => line.replace(/^\s*(?:\d+[\.\)\-]\s*|[\-\•\*]\s*)/, '').trim())
         .filter(Boolean)
         .map(line => {
-          if (line.includes(',')) {
-            const [last, ...rest] = line.split(',');
-            const first = rest.join(' ').trim();
-            if (first) return { firstName: first, lastName: last.trim() };
+          let working = line;
+          let parsedGrade = '';
+          const levelMatch = working.match(/(?:,\s*|\s+[-–—]\s*)(présco(?:laire)?|maternelle|[1-6](?:re|ère|e)?(?:\s+année)?)$/i);
+          if (levelMatch) {
+            const rawToken = levelMatch[1].trim().toLowerCase();
+            parsedGrade = /^(?:présco|maternelle)/i.test(rawToken) ? 'P' : (rawToken.match(/^[1-6]/) ? rawToken.match(/^[1-6]/)[0] : '');
+            working = working.slice(0, levelMatch.index).trim();
           }
-          const parts = line.split(/\s+/);
-          return { firstName: parts[0] || '', lastName: parts.slice(1).join(' ') };
+          let entry;
+          if (working.includes(',')) {
+            const [last, ...rest] = working.split(',');
+            const first = rest.join(' ').trim();
+            entry = first ? { firstName: first, lastName: last.trim() } : { firstName: last.trim(), lastName: '' };
+          } else {
+            const parts = working.split(/\s+/);
+            entry = { firstName: parts[0] || '', lastName: parts.slice(1).join(' ') };
+          }
+          if (parsedGrade) entry.gradeLevel = parsedGrade;
+          return entry;
         })
         .filter(item => item.firstName);
 
@@ -1753,7 +1917,7 @@
       document.getElementById('tabAddStudentBulk')?.addEventListener('click', () => {
         if (typeof setAddStudentDialogTab === 'function') setAddStudentDialogTab('bulk');
       });
-      document.getElementById('btnAddStudentNext')?.addEventListener('click', () => submitSingleStudent(true));
+      document.getElementById('btnAddStudent')?.addEventListener('click', () => submitSingleStudent(false));
       document.getElementById('addStudentForm').addEventListener('submit', event => {
         event.preventDefault();
         const bulkPanel = document.getElementById('addStudentBulkPanel');
@@ -1761,14 +1925,16 @@
           document.getElementById('btnAddBulkStudents')?.click();
           return;
         }
-        submitSingleStudent(false);
+        // #13 : Entrée enchaîne « Ajouter et continuer » sans fermer la fenêtre
+        submitSingleStudent(true);
       });
       const bulkStudentsInput = document.getElementById('bulkStudentsInput');
       const bulkStudentsCount = document.getElementById('bulkStudentsCount');
       if (bulkStudentsInput && bulkStudentsCount) {
         bulkStudentsInput.addEventListener('input', () => {
           const parsed = parseBulkStudentLines(bulkStudentsInput.value);
-          bulkStudentsCount.textContent = `${parsed.length} élève${parsed.length > 1 ? 's' : ''} prêt${parsed.length > 1 ? 's' : ''} à ajouter`;
+          const withLevels = parsed.filter(item => item.gradeLevel).length;
+          bulkStudentsCount.textContent = `${parsed.length} élève${parsed.length > 1 ? 's' : ''} prêt${parsed.length > 1 ? 's' : ''} à ajouter${withLevels > 0 ? ` (${withLevels} niveau${withLevels > 1 ? 'x' : ''} détecté${withLevels > 1 ? 's' : ''})` : ''}`;
         });
       }
       document.getElementById('btnAddBulkStudents')?.addEventListener('click', () => {
@@ -1784,7 +1950,7 @@
         }
         const gradeSel = document.getElementById('bulkStudentsGrade');
         const chosenGrade = gradeSel ? gradeSel.value : '';
-        parsed.forEach((entry, idx) => createStudentEntry(entry.firstName, entry.lastName, chosenGrade, String(idx)));
+        parsed.forEach((entry, idx) => createStudentEntry(entry.firstName, entry.lastName, entry.gradeLevel || chosenGrade, String(idx)));
         appState.selectedStudentId = null;
         appState.activeView = 'viewStudents';
         document.getElementById('addStudentDialog').close();
@@ -1842,8 +2008,13 @@
           normalTitle.textContent = 'Enregistrer dans le fichier lié';
           normalDescription.textContent = 'Autorise et enregistre immédiatement les dernières modifications dans votre fichier.';
         } else {
-          normalTitle.textContent = 'Enregistrer mon carnet';
-          normalDescription.textContent = 'Sauvegarde tous vos groupes dans un fichier sur votre ordinateur. Sur Chrome et Edge, les prochains changements s’y enregistrent automatiquement.';
+          const supportsPicker = typeof window.showSaveFilePicker === 'function';
+          normalTitle.textContent = supportsPicker
+            ? 'Enregistrer et lier mon carnet (recommandé)'
+            : 'Enregistrer mon carnet';
+          normalDescription.textContent = supportsPicker
+            ? 'En 1 clic sur Chrome ou Edge, votre fichier reste lié : tous vos changements suivants s’enregistrent automatiquement sans risque de perte.'
+            : 'Sauvegarde tous vos groupes dans un fichier sur votre ordinateur. Pensez à recliquer sur Sauvegarder après vos modifications importantes.';
         }
         if (activeBackupEncryption && activeFileHandle) {
           encryptedTitle.textContent = 'Mettre à jour le fichier protégé lié';
@@ -2043,6 +2214,69 @@
           if (key === 'y' || e.shiftKey) redoAction(); else undoAction();
           return;
         }
+        if (mod && key === 'k' && !e.altKey) {
+          const modalOpen = Boolean(
+            document.querySelector('dialog[open]')
+            || (typeof window !== 'undefined' && window.ErikaTour && window.ErikaTour.isOpen())
+            || ['modalUnsavedObservation', 'modalAddAssignment', 'modalGroup', 'modalCommentBank']
+              .some(id => {
+                const el = document.getElementById(id);
+                return el && !el.classList.contains('hidden');
+              })
+          );
+          if (modalOpen || document.documentElement.classList.contains('no-active-group')) return;
+          const target = appState.activeView === 'viewStudents' ? 'studentSearch' : 'headerStudentSearch';
+          const targetEl = document.getElementById(target);
+          if (!targetEl) return;
+          e.preventDefault();
+          targetEl.focus({ preventScroll: true });
+          if (typeof targetEl.select === 'function') targetEl.select();
+          return;
+        }
+        // #23 : Cotation clavier discrète (touches 1-5 au primaire, 1-4 au préscolaire) dans la grille d'observation
+        if (!mod && !e.altKey && !typing && appState.activeView === 'viewQuickObs' && /^[1-5]$/.test(e.key)) {
+          const modalOpen = Boolean(
+            document.querySelector('dialog[open]')
+            || ['modalUnsavedObservation', 'modalAddAssignment', 'modalGroup', 'modalCommentBank']
+              .some(id => {
+                const el = document.getElementById(id);
+                return el && !el.classList.contains('hidden');
+              })
+          );
+          if (!modalOpen && (!prefs || prefs.obsStudentListMode !== 'table')) {
+            const sub = typeof getCurrentSubjectConfig === 'function' ? getCurrentSubjectConfig() : null;
+            const isPresco = Boolean(sub && sub.prescoOnly);
+            const idx = Number(e.key) - 1;
+            const colKeys = isPresco ? ['A', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D', 'E'];
+            if (idx >= 0 && idx < colKeys.length) {
+              const targetFam = colKeys[idx];
+              const tbody = document.getElementById('sgMatrixBody');
+              if (tbody) {
+                const activeRows = [...tbody.querySelectorAll('tr:not(.qo-excluded-row):not(.qo-formative-row)')];
+                const focusedRow = document.activeElement && document.activeElement.closest ? document.activeElement.closest('#sgMatrixBody tr') : null;
+                let rowToGrade = focusedRow && activeRows.includes(focusedRow) ? focusedRow : null;
+                if (!rowToGrade) {
+                  rowToGrade = activeRows.find(r => !r.querySelector('button[aria-pressed="true"]')) || activeRows[0] || null;
+                }
+                if (rowToGrade) {
+                  const btn = rowToGrade.querySelector(`button[data-rubric-key*="_${targetFam}_"]:not(:disabled)`);
+                  if (btn) {
+                    e.preventDefault();
+                    const rowIndex = activeRows.indexOf(rowToGrade);
+                    btn.click();
+                    window.setTimeout(() => {
+                      const nextRows = [...document.querySelectorAll('#sgMatrixBody tr:not(.qo-excluded-row):not(.qo-formative-row)')];
+                      const nextRow = nextRows[rowIndex + 1] || nextRows[rowIndex];
+                      const nextBtn = nextRow && nextRow.querySelector('button[data-rubric-key]:not(:disabled)');
+                      if (nextBtn) nextBtn.focus({ preventScroll: true });
+                    }, 0);
+                    return;
+                  }
+                }
+              }
+            }
+          }
+        }
         if (e.key === '/' && !mod && !typing) {
           const modalOpen = Boolean(
             document.querySelector('dialog[open]')
@@ -2065,8 +2299,29 @@
           ignoreNextSlashUntil = Date.now() + 200;
           targetEl.focus({ preventScroll: true });
         }
-        if (e.key === 'Escape') closeSettingsPanel();
+        if (e.key === 'Escape') {
+          closeSettingsPanel();
+          if (topbarMoreMenu && !topbarMoreMenu.classList.contains('hidden')) {
+            closeTopbarMoreMenu();
+            topbarMoreBtn?.focus({ preventScroll: true });
+          }
+        }
       });
+
+      // #20 : Indicateur de défilement en bas du menu latéral gauche (rend visible les matières sous le pli)
+      const sidebarSectionsEl = document.querySelector('.test-sidebar-sections');
+      if (sidebarSectionsEl) {
+        const updateSidebarScrollCue = () => {
+          const hasMore = sidebarSectionsEl.scrollHeight - sidebarSectionsEl.scrollTop - sidebarSectionsEl.clientHeight > 8;
+          sidebarSectionsEl.classList.toggle('has-more-below', hasMore);
+        };
+        sidebarSectionsEl.addEventListener('scroll', updateSidebarScrollCue, { passive: true });
+        window.addEventListener('resize', updateSidebarScrollCue);
+        if (typeof MutationObserver === 'function') {
+          new MutationObserver(updateSidebarScrollCue).observe(sidebarSectionsEl, { childList: true, subtree: true });
+        }
+        window.setTimeout(updateSidebarScrollCue, 120);
+      }
 
       // Options d'affichage
       const settingsPanel = document.getElementById('settingsPanel');
@@ -2100,7 +2355,59 @@
         backupHelpDialog.showModal();
       };
       document.getElementById('btnBackupHelp').addEventListener('click', openBackupHelp);
+      document.getElementById('btnTopbarBackupHelp')?.addEventListener('click', openBackupHelp);
       document.getElementById('btnSettingsBackupHelp')?.addEventListener('click', openBackupHelp);
+      document.getElementById('btnClearPersonalDraft')?.addEventListener('click', () => {
+        if (typeof clearPersonalDeviceDraft === 'function') clearPersonalDeviceDraft();
+        showToast('Brouillon local effacé de ce navigateur.');
+      });
+      document.getElementById('homeBtnRestorePersonalDraft')?.addEventListener('click', () => {
+        try {
+          const raw = window.localStorage.getItem(PERSONAL_DEVICE_DRAFT_KEY);
+          if (!raw) { updatePersonalDraftBannerUI(); showToast('Aucun brouillon local trouvé.'); return; }
+          const { importedState, importedPrefs, importedPresets } = parseBackup(raw);
+          restoreCustomWeightedPresets(importedPresets);
+          landingPortalRequested = false;
+          appState = importedState;
+          applyActiveSubjects(appState);
+          Object.assign(prefs, importedPrefs, { personalDeviceDraft: true });
+          carnetIsSaved = false;
+          applyPrefs();
+          history.undo = [];
+          history.redo = [];
+          history.last = getEditableStateSnapshot();
+          initialEditableSnapshot = getEditableStateSnapshot();
+          lastSavedFileSnapshot = '';
+          updateHistoryButtons();
+          renderAll();
+          setFileSyncStatus('pending', 'Brouillon restauré — pensez à sauvegarder un fichier');
+          showToast('Brouillon local restauré. Pensez à enregistrer votre fichier de sauvegarde.');
+        } catch (err) {
+          console.error('Impossible de restaurer le brouillon local.', err);
+          showToast('Impossible de restaurer ce brouillon local.');
+        }
+      });
+      document.getElementById('homeBtnDismissPersonalDraft')?.addEventListener('click', () => {
+        if (typeof clearPersonalDeviceDraft === 'function') clearPersonalDeviceDraft();
+        showToast('Brouillon local effacé.');
+      });
+      // #4 : Replier/déplier la barre latérale gauche sur ordinateur + bascule Vue complète / Vue saisie
+      document.getElementById('btnToggleSidebarCollapse')?.addEventListener('click', () => {
+        prefs.sidebarCollapsed = !prefs.sidebarCollapsed;
+        applyPrefs();
+        window.setTimeout(() => {
+          if (typeof updateGradebookTopScroll === 'function') updateGradebookTopScroll();
+        }, 220);
+      });
+      document.querySelectorAll('[data-gb-density]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const next = btn.getAttribute('data-gb-density') === 'grading' ? 'grading' : 'full';
+          if (prefs.gradebookDensity === next) return;
+          prefs.gradebookDensity = next;
+          applyPrefs();
+          if (appState.activeView === 'viewGradebook') renderGradebookView();
+        });
+      });
       document.getElementById('btnSettingsEncryptedBackup')?.addEventListener('click', () => {
         closeSettingsPanel();
         if (typeof ensureActiveObservationCommittedBeforeFileSave === 'function' && !ensureActiveObservationCommittedBeforeFileSave()) return;
@@ -2277,9 +2584,24 @@
         applyPrefs();
         scheduleAppStateSave();
         if (key === 'coloredColumns' && appState.activeView === 'viewGradebook') renderGradebookView();
+        if (key === 'includeModifiedInAverage') {
+          if (appState.activeView === 'viewGradebook') updateGradebookRowSummaryOnly();
+          else if (appState.activeView === 'viewHome') renderHomeView();
+        }
+        if (key === 'personalDeviceDraft') {
+          if (cb.checked) {
+            if (typeof savePersonalDeviceDraftIfEnabled === 'function') savePersonalDeviceDraftIfEnabled();
+            showToast('Mode appareil personnel activé : un brouillon local de secours est conservé.');
+          } else {
+            if (typeof clearPersonalDeviceDraft === 'function') clearPersonalDeviceDraft();
+            showToast('Mode poste partagé rétabli : aucune donnée d’élève conservée dans le navigateur.');
+          }
+        }
       }));
       window.addEventListener('beforeunload', event => {
+        const hasUnlinkedWork = Boolean(!activeFileHandle && !carnetIsSaved && typeof hasActiveGroup === 'function' && hasActiveGroup() && Array.isArray(appState.students) && appState.students.length > 0);
         const needsBackupPrompt = getBackupSnapshot() !== lastSavedFileSnapshot ||
+          hasUnlinkedWork ||
           (typeof hasUncommittedObservationDraft === 'function' && hasUncommittedObservationDraft());
         if (needsBackupPrompt) {
           event.preventDefault();
@@ -2325,11 +2647,13 @@
         const gradePool = [
           { pill: 'A+', cls: 'is-mint' },
           { pill: '95 %', cls: 'is-mint' },
+          { pill: 'Très bien', cls: 'is-mint' },
           { pill: 'A', cls: 'is-mint' },
           { pill: '91 %', cls: 'is-mint' },
           { pill: 'A-', cls: 'is-mint' },
           { pill: 'B+', cls: 'is-indigo' },
           { pill: '86 %', cls: 'is-indigo' },
+          { pill: 'Adéquat', cls: 'is-sky' },
           { pill: 'B', cls: 'is-indigo' },
           { pill: '82 %', cls: 'is-indigo' },
           { pill: 'B-', cls: 'is-sky' },
