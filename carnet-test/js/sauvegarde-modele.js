@@ -202,6 +202,7 @@
       activeBackupEncryption = null;
       linkedFileText = null;
       fileWriteBlocked = false;
+      if (typeof clearPersonalDeviceDraft === 'function') clearPersonalDeviceDraft();
       appState = createInitialState();
       applyActiveSubjects(appState);
       unlockedWeights.clear();

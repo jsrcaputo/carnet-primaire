@@ -220,7 +220,25 @@
       root.style.setProperty('--studio-shadow-sm', `0 2px 8px -2px color-mix(in srgb, ${brand} 9%, rgba(15, 23, 42, .05)), 0 1px 2px rgba(15, 23, 42, .04)`);
       root.style.setProperty('--studio-shadow-md', `0 14px 32px -12px color-mix(in srgb, ${brand} 14%, rgba(15, 23, 42, .08)), 0 4px 12px -4px rgba(15, 23, 42, .05)`);
     }
-    const prefs = { theme: 'light', palette: 'ocean', accentColor: DEFAULT_ACCENT_COLOR, perTermAccent: false, accentColorsByTerm: {}, textSize: 'md', backupReminder: true, coloredColumns: false, animations: true, summaryStudentListMode: 'auto', summaryStudentSort: 'lastName', obsStudentListMode: 'single' };
+    const PERSONAL_DEVICE_DRAFT_KEY = 'carnet_notes_personal_draft_v1';
+    const prefs = {
+      theme: 'light',
+      palette: 'ocean',
+      accentColor: DEFAULT_ACCENT_COLOR,
+      perTermAccent: false,
+      accentColorsByTerm: {},
+      textSize: 'md',
+      backupReminder: true,
+      coloredColumns: false,
+      animations: true,
+      summaryStudentListMode: 'auto',
+      summaryStudentSort: 'lastName',
+      obsStudentListMode: 'single',
+      sidebarCollapsed: false,
+      gradebookDensity: 'full',
+      includeModifiedInAverage: false,
+      personalDeviceDraft: false
+    };
     try {
       const savedPrefs = JSON.parse(window.localStorage.getItem('carnet_notes_prefs_2026_v1') || 'null');
       if (savedPrefs && typeof savedPrefs === 'object') {
@@ -239,9 +257,51 @@
         if (typeof savedPrefs.coloredColumns === 'boolean') prefs.coloredColumns = savedPrefs.coloredColumns;
         if (['select', 'grid', 'auto'].includes(savedPrefs.summaryStudentListMode)) prefs.summaryStudentListMode = savedPrefs.summaryStudentListMode;
         if (['firstName', 'lastName'].includes(savedPrefs.summaryStudentSort)) prefs.summaryStudentSort = savedPrefs.summaryStudentSort;
-        if (['single', 'grid'].includes(savedPrefs.obsStudentListMode)) prefs.obsStudentListMode = savedPrefs.obsStudentListMode;
+        if (['single', 'grid', 'table'].includes(savedPrefs.obsStudentListMode)) prefs.obsStudentListMode = savedPrefs.obsStudentListMode;
+        if (typeof savedPrefs.sidebarCollapsed === 'boolean') prefs.sidebarCollapsed = savedPrefs.sidebarCollapsed;
+        if (['full', 'grading'].includes(savedPrefs.gradebookDensity)) prefs.gradebookDensity = savedPrefs.gradebookDensity;
+        if (typeof savedPrefs.includeModifiedInAverage === 'boolean') prefs.includeModifiedInAverage = savedPrefs.includeModifiedInAverage;
+        if (typeof savedPrefs.personalDeviceDraft === 'boolean') prefs.personalDeviceDraft = savedPrefs.personalDeviceDraft;
       }
     } catch (_) {}
+    function clearPersonalDeviceDraft() {
+      try { window.localStorage.removeItem(PERSONAL_DEVICE_DRAFT_KEY); } catch (_) {}
+      updatePersonalDraftBannerUI();
+    }
+    function hasPersonalDeviceDraft() {
+      try { return Boolean(window.localStorage.getItem(PERSONAL_DEVICE_DRAFT_KEY)); } catch (_) { return false; }
+    }
+    function savePersonalDeviceDraftIfEnabled() {
+      if (!prefs.personalDeviceDraft) return;
+      if (typeof hasActiveGroup !== 'function' || !hasActiveGroup()) return;
+      if (typeof serializeBackup !== 'function') return;
+      try {
+        const activeGroup = appState && Array.isArray(appState.groups)
+          ? appState.groups.find(g => g.id === appState.activeGroupId)
+          : null;
+        if (activeGroup && typeof isExampleGroup === 'function' && isExampleGroup(activeGroup) && appState.groups.filter(g => !g.placeholder).length <= 1) {
+          return;
+        }
+        const payload = serializeBackup();
+        if (payload && payload.length < 4.5 * 1024 * 1024) {
+          window.localStorage.setItem(PERSONAL_DEVICE_DRAFT_KEY, payload);
+        }
+      } catch (_) {}
+      updatePersonalDraftBannerUI();
+    }
+    function updatePersonalDraftBannerUI() {
+      const hasDraft = Boolean(prefs.personalDeviceDraft && hasPersonalDeviceDraft());
+      const banner = document.getElementById('homePersonalDraftNotice');
+      if (banner) banner.classList.toggle('hidden', !hasDraft);
+      const clearBtn = document.getElementById('btnClearPersonalDraft');
+      if (clearBtn) clearBtn.hidden = !hasPersonalDeviceDraft();
+      const hint = document.getElementById('spPersonalDraftHint');
+      if (hint) {
+        hint.textContent = prefs.personalDeviceDraft
+          ? 'Brouillon de secours conservé dans ce navigateur (appareil personnel).'
+          : 'Mode poste partagé — aucune donnée d’élève n’est conservée à la fermeture.';
+      }
+    }
     function getActiveTermKeyForPrefs() {
       try {
         const t = typeof appState !== 'undefined' && appState && appState.activeTerm ? String(appState.activeTerm) : '1';
@@ -356,6 +416,23 @@
         btn.classList.toggle('is-active', isActive);
         btn.setAttribute('aria-pressed', String(isActive));
       });
+      root.classList.toggle('sidebar-collapsed', Boolean(prefs.sidebarCollapsed));
+      const collapseBtn = document.getElementById('btnToggleSidebarCollapse');
+      if (collapseBtn) {
+        const collapsed = Boolean(prefs.sidebarCollapsed);
+        collapseBtn.setAttribute('aria-pressed', String(collapsed));
+        collapseBtn.setAttribute('aria-label', collapsed ? 'Afficher le menu latéral' : 'Replier le menu latéral');
+        collapseBtn.title = collapsed ? 'Afficher le menu latéral' : 'Replier le menu latéral pour gagner de la largeur';
+      }
+      document.querySelectorAll('[data-gb-density]').forEach(btn => {
+        const active = btn.getAttribute('data-gb-density') === (prefs.gradebookDensity || 'full');
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+      if (!prefs.personalDeviceDraft) {
+        try { window.localStorage.removeItem(PERSONAL_DEVICE_DRAFT_KEY); } catch (_) {}
+      }
+      updatePersonalDraftBannerUI();
       try {
         window.localStorage.setItem('carnet_notes_prefs_2026_v1', JSON.stringify(prefs));
       } catch (_) {}
@@ -399,9 +476,13 @@
         summaryStudentSort: ['firstName', 'lastName'].includes(value.summaryStudentSort)
           ? value.summaryStudentSort
           : (prefs.summaryStudentSort || 'lastName'),
-        obsStudentListMode: ['single', 'grid'].includes(value.obsStudentListMode)
+        obsStudentListMode: ['single', 'grid', 'table'].includes(value.obsStudentListMode)
           ? value.obsStudentListMode
-          : (prefs.obsStudentListMode || 'single')
+          : (prefs.obsStudentListMode || 'single'),
+        sidebarCollapsed: typeof value.sidebarCollapsed === 'boolean' ? value.sidebarCollapsed : Boolean(prefs.sidebarCollapsed),
+        gradebookDensity: ['full', 'grading'].includes(value.gradebookDensity) ? value.gradebookDensity : (prefs.gradebookDensity || 'full'),
+        includeModifiedInAverage: typeof value.includeModifiedInAverage === 'boolean' ? value.includeModifiedInAverage : Boolean(prefs.includeModifiedInAverage),
+        personalDeviceDraft: Boolean(prefs.personalDeviceDraft)
       };
     }
 
@@ -659,6 +740,9 @@
         recordHistory();
         if (typeof updateUnlinkedSaveStatus === 'function') {
           updateUnlinkedSaveStatus();
+        }
+        if (typeof savePersonalDeviceDraftIfEnabled === 'function') {
+          savePersonalDeviceDraftIfEnabled();
         }
         if (!fileOperation && activeFileHandle && activeFileWritable && !fileWriteBlocked && getBackupSnapshot() !== lastSavedFileSnapshot) {
           queueLinkedFileSave();

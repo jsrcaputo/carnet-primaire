@@ -36,6 +36,33 @@
       '5': '5e année',
       '6': '6e année'
     });
+    const PRESCHOOL_VARIANT_LABELS = Object.assign(Object.create(null), {
+      '4ans': 'Préscolaire 4 ans',
+      '5ans': 'Préscolaire 5 ans',
+      'multi': 'Préscolaire multiâge (4–5 ans)'
+    });
+    const PRESCHOOL_CONSTAT_SCALE = [
+      { key: 'A', rank: 4, pct: 95, label: 'Se développe très bien', short: 'Très bien', sub: 'Avec aisance et constance', tone: 'ps-k4' },
+      { key: 'C', rank: 3, pct: 65, label: 'Se développe adéquatement', short: 'Adéquatement', sub: 'Dans les situations habituelles', tone: 'ps-k3' },
+      { key: 'D', rank: 2, pct: 50, label: 'Se développe avec certaines difficultés', short: 'Cert. difficultés', sub: 'Soutien ponctuel requis', tone: 'ps-k2' },
+      { key: 'E', rank: 1, pct: 40, label: 'Se développe avec des difficultés importantes', short: 'Diff. importantes', sub: 'Soutien soutenu requis', tone: 'ps-k1' }
+    ];
+    const PRESCHOOL_CONSTAT_BY_RANK = Object.fromEntries(PRESCHOOL_CONSTAT_SCALE.map(c => [c.rank, c]));
+    const PRESCHOOL_CONSTAT_BY_KEY = Object.fromEntries(PRESCHOOL_CONSTAT_SCALE.map(c => [c.key, c]));
+    PRESCHOOL_CONSTAT_BY_KEY.B = PRESCHOOL_CONSTAT_BY_KEY.A; // Rétrocompatibilité des anciennes grilles à 5 colonnes
+    function getPreschoolConstatFromCodeOrPct(codeOrPct) {
+      if (codeOrPct === null || codeOrPct === undefined || codeOrPct === '' || codeOrPct === '-' || codeOrPct === '—') return null;
+      if (typeof codeOrPct === 'string') {
+        const trimmed = codeOrPct.trim().toUpperCase();
+        if (PRESCHOOL_CONSTAT_BY_KEY[trimmed.charAt(0)]) return PRESCHOOL_CONSTAT_BY_KEY[trimmed.charAt(0)];
+      }
+      const num = Number(String(codeOrPct).replace(',', '.'));
+      if (!Number.isFinite(num) || num < 0) return null;
+      if (num >= 75) return PRESCHOOL_CONSTAT_BY_RANK[4];
+      if (num >= 60) return PRESCHOOL_CONSTAT_BY_RANK[3];
+      if (num >= 45) return PRESCHOOL_CONSTAT_BY_RANK[2];
+      return PRESCHOOL_CONSTAT_BY_RANK[1];
+    }
     const CYCLE_LABELS = {
       'P': 'Préscolaire',
       1: '1er cycle',
@@ -218,6 +245,12 @@
       'Consignes fractionnées',
       'Pauses planifiées',
       'PIA'
+    ];
+    const PRESCHOOL_SUPPORT_PRESETS = [
+      'Orthophonie',
+      'TES',
+      'Psychoéducation',
+      'Ergothérapie'
     ];
 
     // Marqueurs rapides sur cellule : sobres, typographiques, monochromes (ton sur ton)

@@ -60,6 +60,14 @@
           body: 'Envie de découvrir l’outil avant d’entrer vos élèves ? La démonstration ouvre une classe fictive déjà remplie : vous pouvez cliquer partout sans rien briser.',
           placement: 'top',
           padding: 8
+        },
+        {
+          id: 'portal-save',
+          target: '#homeDropZone',
+          title: 'Sauvegarde simple et 100 % locale',
+          body: 'Vos données restent toujours sur votre appareil (aucun nuage, aucun compte). Cliquez sur « Sauvegarder » avant de quitter pour enregistrer votre fichier, puis « Ouvrir un carnet » la prochaine fois.',
+          placement: 'bottom',
+          padding: 10
         }
       ]
     },
@@ -132,7 +140,7 @@
           target: '#groupBar',
           title: 'Votre groupe et vos élèves',
           body: () => (typeof appState !== 'undefined' && appState.students.length === 0)
-            ? 'Votre groupe est prêt. Cliquez sur « ＋ Ajout d’élève » pour bâtir votre liste — pensez à utiliser des prénoms ou initiales anonymisés.'
+            ? 'Votre groupe est prêt. Cliquez sur « ＋ Ajouter un élève » pour bâtir votre liste, ou collez votre liste de classe en une étape.'
             : 'Ici, vous gérez vos groupes et ajoutez de nouveaux élèves à tout moment.',
           placement: 'bottom',
           padding: 8

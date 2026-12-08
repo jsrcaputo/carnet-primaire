@@ -1,7 +1,7 @@
     ALL_SUBJECTS_CONFIG.push(
       {
         id: 'univers_social',
-        group: 'social', groupLabel: 'Géographie, histoire et éducation à la citoyenneté', tabLabel: 'Géo. / Histoire', singleResult: true, bulletinLabel: 'Géographie, histoire et éd. à la citoyenneté', partLabel: 'Organisation (C1)',
+        group: 'social', groupLabel: 'Univers social — GHEC', tabLabel: 'Univers social — GHEC', singleResult: true, bulletinLabel: 'Géographie, histoire et éd. à la citoyenneté', partLabel: 'Organisation (C1)',
         shortName: 'GHEC • Organisation (C1)',
         fullName: 'Géographie, histoire et éducation à la citoyenneté — C1 : Lire l’organisation d’une société sur son territoire',
         icon: 'US',
@@ -39,7 +39,7 @@
       },
       {
         id: 'us_changement',
-        group: 'social', groupLabel: 'Géographie, histoire et éducation à la citoyenneté', tabLabel: 'Géo. / Histoire', singleResult: true, bulletinLabel: 'Géographie, histoire et éd. à la citoyenneté', partLabel: 'Changement (C2)',
+        group: 'social', groupLabel: 'Univers social — GHEC', tabLabel: 'Univers social — GHEC', singleResult: true, bulletinLabel: 'Géographie, histoire et éd. à la citoyenneté', partLabel: 'Changement (C2)',
         shortName: 'GHEC • Changement (C2)',
         fullName: 'Géographie, histoire et éducation à la citoyenneté — C2 : Interpréter le changement dans une société et sur son territoire',
         icon: 'US2',
@@ -77,7 +77,7 @@
       },
       {
         id: 'us_diversite',
-        group: 'social', groupLabel: 'Géographie, histoire et éducation à la citoyenneté', tabLabel: 'Géo. / Histoire', singleResult: true, bulletinLabel: 'Géographie, histoire et éd. à la citoyenneté', partLabel: 'Diversité (C3)',
+        group: 'social', groupLabel: 'Univers social — GHEC', tabLabel: 'Univers social — GHEC', singleResult: true, bulletinLabel: 'Géographie, histoire et éd. à la citoyenneté', partLabel: 'Diversité (C3)',
         shortName: 'GHEC • Diversité (C3)',
         fullName: 'Géographie, histoire et éducation à la citoyenneté — C3 : S’ouvrir à la diversité des sociétés et de leur territoire',
         icon: 'US3',

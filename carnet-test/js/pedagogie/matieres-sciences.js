@@ -1,7 +1,7 @@
     ALL_SUBJECTS_CONFIG.push(
       {
         id: 'sciences_global',
-        group: 'sciences', groupLabel: 'Sciences', singleResult: true, bulletinLabel: 'Science et technologie', partLabel: 'Proposer (C1)',
+        group: 'sciences', groupLabel: 'Science et technologie', tabLabel: 'Science et technologie', singleResult: true, bulletinLabel: 'Science et technologie', partLabel: 'Proposer (C1)',
         shortName: 'Sciences • Proposer (C1)',
         fullName: 'Science et technologie — C1 : Proposer des explications ou des solutions à des problèmes',
         icon: 'ST',
@@ -39,7 +39,7 @@
       },
       {
         id: 'sciences_outils',
-        group: 'sciences', groupLabel: 'Sciences', singleResult: true, bulletinLabel: 'Science et technologie', partLabel: 'Outils et procédés (C2)',
+        group: 'sciences', groupLabel: 'Science et technologie', tabLabel: 'Science et technologie', singleResult: true, bulletinLabel: 'Science et technologie', partLabel: 'Outils et procédés (C2)',
         shortName: 'Sciences • Outils (C2)',
         fullName: 'Science et technologie — C2 : Mettre à profit les outils, objets et procédés',
         icon: 'ST2',
@@ -77,7 +77,7 @@
       },
       {
         id: 'sciences_comm',
-        group: 'sciences', groupLabel: 'Sciences', singleResult: true, bulletinLabel: 'Science et technologie', partLabel: 'Communiquer (C3)',
+        group: 'sciences', groupLabel: 'Science et technologie', tabLabel: 'Science et technologie', singleResult: true, bulletinLabel: 'Science et technologie', partLabel: 'Communiquer (C3)',
         shortName: 'Sciences • Communiquer (C3)',
         fullName: 'Science et technologie — C3 : Communiquer à l’aide des langages utilisés en science et technologie',
         icon: 'ST3',

@@ -96,7 +96,12 @@
       art_dram: '<path d="M3 5c3 1 6 1 9 0v5c0 3-2 5-4.5 6C5 15 3 13 3 10V5zm9 4c3 1 6 1 9 0v4c0 3-2 5-4.5 6-1.4-.5-2.5-1.3-3.3-2.4M6 9h.01M9 9h.01M15 13h.01M18 13h.01M6 12c1 1 2 1 3 0"/>',
       art_plast: '<path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.4-3.4 1.8 1.8 0 0 1 1.3-3.1H18a3 3 0 0 0 3-3A9 9 0 0 0 12 3z"/><path d="M7.5 11h.01M10 7.5h.01M14 7.5h.01M17 10h.01"/>',
       musique: '<path d="M9 18V5l10-2v13M9 9l10-2"/><ellipse cx="6.5" cy="18.5" rx="2.5" ry="1.5"/><ellipse cx="16.5" cy="16.5" rx="2.5" ry="1.5"/>',
-      presco: '<path d="M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'
+      presco: '<path d="M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+      presco_c1: '<circle cx="13" cy="4" r="2"/><path d="m7 21 3-6 3 2v5"/><path d="m6 12 3-4 5 1 3 3"/><path d="m10 15 1-6"/>',
+      presco_c2: '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/>',
+      presco_c3: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/>',
+      presco_c4: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/><path d="M8 9h8"/><path d="M8 13h5"/>',
+      presco_c5: '<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2Z"/>'
     };
 
     function renderSubjectTabs() {
@@ -121,6 +126,11 @@
       }
       const neutralBar = appState.activeView === 'viewStudents' || appState.activeView === 'viewGlobalReport' || appState.activeView === 'viewHome';
       const visibleSubjects = getVisibleSubjectsForContext(SUBJECTS_CONFIG);
+      const isPrescoOnlySidebar = visibleSubjects.length > 0 && visibleSubjects.every(s => s.prescoOnly);
+      const subjectsHeadingEl = document.getElementById('sidebarSubjectsHeading');
+      if (subjectsHeadingEl) {
+        subjectsHeadingEl.textContent = isPrescoOnlySidebar ? 'Domaines de développement' : 'Matières';
+      }
       if (!neutralBar && visibleSubjects.length && !visibleSubjects.some(subject => subject.id === appState.activeSubjectId)) {
         appState.activeSubjectId = visibleSubjects[0].id;
       }
@@ -151,7 +161,7 @@
           btn.setAttribute('aria-controls', 'subjectSubTabsContainer');
         }
         btn.title = sub.group && sub.group !== 'presco' ? sub.groupLabel : sub.shortName;
-        const icon = subjectIcons[grpKey] || '';
+        const icon = (sub.prescoOnly && subjectIcons[sub.id]) ? subjectIcons[sub.id] : (subjectIcons[grpKey] || '');
         const label = sub.id === 'ccq_global'
           ? 'Culture et citoyenneté'
           : sub.prescoOnly
