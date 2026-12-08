@@ -2391,22 +2391,13 @@
         if (typeof clearPersonalDeviceDraft === 'function') clearPersonalDeviceDraft();
         showToast('Brouillon local effacé.');
       });
-      // #4 : Replier/déplier la barre latérale gauche sur ordinateur + bascule Vue complète / Vue saisie
+      // #4 : Replier/déplier la barre latérale gauche sur ordinateur
       document.getElementById('btnToggleSidebarCollapse')?.addEventListener('click', () => {
         prefs.sidebarCollapsed = !prefs.sidebarCollapsed;
         applyPrefs();
         window.setTimeout(() => {
           if (typeof updateGradebookTopScroll === 'function') updateGradebookTopScroll();
         }, 220);
-      });
-      document.querySelectorAll('[data-gb-density]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const next = btn.getAttribute('data-gb-density') === 'grading' ? 'grading' : 'full';
-          if (prefs.gradebookDensity === next) return;
-          prefs.gradebookDensity = next;
-          applyPrefs();
-          if (appState.activeView === 'viewGradebook') renderGradebookView();
-        });
       });
       document.getElementById('btnSettingsEncryptedBackup')?.addEventListener('click', () => {
         closeSettingsPanel();

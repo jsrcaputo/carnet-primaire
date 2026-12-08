@@ -1559,7 +1559,7 @@ test('Vague P0 (#1 à #9) : fin d’Exempté par défaut, préscolaire 4 constat
 
   // #4, #7, #8, #9 : Éléments UI, accueil inclusif, aide sauvegarde ?, Exporter Excel, Erika étape 3, confidentialité nuancée
   assert.match(html, /id="btnToggleSidebarCollapse"/);
-  assert.match(html, /data-gb-density="grading"/);
+  assert.doesNotMatch(html, /data-gb-density/);
   assert.match(html, /id="qoModCycleSwitchBanner"/);
   assert.match(html, /Édition préscolaire et primaire/);
   assert.match(html, /option value="P4">Préscolaire 4 ans/);

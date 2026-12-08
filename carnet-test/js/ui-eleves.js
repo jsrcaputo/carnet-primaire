@@ -742,7 +742,6 @@
 
       const activeGroupObj = appState.groups.find(g => g.id === appState.activeGroupId) || {};
       const activeGroupLevel = activeGroupObj.level || '';
-      const activeGroupPrescoVariant = activeGroupObj.prescoVariant || '';
       const isSingleLevelGroup = Boolean(GRADE_LEVEL_LABELS[activeGroupLevel]);
       const isMultiLevelGroup = !isSingleLevelGroup && activeGroupLevel !== 'accueil';
       const configuredMultiLevels = Array.isArray(activeGroupObj.multiLevels) && activeGroupObj.multiLevels.length > 0
@@ -882,23 +881,11 @@
         }
         profileRow.appendChild(nameCol);
 
-        // Colonne 2 : Niveau scolaire (#10 sans doublon Préscolaire • Préscolaire, #13 sans select redondant + pilules 1-clic en multi-niveau)
+        // Colonne 2 : Niveau scolaire, compact et directement modifiable
         const levelCol = document.createElement('div');
         levelCol.className = 'student-col-level flex items-center gap-1.5 flex-wrap';
         const cycle = getStudentCycle(st.gradeLevel);
-        if (isSingleLevelGroup && st.gradeLevel === activeGroupLevel) {
-          const lvlBadge = document.createElement('span');
-          lvlBadge.className = 'student-fixed-level-chip';
-          if (st.gradeLevel === 'P') {
-            const prescoLbl = (typeof PRESCHOOL_VARIANT_LABELS !== 'undefined' && activeGroupPrescoVariant && PRESCHOOL_VARIANT_LABELS[activeGroupPrescoVariant])
-              ? PRESCHOOL_VARIANT_LABELS[activeGroupPrescoVariant]
-              : 'Préscolaire';
-            lvlBadge.textContent = prescoLbl;
-          } else {
-            lvlBadge.textContent = `${GRADE_LEVEL_LABELS[st.gradeLevel]}${cycle ? ` · ${CYCLE_LABELS[cycle]}` : ''}`;
-          }
-          levelCol.appendChild(lvlBadge);
-        } else if (isMultiLevelGroup && quickMultiLevels.length > 0) {
+        if (isMultiLevelGroup && quickMultiLevels.length > 0) {
           const pillsWrap = document.createElement('div');
           pillsWrap.className = 'student-level-pills';
           pillsWrap.setAttribute('role', 'group');
@@ -931,7 +918,7 @@
         } else {
           const gradeSelect = document.createElement('select');
           gradeSelect.setAttribute('aria-label', `Niveau scolaire de ${st.name}`);
-          gradeSelect.className = `px-2 py-1 rounded-lg border text-xs font-semibold bg-white ${!st.gradeLevel ? 'border-amber-400 text-amber-900 bg-amber-50' : 'border-slate-300 text-slate-700'}`;
+          gradeSelect.className = `student-level-select${!st.gradeLevel ? ' is-unset' : ''}`;
           const unsetOption = document.createElement('option');
           unsetOption.value = '';
           unsetOption.textContent = 'Choisir le niveau';
@@ -952,7 +939,7 @@
             renderAll();
           });
           levelCol.appendChild(gradeSelect);
-          if (cycle && cycle !== 'P') {
+          if (!isSingleLevelGroup && cycle && cycle !== 'P') {
             const cycleLabel = document.createElement('span');
             cycleLabel.className = 'text-[11px] text-slate-500 whitespace-nowrap';
             cycleLabel.textContent = CYCLE_LABELS[cycle];
@@ -964,36 +951,37 @@
         // Colonne 3 : Pronom mémorisé sur la fiche élève (#11)
         const pronCol = document.createElement('div');
         pronCol.className = 'student-col-pronoun no-print';
-        const pronGroup = document.createElement('div');
-        pronGroup.className = 'student-pronoun-pills';
-        pronGroup.setAttribute('role', 'group');
-        pronGroup.setAttribute('aria-label', `Pronom pour les commentaires de ${st.name}`);
-        const currentPronKey = (st.pronoun === 'elle' || st.pronoun === 'prenom_elle')
-          ? 'elle'
-          : (st.pronoun === 'iel' || st.pronoun === 'prenom_iel')
-            ? 'iel'
-            : 'il';
+        const pronSelect = document.createElement('select');
+        pronSelect.className = 'student-pronoun-select';
+        pronSelect.setAttribute('aria-label', `Pronom pour les commentaires de ${st.name}`);
+        pronSelect.title = `Choisir l’accord des commentaires de ${st.name}`;
+        const pronPrompt = document.createElement('option');
+        pronPrompt.value = '';
+        pronPrompt.textContent = 'Pronom';
+        pronSelect.appendChild(pronPrompt);
         [
-          { key: 'il', label: 'Il', val: 'prenom' },
-          { key: 'elle', label: 'Elle', val: 'prenom_elle' },
-          { key: 'iel', label: 'Iel', val: 'prenom_iel' }
+          { key: 'prenom', label: 'Il' },
+          { key: 'prenom_elle', label: 'Elle' },
+          { key: 'prenom_iel', label: 'Iel' }
         ].forEach(opt => {
-          const isAct = currentPronKey === opt.key;
-          const pBtn = document.createElement('button');
-          pBtn.type = 'button';
-          pBtn.dataset.studentPronoun = opt.key;
-          pBtn.setAttribute('aria-pressed', String(isAct));
-          pBtn.className = `student-pronoun-pill${isAct ? ' is-active' : ''}`;
-          pBtn.textContent = opt.label;
-          pBtn.title = `Accorder les commentaires avec « ${opt.label.toLowerCase()} » pour ${st.name}`;
-          pBtn.addEventListener('click', () => {
-            st.pronoun = opt.val;
-            scheduleAppStateSave();
-            renderStudentsView();
-          });
-          pronGroup.appendChild(pBtn);
+          const option = document.createElement('option');
+          option.value = opt.key;
+          option.textContent = opt.label;
+          pronSelect.appendChild(option);
         });
-        pronCol.appendChild(pronGroup);
+        pronSelect.value = ['prenom_elle', 'prenom_iel'].includes(st.pronoun)
+          ? st.pronoun
+          : (st.pronoun === 'elle' || st.pronoun === 'iel')
+            ? `prenom_${st.pronoun}`
+            : (st.pronoun === 'prenom' || st.pronoun === 'il')
+              ? 'prenom'
+              : '';
+        pronSelect.addEventListener('change', () => {
+          st.pronoun = pronSelect.value;
+          scheduleAppStateSave();
+          renderStudentsView();
+        });
+        pronCol.appendChild(pronSelect);
         profileRow.appendChild(pronCol);
 
         // Colonne 4 : PI / Modif. (primaire) ou PI / Suivi (préscolaire #17)

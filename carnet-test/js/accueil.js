@@ -511,7 +511,6 @@ function renderIlssGradebookView(subject) {
   const isMulti = presentLevels.length > 1;
   const activeLvlFilter = isMulti ? ensureValidGbLevelFilter() : 'ALL';
   const showGradeGroupLabels = isMulti && activeLvlFilter === 'ALL' && !isAccueilGroup();
-
   const filterButton = document.getElementById('btnClearStudentFilter');
   filterButton.classList.toggle('hidden', !gbFilter);
   filterButton.textContent = gbFilter ? `Recherche : ${gbFilter} ✕` : '';
@@ -536,11 +535,18 @@ function renderIlssGradebookView(subject) {
 
   const extraHeaders = [
     { label: 'Jugement d’étape', sub: 'Modifiable', minW: 'min-w-[145px]', width: 145, colClass: 'gb-col-final' },
-    { label: 'Commentaires au bulletin', sub: 'Rédaction ou banque de choix', minW: '', width: 420, colClass: 'gb-col-comment' }
+    {
+      label: 'Commentaires au bulletin',
+      sub: 'Rédaction ou banque de choix',
+      minW: '',
+      width: 260,
+      colClass: 'gb-col-comment'
+    }
   ];
+  const assignmentColWidth = 148;
   const extraColsWidth = extraHeaders.reduce((sum, header) => sum + header.width, 0);
   scrollContainerEl.querySelector('table').style.width =
-    `calc(var(--gradebook-student-width) + ${extraColsWidth + assignments.length * 162}px)`;
+    `calc(var(--gradebook-student-width) + ${extraColsWidth + assignments.length * assignmentColWidth}px)`;
 
   const headerRow = document.getElementById('gradebookHeaderRow');
   headerRow.innerHTML = '';
@@ -587,8 +593,9 @@ function renderIlssGradebookView(subject) {
 
   assignments.forEach(assignment => {
     const th = document.createElement('th');
-    th.className = 'p-2 font-semibold text-center min-w-[162px] border-l border-slate-800 gb-assignment-column-header';
-    th.style.width = '162px';
+    th.className = 'p-2 font-semibold text-center border-l border-slate-800 gb-assignment-column-header';
+    th.style.width = `${assignmentColWidth}px`;
+    th.style.minWidth = `${assignmentColWidth}px`;
     th.dataset.assignmentColumn = assignment.id;
     const evidenceLabel = ILSS_EVIDENCE_LABELS[assignment.evidenceType];
     const modeLabel = assignment.isObservation
@@ -831,7 +838,7 @@ function renderIlssGradebookView(subject) {
     bankButton.className = 'btn-open-cb no-print';
     bankButton.title = 'Banque de commentaires ILSS';
     bankButton.setAttribute('aria-label', `Ouvrir la banque de commentaires pour ${student.name}`);
-    bankButton.innerHTML = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg><span>Banque</span>';
+    bankButton.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg><span>Banque</span>`;
     bankButton.addEventListener('click', () => {
       if (typeof openCommentBankModal === 'function') {
         openCommentBankModal(student.id, subject.id, termId);

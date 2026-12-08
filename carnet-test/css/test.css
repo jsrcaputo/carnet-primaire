@@ -9992,12 +9992,15 @@ html:not(.no-active-group) #homePortal .home-portal-main {
   flex-direction: column;
   gap: .16rem;
   margin: .68rem 0 0;
-  max-width: 58ch;
+  max-width: none;
   white-space: normal !important;
   color: var(--studio-text-muted);
   font-size: .95rem;
   font-weight: 500;
   line-height: 1.5;
+}
+#homePortal .home-welcome-sub span:first-child {
+  white-space: nowrap;
 }
 #homePortal .home-welcome-sub span:last-child {
   font-size: .88rem;
@@ -10338,14 +10341,12 @@ html.design-studio.theme-dark .notepad-ring::after {
   width: 100%;
   min-height: 0;
   padding: clamp(1.35rem, 2.8vw, 1.85rem) clamp(1.4rem, 3.2vw, 2rem);
-  border-radius: 18px;
-  border: 1px solid color-mix(in srgb, var(--brand) 26%, var(--studio-border));
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--studio-border) 82%, transparent);
   border-style: solid;
-  background: var(--studio-surface);
-  box-shadow:
-    0 14px 34px -22px rgba(15, 23, 42, .16),
-    0 2px 6px rgba(15, 23, 42, .03);
-  transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease, transform .18s ease;
+  background: color-mix(in srgb, var(--studio-surface) 98%, var(--brand-soft));
+  box-shadow: 0 5px 18px -16px rgba(15, 23, 42, .22);
+  transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
 }
 #homePortal .home-main-card.home-resume-band:hover {
   border-color: color-mix(in srgb, var(--brand) 36%, var(--studio-border));
@@ -10400,7 +10401,7 @@ html.design-studio.theme-dark .notepad-ring::after {
   flex: 0 0 auto;
 }
 .home-main-card-body {
-  margin-top: .95rem;
+  margin-top: 0;
 }
 .home-main-card-body h3 {
   margin: 0;
@@ -10410,10 +10411,12 @@ html.design-studio.theme-dark .notepad-ring::after {
   line-height: 1.25;
 }
 .home-main-card-body p {
-  margin: .28rem 0 0;
-  font-size: .88rem;
+  margin: 0;
+  font-size: .92rem;
   color: var(--studio-text-muted);
-  line-height: 1.5;
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: -.005em;
 }
 #homePortal .home-main-card .home-actions-grid {
   display: flex;
@@ -10429,9 +10432,9 @@ html.design-studio.theme-dark .notepad-ring::after {
   gap: .48rem;
   min-height: 44px;
   padding: .56rem 1.38rem;
-  border-radius: 999px !important;
+  border-radius: 10px !important;
   font-size: .88rem;
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1.15;
   text-decoration: none;
   cursor: pointer;
@@ -10443,17 +10446,17 @@ html.design-studio.theme-dark .notepad-ring::after {
   font-size: .8rem;
 }
 #homePortal .home-pill-btn--primary {
-  background: var(--brand) !important;
-  border: 1px solid var(--brand) !important;
-  color: #ffffff !important;
-  box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--brand) 68%, transparent), 0 1px 2px rgba(15, 23, 42, .12) !important;
+  background: color-mix(in srgb, var(--brand-soft) 72%, var(--studio-surface)) !important;
+  border: 1px solid color-mix(in srgb, var(--brand) 26%, var(--studio-border)) !important;
+  color: var(--brand-deep) !important;
+  box-shadow: 0 2px 7px rgba(15, 23, 42, .06) !important;
 }
 #homePortal .home-pill-btn--primary:hover {
-  background: var(--brand-deep) !important;
-  border-color: var(--brand-deep) !important;
-  color: #ffffff !important;
+  background: color-mix(in srgb, var(--brand-soft) 86%, var(--studio-surface)) !important;
+  border-color: color-mix(in srgb, var(--brand) 42%, var(--studio-border)) !important;
+  color: var(--brand-deep) !important;
   transform: translateY(-1px);
-  box-shadow: 0 12px 24px -10px color-mix(in srgb, var(--brand) 75%, transparent) !important;
+  box-shadow: 0 5px 12px rgba(15, 23, 42, .09) !important;
 }
 #homePortal .home-pill-btn--secondary {
   background: var(--studio-surface) !important;
@@ -10467,13 +10470,13 @@ html.design-studio.theme-dark .notepad-ring::after {
   transform: translateY(-1px);
 }
 html.design-studio.theme-dark #homePortal .home-pill-btn--primary {
-  background: var(--brand) !important;
-  border-color: color-mix(in srgb, var(--brand) 82%, #ffffff) !important;
-  color: #ffffff !important;
+  background: color-mix(in srgb, var(--brand) 22%, var(--studio-surface)) !important;
+  border-color: color-mix(in srgb, var(--brand) 48%, var(--studio-border)) !important;
+  color: #dceff3 !important;
 }
 html.design-studio.theme-dark #homePortal .home-pill-btn--primary:hover {
-  background: color-mix(in srgb, var(--brand) 86%, #ffffff) !important;
-  border-color: #ffffff !important;
+  background: color-mix(in srgb, var(--brand) 30%, var(--studio-surface)) !important;
+  border-color: color-mix(in srgb, var(--brand) 62%, var(--studio-border)) !important;
 }
 #homePortal .home-pill-btn:focus-visible,
 #homePortal .home-demo-pill-btn:focus-visible {
@@ -10492,82 +10495,57 @@ html.design-studio.theme-dark #homePortal .home-pill-btn--primary:hover {
 .home-bottom-bar .home-updates-card {
   position: relative;
   z-index: 1;
-  flex: 1 1 320px;
-  border-radius: 999px;
-  border-color: color-mix(in srgb, var(--brand) 34%, #c7d2fe);
-  background-image: linear-gradient(
-    112deg,
-    #eef2ff 0%,
-    #e0f2fe 24%,
-    #f3e8ff 48%,
-    #dcfce7 72%,
-    #e0e7ff 100%
-  );
-  background-size: 320% 320%;
-  animation: homeUpdatesColorDrift 9.5s ease-in-out infinite;
-  box-shadow:
-    0 6px 22px -12px color-mix(in srgb, var(--brand) 34%, rgba(56, 189, 248, .28)),
-    0 1px 2px rgba(15, 23, 42, .04);
-  transition: border-color .22s ease, box-shadow .24s ease, background-color .22s ease, z-index 0s linear .28s;
+  flex: 1 1 520px;
+  max-width: none;
+  border-radius: 10px;
+  border-color: var(--studio-border);
+  background: color-mix(in srgb, var(--studio-surface) 96%, var(--brand-soft));
+  background-image: none;
+  animation: none;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .04);
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease, z-index 0s linear .28s;
 }
 .home-bottom-bar .home-updates-card.is-open {
   z-index: 80;
   transition: border-color .22s ease, box-shadow .24s ease, background-color .22s ease, z-index 0s linear 0s;
 }
 .home-bottom-bar .home-updates-card::before {
-  content: "";
-  position: absolute;
-  inset: -3px;
-  z-index: -1;
-  border-radius: inherit;
-  background-image: linear-gradient(
-    112deg,
-    rgba(99, 102, 241, .42) 0%,
-    rgba(56, 189, 248, .44) 28%,
-    rgba(168, 85, 247, .38) 54%,
-    rgba(52, 211, 153, .38) 78%,
-    rgba(99, 102, 241, .42) 100%
-  );
-  background-size: 320% 320%;
-  filter: blur(10px);
-  opacity: .34;
-  pointer-events: none;
-  animation: homeUpdatesColorDrift 9.5s ease-in-out infinite;
-  transition: opacity .25s ease;
+  display: none;
 }
 .home-bottom-bar .home-updates-card:hover::before {
-  opacity: .62;
+  display: none;
 }
 html.design-studio.theme-dark .home-bottom-bar .home-updates-card {
-  border-color: color-mix(in srgb, var(--brand) 48%, #475569);
-  background-image: linear-gradient(
-    112deg,
-    rgba(67, 56, 202, .26) 0%,
-    rgba(14, 165, 233, .22) 26%,
-    rgba(147, 51, 234, .24) 52%,
-    rgba(16, 185, 129, .2) 76%,
-    rgba(67, 56, 202, .26) 100%
-  );
-  background-size: 320% 320%;
+  border-color: var(--studio-border);
+  background: color-mix(in srgb, var(--studio-surface) 94%, var(--brand));
+  background-image: none;
 }
 html.design-studio.theme-dark .home-bottom-bar .home-updates-card::before {
-  opacity: .42;
+  display: none;
 }
 .home-bottom-bar .home-updates-card::after {
-  border-radius: 999px;
+  display: none;
 }
 .home-bottom-bar .home-updates-head {
-  padding: .52rem .75rem .52rem .78rem;
-  border-radius: 999px;
+  padding: .34rem .55rem .34rem .62rem;
+  border-radius: 10px;
   gap: .45rem .65rem;
 }
 .home-bottom-bar .home-updates-title {
-  font-size: .83rem;
+  font-size: .78rem;
   font-weight: 700;
 }
 .home-bottom-bar .home-updates-date {
-  padding: .18rem .56rem;
-  font-size: .72rem;
+  padding: .14rem .48rem;
+  font-size: .68rem;
+}
+.home-bottom-bar .home-updates-badge {
+  padding: .12rem .48rem;
+  font-size: .64rem;
+}
+.home-bottom-bar .home-updates-head .home-chevron {
+  width: 1.45rem;
+  height: 1.45rem;
 }
 .home-demo-pill-btn {
   display: inline-flex;
@@ -10619,6 +10597,9 @@ html.design-studio.theme-dark .home-bottom-bar .home-updates-card::before {
   .home-hero {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.15rem;
+  }
+  #homePortal .home-welcome-sub span:first-child {
+    white-space: normal;
   }
   .home-anime-notepad {
     width: min(100%, 268px);
@@ -10692,46 +10673,10 @@ html.design-studio .desktop-sidebar-toggle[aria-pressed="true"] {
   border-color: color-mix(in srgb, var(--brand) 36%, var(--studio-border)) !important;
 }
 
-/* Bascule Vue bulletin / Vue saisie */
-.gb-density-toggle {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px;
-  border-radius: 9px;
-  border: 1px solid var(--studio-border);
-  background: var(--studio-surface-soft, #f8fafc);
-}
-.gb-density-toggle button {
-  padding: .24rem .58rem;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--studio-text-muted);
-  font-size: .72rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color .15s ease, color .15s ease;
-}
-.gb-density-toggle button.is-active {
-  background: var(--brand);
-  color: #fff;
-}
-.comment-cell-wrap.is-compact {
-  justify-content: center;
-}
-.comment-cell-wrap.is-compact .btn-open-cb {
-  position: relative;
-  padding: .34rem .48rem;
-}
-.cb-compact-dot {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: #10b981;
-  border: 1.5px solid #fff;
+.student-level-select:focus-visible,
+.student-pronoun-select:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--brand) 65%, transparent);
+  outline-offset: 1px;
 }
 
 /* Bouton ? aide sauvegarde visible dans la barre du haut */
@@ -10940,14 +10885,26 @@ html.design-studio.theme-dark .gb-score-nr {
 }
 .student-row-grid {
   display: grid;
-  grid-template-columns: minmax(170px, 1.4fr) minmax(135px, 1fr) auto auto auto;
+  grid-template-columns: minmax(170px, 1fr) 140px 140px 110px 58px;
   align-items: center;
   gap: .55rem .8rem;
+}
+.student-col-level,
+.student-col-pronoun,
+.student-col-pimod,
+.student-col-actions {
+  width: 100%;
+}
+.student-col-pimod {
+  min-width: 0;
 }
 @media (max-width: 780px) {
   .student-row-grid {
     grid-template-columns: 1fr;
     gap: .45rem;
+  }
+  .student-col-pronoun {
+    justify-self: start;
   }
 }
 .student-fixed-level-chip {
@@ -10962,40 +10919,71 @@ html.design-studio.theme-dark .gb-score-nr {
   border: 1px solid #e2e8f0;
   white-space: nowrap;
 }
-.student-level-pills,
-.student-pronoun-pills {
+.student-level-pills {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   padding: 2px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
+  border: 1px solid #e8edf3;
+  background: rgba(248, 250, 252, .72);
 }
-.student-level-pill,
-.student-pronoun-pill {
-  padding: .18rem .46rem;
+.student-level-pill {
+  min-height: 25px;
+  padding: .16rem .4rem;
   border-radius: 6px;
   border: 0;
   background: transparent;
+  color: #64748b;
+  font-size: .7rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .14s ease, color .14s ease, box-shadow .14s ease;
+}
+.student-col-level,
+.student-col-pronoun {
+  min-width: 0;
+}
+.student-col-pronoun {
+  justify-self: center;
+}
+.student-level-select,
+.student-pronoun-select {
+  width: 100%;
+  min-width: 8.75rem;
+  max-width: 100%;
+  min-height: 29px;
+  padding: .25rem 1.65rem .25rem .6rem;
+  border: 1px solid #dce3eb;
+  border-radius: 8px;
+  background-color: rgba(255, 255, 255, .78);
   color: #475569;
   font-size: .72rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
-  transition: background-color .14s ease, color .14s ease;
+}
+.student-level-select:hover,
+.student-level-select:focus-visible,
+.student-pronoun-select:hover,
+.student-pronoun-select:focus-visible {
+  border-color: color-mix(in srgb, var(--brand) 38%, #cbd5e1);
+}
+.student-level-select.is-unset {
+  border-color: #d8b36b;
+  color: #854d0e;
+  background-color: #fffbeb;
 }
 .student-level-pill.is-unset {
   color: #92400e;
 }
-.student-level-pill:hover,
-.student-pronoun-pill:hover {
+.student-level-pill:hover {
   background: #e2e8f0;
   color: #0f172a;
 }
-.student-level-pill.is-active,
-.student-pronoun-pill.is-active {
-  background: var(--brand);
-  color: #fff;
+.student-level-pill.is-active {
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 24%, transparent);
 }
 .student-col-actions {
   justify-self: end;
@@ -11005,21 +10993,29 @@ html.design-studio.theme-dark .student-fixed-level-chip {
   border-color: rgba(148, 163, 184, .24);
   color: #cbd5e1;
 }
-html.design-studio.theme-dark .student-level-pills,
-html.design-studio.theme-dark .student-pronoun-pills {
+html.design-studio.theme-dark .student-level-pills {
   background: rgba(15, 23, 42, .5);
   border-color: rgba(148, 163, 184, .25);
 }
-html.design-studio.theme-dark .student-level-pill,
-html.design-studio.theme-dark .student-pronoun-pill {
+html.design-studio.theme-dark .student-level-pill {
   color: #cbd5e1;
 }
-html.design-studio.theme-dark .student-level-pill.is-active,
-html.design-studio.theme-dark .student-pronoun-pill.is-active {
-  background: var(--brand);
-  color: #fff;
+html.design-studio.theme-dark .student-level-pill.is-active {
+  background: color-mix(in srgb, var(--brand) 24%, var(--studio-surface));
+  color: #e2f3f6;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 45%, transparent);
 }
-
+html.design-studio.theme-dark .student-level-select,
+html.design-studio.theme-dark .student-pronoun-select {
+  background-color: rgba(15, 23, 42, .38);
+  border-color: rgba(148, 163, 184, .24);
+  color: #d9e2ec;
+}
+html.design-studio.theme-dark .student-level-select.is-unset {
+  border-color: rgba(217, 119, 6, .55);
+  color: #fde68a;
+  background-color: rgba(120, 53, 15, .24);
+}
 /* #17 : Suivis professionnels préscolaires */
 .presco-support-panel {
   margin-top: .55rem;

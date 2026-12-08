@@ -7,6 +7,7 @@
           ['viewGradebook', 'viewBareme', 'viewQuickObs'].includes(appState.activeView)) {
         appState.activeView = 'viewStudents';
       }
+      if (typeof syncAppNavigationHistory === 'function') syncAppNavigationHistory();
       renderGroupBar();
       renderTermSwitcher();
       renderSubjectTabs();
