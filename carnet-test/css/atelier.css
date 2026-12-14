@@ -16,20 +16,25 @@
      -------------------------------------------------------------------------- */
   html.design-studio,
   html.design-studio[data-palette] {
-    --atelier-canvas: #f9fafb;
-    --atelier-sidebar: #f5f7f9;
+    --atelier-canvas: #fafbfc;
+    --atelier-sidebar: #f6f8fa;
     --atelier-surface: #ffffff;
-    --atelier-surface-soft: #f8fafc;
-    --atelier-surface-hover: #eef2f6;
-    --atelier-border: #e5e9f0;
+    --atelier-surface-soft: #f4f6f9;
+    --atelier-surface-hover: #edf1f6;
+    --atelier-border: #e4e8ef;
     --atelier-border-strong: #cdd5e0;
     --atelier-ink: #161c24;
     --atelier-ink-soft: #334155;
     --atelier-ink-muted: #5a6777;
-    --atelier-grid-line: rgba(15, 23, 42, 0.042);
-    --atelier-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-    --atelier-shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
-    --atelier-shadow-md: 0 10px 24px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.04);
+    --atelier-grid-line: rgba(15, 23, 42, 0.044);
+    --atelier-accent-border: color-mix(in srgb, var(--brand, #3b5866) 56%, var(--atelier-border-strong));
+    --atelier-r-btn: 10px;
+    --atelier-r-card: 14px;
+    --atelier-r-seg: 11px;
+    --atelier-r-seg-item: 8px;
+    --atelier-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.055);
+    --atelier-shadow-sm: 0 4px 14px -4px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.035);
+    --atelier-shadow-md: 0 12px 28px -6px rgba(15, 23, 42, 0.11), 0 2px 6px rgba(15, 23, 42, 0.05);
 
     --ink: var(--atelier-ink);
     --muted: var(--atelier-ink-muted);
@@ -114,9 +119,115 @@
     pointer-events: none !important;
   }
 
-  /* Emblème de marque harmonisé à l'accent actif */
+  /* Logo 1 (Carnet & Coche) : lumineux, net, adaptatif aux 6 palettes */
+  html.design-studio .brand-eval-emblem {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
   html.design-studio .brand-eval-emblem .emblem-frame {
-    fill: var(--brand, #3b5866) !important;
+    fill: var(--brand-soft, #eaf1f5) !important;
+    stroke: var(--atelier-accent-border, var(--brand)) !important;
+    stroke-width: 1.45px;
+  }
+
+  html.design-studio .brand-eval-emblem .emblem-lines {
+    stroke: var(--studio-text) !important;
+  }
+
+  html.design-studio .brand-eval-emblem .emblem-check {
+    stroke: var(--brand, #3b5866) !important;
+  }
+
+  /* Accueil SVG 1 (Feuillets d'évaluation épurés) : remplace le bloc spirales 3D */
+  html.design-studio #homeAnimeNotepad .notepad-stage,
+  html.design-studio #homeAnimeNotepad .notepad-shadow {
+    display: none !important;
+  }
+
+  html.design-studio #homeAnimeNotepad {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: auto !important;
+    height: auto !important;
+    min-width: 184px !important;
+    cursor: default !important;
+  }
+
+  html.design-studio #homeAnimeNotepad .home-atelier-hero-svg {
+    width: 184px;
+    height: 156px;
+    display: block;
+  }
+
+  html.design-studio #homeAnimeNotepad .home-atelier-hero-svg svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+  }
+
+  html.design-studio .home-atelier-hero-svg .hero-sheet-back {
+    fill: var(--studio-surface-soft);
+    stroke: var(--studio-border-strong);
+    stroke-width: 1.3;
+  }
+
+  html.design-studio .home-atelier-hero-svg .hero-sheet-front {
+    fill: var(--studio-surface);
+    stroke: var(--studio-border-strong);
+    stroke-width: 1.4;
+    filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.06));
+  }
+
+  html.design-studio .home-atelier-hero-svg .hero-pill-bg {
+    fill: var(--brand-soft);
+    stroke: var(--atelier-accent-border);
+    stroke-width: 1.1;
+  }
+
+  html.design-studio .home-atelier-hero-svg .hero-pill-text {
+    fill: var(--brand-deep);
+  }
+
+  html.design-studio .home-atelier-hero-svg .hero-bar {
+    fill: color-mix(in srgb, var(--studio-border-strong) 85%, transparent);
+  }
+
+  html.design-studio .home-atelier-hero-svg .hero-bar-muted {
+    fill: var(--studio-border);
+  }
+
+  html.design-studio .home-atelier-hero-svg .hero-check-ring {
+    fill: var(--brand-soft);
+    stroke: var(--brand);
+    stroke-width: 1.25;
+  }
+
+  html.design-studio .home-atelier-hero-svg .hero-check-mark {
+    stroke: var(--brand-deep);
+  }
+
+  html.design-studio .home-atelier-hero-svg .hero-dot-empty {
+    fill: var(--studio-surface-soft);
+    stroke: var(--studio-border-strong);
+    stroke-width: 1.2;
+  }
+
+  html.design-studio .home-atelier-hero-svg .hero-chip-float {
+    fill: var(--studio-surface);
+    stroke: var(--atelier-accent-border);
+    stroke-width: 1.3;
+    filter: drop-shadow(0 3px 8px rgba(15, 23, 42, 0.07));
+  }
+
+  html.design-studio .home-atelier-hero-svg .hero-chip-dot {
+    fill: var(--brand);
+  }
+
+  html.design-studio .home-atelier-hero-svg .hero-chip-bar {
+    fill: var(--atelier-accent-border);
   }
 
   /* Panneau Options (#settingsPanel) & menus flottants */
@@ -209,12 +320,13 @@
 
   html.design-studio .test-sidebar-brand .brand-year {
     font-size: 0.67rem !important;
-    font-weight: 700 !important;
-    padding: 0.08rem 0.44rem !important;
-    border-radius: 999px !important;
-    background: var(--brand-soft) !important;
-    color: var(--brand-deep) !important;
-    border: 1px solid color-mix(in srgb, var(--brand) 28%, var(--studio-border)) !important;
+    font-weight: 650 !important;
+    padding: 0.1rem 0.44rem !important;
+    border-radius: 6px !important;
+    background: var(--studio-surface-soft) !important;
+    color: var(--studio-text-muted) !important;
+    border: none !important;
+    box-shadow: none !important;
     letter-spacing: 0.02em;
   }
 
@@ -284,48 +396,64 @@
     padding-top: 0 !important;
   }
 
-  html.design-studio #appSidebar :is(#btnSidebarDashboard, #btnSidebarGroupChoice, #btnNavGlobalReport),
-  html.design-studio #testSubjectNavigation button {
-    border-radius: 8px !important;
+  /* Navigation latérale plate et épurée — ZÉRO capsule 999px ni ombre 3D (bat les règles haute spécificité de test.css) */
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) #appSidebar :is(#btnSidebarDashboard, #btnSidebarGroupChoice, #btnNavGlobalReport),
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) #appSidebar #testSubjectNavigation button,
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) #appSidebar #subjectSubTabsContainer button {
+    border-radius: var(--atelier-r-btn, 10px) !important;
     border: 1px solid transparent !important;
     background: transparent !important;
     color: var(--atelier-ink-soft) !important;
     font-weight: 550 !important;
     box-shadow: none !important;
+    transform: none !important;
     transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease !important;
   }
 
-  html.design-studio #appSidebar #btnNavGlobalReport {
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) #appSidebar #btnNavGlobalReport {
     border-color: var(--studio-border) !important;
     background: var(--studio-surface) !important;
     color: var(--studio-text) !important;
     font-weight: 600 !important;
-    min-height: 32px !important;
+    min-height: 33px !important;
+    box-shadow: var(--atelier-shadow-xs) !important;
   }
 
-  html.design-studio #appSidebar :is(#btnSidebarDashboard, #btnSidebarGroupChoice, #btnNavGlobalReport):hover,
-  html.design-studio #testSubjectNavigation button:hover {
-    background: var(--studio-surface) !important;
-    border-color: var(--studio-border-strong) !important;
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) #appSidebar :is(#btnSidebarDashboard, #btnSidebarGroupChoice, #btnNavGlobalReport):hover,
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) #appSidebar #testSubjectNavigation button:hover,
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) #appSidebar #subjectSubTabsContainer button:hover {
+    background: rgba(15, 23, 42, 0.045) !important;
+    border-color: transparent !important;
     color: var(--studio-text) !important;
-  }
-
-  html.design-studio #appSidebar :is(#btnSidebarDashboard, #btnNavGlobalReport)[aria-pressed="true"],
-  html.design-studio #appSidebar :is(#btnSidebarDashboard, #btnNavGlobalReport).is-active,
-  html.design-studio #testSubjectNavigation button[aria-pressed="true"],
-  html.design-studio #testSubjectNavigation button.is-active {
-    background: var(--brand-soft) !important;
-    color: var(--brand-deep) !important;
-    border-color: color-mix(in srgb, var(--brand) 48%, var(--studio-border)) !important;
-    font-weight: 700 !important;
     box-shadow: none !important;
   }
 
-  html.design-studio #appSidebar #btnSidebarGroupChoice {
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) #appSidebar :is(#btnSidebarDashboard, #btnNavGlobalReport):is([aria-pressed="true"], .is-active),
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) #appSidebar #testSubjectNavigation button:is([aria-pressed="true"], .is-active, [aria-expanded="true"]),
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) #appSidebar #subjectSubTabsContainer button:is([aria-pressed="true"], .is-active) {
+    background: var(--brand-soft) !important;
+    color: var(--brand-deep) !important;
+    border-color: transparent !important;
+    border-radius: var(--atelier-r-btn, 10px) !important;
+    font-weight: 700 !important;
+    box-shadow: inset 3px 0 0 var(--brand) !important;
+  }
+
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) #appSidebar #btnSidebarGroupChoice {
     background: var(--studio-surface) !important;
     border: 1px solid var(--studio-border) !important;
     color: var(--studio-text) !important;
     font-weight: 600 !important;
+    box-shadow: var(--atelier-shadow-xs) !important;
+  }
+
+  /* Compteur statique sidebar (non cliquable, sans bordure de bouton) */
+  html.design-studio #appSidebar #sidebarDashboardBadge {
+    border: none !important;
+    background: var(--brand-soft) !important;
+    color: var(--brand-deep) !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
   }
 
   html.design-studio #testSubjectNavigation svg.subject-icon,
@@ -1881,6 +2009,441 @@
     border-color: var(--brand) !important;
     color: var(--brand-deep) !important;
     background: var(--brand-soft) !important;
+  }
+
+  /* --------------------------------------------------------------------------
+     14. SYSTÈME UNIFIÉ « ATELIER DOUX » (BOUTONS, CLIQUABLES, MODALES & FIT)
+         - 1 seul rayon unifié (10px boutons / 14px cartes / 11px pistes)
+         - Zéro capsule 999px sur les boutons, zéro ombre 3D, zéro bloc plein foncé
+         - Hiérarchie stricte à 5 niveaux + garantie anti-débordement/écrasement
+     -------------------------------------------------------------------------- */
+
+  /* Cartes & modales : rayon 14px doux + micro-ombre papier */
+  html.design-studio :is(
+    #gradebookFrame,
+    .studio-hero-card,
+    .qo-student-nav-card,
+    #observationPrintGrid,
+    #qoQuickMatrixWrap,
+    #qoSidePanel,
+    .student-manager-card,
+    .global-report-toolbar,
+    .gr-card,
+    .dash-panel,
+    .home-main-card,
+    #homeUpdatesCard,
+    #modalUnsavedObservation > div,
+    #modalAddAssignment > div,
+    #modalGroup > div,
+    #modalDeleteAssignmentConfirm > div,
+    #modalDeleteLinked > div,
+    #modalTargetLevels > div,
+    .cb-dialog
+  ) {
+    border-radius: var(--atelier-r-card, 14px) !important;
+    box-shadow: var(--atelier-shadow-sm) !important;
+  }
+
+  /* Garantie universelle : le texte ne s'écrase jamais dans un bouton ou un segment */
+  html.design-studio :is(
+    #viewQuickObs #qoModeSegment button,
+    #viewQuickObs .qo-student-view-toggle button,
+    #viewGlobalReport .gr-student-sort-toggle button,
+    #viewGlobalReport .gr-student-view-toggle button,
+    #viewGlobalReport .gr-nav-btn,
+    #modalUnsavedObservation button,
+    #modalGroup button,
+    #modalCommentBank button,
+    #homePortal .home-btn,
+    #homePortal .home-pill-btn
+  ) {
+    white-space: nowrap !important;
+    line-height: 1.2 !important;
+    box-sizing: border-box !important;
+  }
+
+  /* A. Page d'accueil — boutons 10px (fini les pilules 999px) + bandeau Mise à jour sobre (fini l'arc-en-ciel) */
+  html.design-studio #homePortal :is(.home-pill-btn, .home-demo-pill-btn, .home-btn) {
+    border-radius: var(--atelier-r-btn, 10px) !important;
+    min-height: 40px !important;
+    padding: 0 18px !important;
+    box-shadow: var(--atelier-shadow-xs) !important;
+  }
+
+  html.design-studio #homePortal .home-pill-btn--secondary,
+  html.design-studio #homePortal .home-demo-pill-btn {
+    background: var(--studio-surface) !important;
+    border: 1px solid var(--studio-border-strong) !important;
+    color: var(--studio-text) !important;
+    font-weight: 600 !important;
+  }
+
+  html.design-studio #homePortal .home-pill-btn--secondary:hover,
+  html.design-studio #homePortal .home-demo-pill-btn:hover {
+    background: var(--studio-surface-soft) !important;
+    border-color: var(--atelier-accent-border) !important;
+    color: var(--brand-deep) !important;
+  }
+
+  html.design-studio #homePortal #homeUpdatesCard {
+    background: var(--studio-surface) !important;
+    border: 1px solid var(--studio-border) !important;
+    border-radius: var(--atelier-r-card, 14px) !important;
+    box-shadow: var(--atelier-shadow-xs) !important;
+    overflow: hidden;
+  }
+
+  html.design-studio #homePortal #homeUpdatesToggle {
+    background: var(--studio-surface) !important;
+    background-image: none !important;
+    border: none !important;
+    border-radius: var(--atelier-r-card, 14px) !important;
+    box-shadow: none !important;
+    color: var(--studio-text) !important;
+  }
+
+  html.design-studio #homePortal #homeUpdatesToggle:hover {
+    background: var(--studio-surface-soft) !important;
+  }
+
+  /* B. Badges STATIQUES clairement non cliquables (sans bordure de bouton ni ombre) */
+  html.design-studio :is(
+    .gr-pia-pill,
+    .gr-group-pill,
+    .gr-quick-stat,
+    .home-status-pill,
+    .home-updates-badge,
+    .home-updates-date,
+    .home-year-pill,
+    .home-coming-soon-label
+  ) {
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 7px !important;
+    background: var(--studio-surface-soft) !important;
+    color: var(--atelier-ink-soft) !important;
+    font-weight: 600 !important;
+  }
+
+  html.design-studio :is(.gr-pia-pill, .home-updates-badge, .home-year-pill) {
+    background: var(--brand-soft) !important;
+    color: var(--brand-deep) !important;
+  }
+
+  /* C. Modale « Trace non enregistrée au carnet » : 1 seule ligne, hiérarchie nette */
+  html.design-studio #modalUnsavedObservation > div {
+    max-width: 540px !important;
+    width: 100% !important;
+    background: var(--studio-surface) !important;
+    border: 1px solid var(--studio-border-strong) !important;
+  }
+
+  html.design-studio #modalUnsavedObservation > div > div:last-child {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
+    padding-top: 12px !important;
+    margin-top: 8px !important;
+    border-top: 1px solid var(--studio-border) !important;
+  }
+
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) #modalUnsavedObservation #btnLeaveObservation {
+    margin-right: auto !important;
+    border-radius: var(--atelier-r-btn, 10px) !important;
+    min-height: 34px !important;
+    padding: 0 12px !important;
+    background: #fff5f5 !important;
+    border: 1px solid #f0b4b4 !important;
+    color: #b42318 !important;
+    box-shadow: none !important;
+    font-weight: 600 !important;
+  }
+
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) #modalUnsavedObservation #btnLeaveObservation:hover {
+    background: #fee2e2 !important;
+    border-color: #dc2626 !important;
+  }
+
+  html.design-studio #btnStayOnObservation {
+    border-radius: var(--atelier-r-btn, 10px) !important;
+    min-height: 34px !important;
+    padding: 0 12px !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: var(--studio-text-muted) !important;
+    box-shadow: none !important;
+    font-weight: 600 !important;
+  }
+
+  html.design-studio #btnStayOnObservation:hover {
+    background: var(--studio-surface-soft) !important;
+    color: var(--studio-text) !important;
+  }
+
+  html.design-studio #btnCommitAndLeaveObservation {
+    border-radius: var(--atelier-r-btn, 10px) !important;
+    min-height: 34px !important;
+    padding: 0 14px !important;
+    background: var(--brand-soft) !important;
+    border: 1.5px solid var(--atelier-accent-border, var(--brand)) !important;
+    color: var(--brand-deep) !important;
+    box-shadow: var(--atelier-shadow-xs) !important;
+    font-weight: 700 !important;
+  }
+
+  html.design-studio #btnCommitAndLeaveObservation:hover {
+    background: color-mix(in srgb, var(--brand) 16%, var(--studio-surface)) !important;
+    border-color: var(--brand) !important;
+  }
+
+  /* D. Modale « Nouveau groupe » : Titulaire/Spécialiste en piste douce + Annuler fantôme + Enregistrer 10px */
+  html.design-studio #modalGroup .group-role-toggle,
+  html.design-studio #modalGroup [role="radiogroup"] {
+    border-radius: var(--atelier-r-seg, 11px) !important;
+    background: var(--studio-surface-soft) !important;
+    border: 1px solid var(--studio-border) !important;
+    padding: 3px !important;
+  }
+
+  html.design-studio #modalGroup #btnGroupCancel {
+    border-radius: var(--atelier-r-btn, 10px) !important;
+    min-height: 34px !important;
+    padding: 0 13px !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: var(--studio-text-muted) !important;
+    box-shadow: none !important;
+  }
+
+  html.design-studio #modalGroup #btnGroupCancel:hover {
+    background: var(--studio-surface-soft) !important;
+    color: var(--studio-text) !important;
+  }
+
+  html.design-studio #modalGroup #btnGroupSave {
+    border-radius: var(--atelier-r-btn, 10px) !important;
+    min-height: 34px !important;
+    padding: 0 16px !important;
+    box-shadow: var(--atelier-shadow-xs) !important;
+  }
+
+  /* E. Modale « Commentaires au bulletin » : onglets soulignés (fini les pilules 999px) + zéro bloc foncé sur Remplacer */
+  html.design-studio #modalCommentBank .cb-category-tabs {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 2px !important;
+    border-bottom: 1px solid var(--studio-border) !important;
+    padding-bottom: 0 !important;
+  }
+
+  html.design-studio #modalCommentBank .cb-category-tab {
+    position: relative !important;
+    border: 0 !important;
+    border-bottom: 2px solid transparent !important;
+    border-radius: 8px 8px 0 0 !important;
+    background: transparent !important;
+    color: var(--studio-text-muted) !important;
+    padding: 7px 11px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+  }
+
+  html.design-studio #modalCommentBank .cb-category-tab:hover {
+    background: var(--studio-surface-soft) !important;
+    color: var(--studio-text) !important;
+  }
+
+  html.design-studio #modalCommentBank .cb-category-tab.is-active {
+    background: transparent !important;
+    color: var(--brand-deep) !important;
+    border-bottom-color: var(--brand) !important;
+    font-weight: 700 !important;
+  }
+
+  html.design-studio #modalCommentBank .cb-action {
+    border-radius: var(--atelier-r-btn, 10px) !important;
+    min-height: 32px !important;
+    padding: 0 12px !important;
+    background: var(--studio-surface) !important;
+    border: 1px solid var(--studio-border-strong) !important;
+    color: var(--studio-text) !important;
+    box-shadow: var(--atelier-shadow-xs) !important;
+    font-weight: 600 !important;
+  }
+
+  html.design-studio #modalCommentBank .cb-action:hover {
+    background: var(--studio-surface-soft) !important;
+    border-color: var(--atelier-accent-border) !important;
+    color: var(--brand-deep) !important;
+  }
+
+  html.design-studio #modalCommentBank #btnCbSave,
+  html.design-studio #modalCommentBank #cbInlineConfirmBar button:first-of-type {
+    background: var(--brand-soft) !important;
+    border: 1.5px solid var(--atelier-accent-border, var(--brand)) !important;
+    color: var(--brand-deep) !important;
+    font-weight: 700 !important;
+    border-radius: var(--atelier-r-btn, 10px) !important;
+    box-shadow: var(--atelier-shadow-xs) !important;
+  }
+
+  html.design-studio #modalCommentBank #btnCbCancel,
+  html.design-studio #modalCommentBank #btnCbClear,
+  html.design-studio #modalCommentBank #cbInlineConfirmBar button:last-of-type {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: var(--studio-text-muted) !important;
+    box-shadow: none !important;
+  }
+
+  html.design-studio #modalCommentBank #btnCbCancel:hover,
+  html.design-studio #modalCommentBank #btnCbClear:hover,
+  html.design-studio #modalCommentBank #cbInlineConfirmBar button:last-of-type:hover {
+    background: var(--studio-surface-soft) !important;
+    color: var(--studio-text) !important;
+  }
+
+  /* F. Contrôles segmentés unifiés partout (Grille d'appréciation / Pondérée, Par élève / Tableau, Prénom / Nom) */
+  html.design-studio #viewQuickObs #qoModeSegment {
+    display: inline-flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 4px !important;
+    padding: 3px !important;
+    background: var(--studio-surface-soft) !important;
+    border: 1px solid var(--studio-border) !important;
+    border-radius: var(--atelier-r-seg, 11px) !important;
+  }
+
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs #qoModeSegment > button:not(.hidden) {
+    min-height: 30px !important;
+    height: auto !important;
+    padding: 5px 12px !important;
+    border-radius: var(--atelier-r-seg-item, 8px) !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    color: var(--studio-text-muted) !important;
+    box-shadow: none !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    transform: none !important;
+    white-space: nowrap !important;
+  }
+
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs #qoModeSegment > button:not(.hidden):hover {
+    color: var(--studio-text) !important;
+    background: rgba(15, 23, 42, 0.04) !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs #qoModeSegment > button[aria-pressed="true"]:not(.hidden) {
+    background: var(--studio-surface) !important;
+    border-color: var(--studio-border) !important;
+    color: var(--brand-deep) !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08) !important;
+    font-weight: 700 !important;
+  }
+
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs #qoModeSegment #btnOpenCustomRubric:not(.hidden) {
+    border: 1px dashed var(--studio-border-strong) !important;
+    background: transparent !important;
+    color: var(--studio-text-muted) !important;
+  }
+
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs #qoModeSegment #btnOpenCustomRubric:not(.hidden):hover {
+    border-color: var(--brand) !important;
+    color: var(--brand-deep) !important;
+    background: var(--brand-soft) !important;
+  }
+
+  /* Pistes segmentées Par élève / Tableau, Prénom / Nom, Un élève / Tous les élèves */
+  html.design-studio :is(.qo-student-view-toggle, .gr-student-sort-toggle, .gr-student-view-toggle, .cb-gender-seg) {
+    background: var(--studio-surface-soft) !important;
+    border: 1px solid var(--studio-border) !important;
+    border-radius: var(--atelier-r-seg, 11px) !important;
+    padding: 3px !important;
+    gap: 2px !important;
+  }
+
+  html.design-studio :is(.qo-student-view-toggle, .gr-student-sort-toggle, .gr-student-view-toggle, .cb-gender-seg) > button {
+    border-radius: var(--atelier-r-seg-item, 8px) !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    color: var(--studio-text-muted) !important;
+    min-height: 28px !important;
+    padding: 0 10px !important;
+    box-shadow: none !important;
+    white-space: nowrap !important;
+  }
+
+  html.design-studio :is(.qo-student-view-toggle, .gr-student-sort-toggle, .gr-student-view-toggle, .cb-gender-seg) > button:is(.is-active, [aria-pressed="true"]) {
+    background: var(--studio-surface) !important;
+    border-color: var(--studio-border) !important;
+    color: var(--brand-deep) !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.07) !important;
+    font-weight: 700 !important;
+  }
+
+  /* Colonne d'élèves à gauche dans Évaluation observable : sélection douce sans contour noir épais */
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs #qoStudentGrid .qo-student-btn {
+    border-radius: var(--atelier-r-btn, 10px) !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs #qoStudentGrid .qo-student-btn:hover {
+    background: var(--studio-surface-soft) !important;
+    border-color: var(--studio-border) !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) #viewQuickObs #qoStudentGrid .qo-student-btn:is(.is-selected, [aria-pressed="true"]) {
+    background: var(--brand-soft) !important;
+    border-color: var(--atelier-accent-border, var(--brand)) !important;
+    color: var(--brand-deep) !important;
+    box-shadow: inset 3px 0 0 var(--brand) !important;
+  }
+
+  /* Harmonisation générale du rayon 10px sur les boutons d'action (Précédent, Suivant, Retour, etc.) */
+  html.design-studio :is(
+    #btnQoPrevStudent,
+    #btnQoNextStudent,
+    #btnBaremePrevStudent,
+    #btnBaremeNextStudent,
+    #btnBackToGradebookFromTrace,
+    #btnBackToGradebookFromBareme,
+    #btnClearCurrentStudentObs,
+    #btnCommitObsSessionToGradebook,
+    #btnNewEvaluation,
+    #btnWeightMode,
+    #btnGrPrintStudentSheet,
+    #btnGrCopyComment,
+    .gr-nav-btn
+  ) {
+    border-radius: var(--atelier-r-btn, 10px) !important;
+  }
+
+  /* Accent border utilisé pour les CTA primaires (les 6 palettes ressortent nettement !) */
+  html.design-studio:is(.theme-dark, :not(.theme-dark)) :is(
+    #homePortal .home-pill-btn--primary,
+    #btnNewEvaluation,
+    #btnCommitObsSessionToGradebook,
+    #btnCommitAndLeaveObservation,
+    #btnGroupSave,
+    #btnCbSave,
+    #btnConfirmAddAssignment,
+    #btnApplyBaremeToFinal,
+    .print-dialog-primary,
+    .backup-dialog-primary
+  ):not(.hidden) {
+    border-color: var(--atelier-accent-border, var(--brand)) !important;
   }
 
 }

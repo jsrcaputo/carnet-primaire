@@ -186,22 +186,33 @@
           .forEach(prop => root.style.removeProperty(prop));
         return;
       }
-      // Thème clair : fond blanc épuré très net avec accent ardoise sobre (zéro voile saturé)
-      const isDefaultSlate = hex.trim().toLowerCase() === DEFAULT_ACCENT_COLOR;
-      const lightBrandL = (h >= 42 && h <= 175) ? clamp(l, 28, 37) : clamp(l, 30, 42);
-      const brand = isDefaultSlate ? '#3b5866' : hslToHex(h, clamp(s, 22, 56), lightBrandL);
-      const brandDeep = isDefaultSlate ? '#243a45' : hslToHex(h, isNeutral ? s : clamp(s, 26, 62), clamp(lightBrandL - 10, 18, 27));
-      const brandSoft = isDefaultSlate ? '#eef3f6' : hslToHex(h, isNeutral ? Math.min(s, 10) : clamp(Math.round(s * 0.52), 18, 42), 94);
-      const accent = isDefaultSlate ? '#2f4956' : hslToHex(compHue, isNeutral ? s : clamp(s, 22, 54), 38);
+      // Thème clair : fond blanc épuré très net + 6 palettes distinctes calibrées à la main
+      const CURATED_PALETTES = {
+        '#3b5866': { brand: '#3b5866', deep: '#1f3640', soft: '#eaf1f5', border: '#7b99a8', accent: '#2e4b59' }, // Ardoise
+        '#1f7a58': { brand: '#1f7a58', deep: '#114d37', soft: '#e4f5ee', border: '#5bb291', accent: '#186347' }, // Sauge
+        '#2264ab': { brand: '#2264ab', deep: '#133d6e', soft: '#e7f1fc', border: '#669cd9', accent: '#1b508a' }, // Encre
+        '#c44927': { brand: '#c44927', deep: '#802b13', soft: '#fdefea', border: '#e2886d', accent: '#a33a1d' }, // Terracotta
+        '#7d3ca3': { brand: '#7d3ca3', deep: '#4f226b', soft: '#f4ebfa', border: '#b67ed6', accent: '#642d85' }, // Prune
+        '#2c333b': { brand: '#2c333b', deep: '#14181d', soft: '#eff1f4', border: '#87919d', accent: '#1f252b' }  // Graphite
+      };
+      const cleanHex = hex.trim().toLowerCase();
+      const preset = CURATED_PALETTES[cleanHex];
+      const lightBrandL = (h >= 42 && h <= 175) ? clamp(l, 28, 38) : clamp(l, 32, 46);
+      const brand = preset ? preset.brand : hslToHex(h, clamp(s, 26, 68), lightBrandL);
+      const brandDeep = preset ? preset.deep : hslToHex(h, isNeutral ? s : clamp(s, 30, 72), clamp(lightBrandL - 12, 18, 28));
+      const brandSoft = preset ? preset.soft : hslToHex(h, isNeutral ? Math.min(s, 10) : clamp(Math.round(s * 0.65), 24, 58), 94);
+      const brandBorder = preset ? preset.border : hslToHex(h, isNeutral ? Math.min(s, 14) : clamp(Math.round(s * 0.68), 26, 62), 62);
+      const accent = preset ? preset.accent : hslToHex(compHue, isNeutral ? s : clamp(s, 26, 60), 38);
       const mistA = hslToHex(h, Math.min(sMist, 26), 66);
       const mistB = hslToHex(compHue, Math.min(sMist, 22), 70);
-      const bgHex = '#f9fafb';
-      const sideTopHex = '#f5f7f9';
-      const sideBotHex = '#f1f4f7';
-      const sideBorderHex = '#e2e6ec';
+      const bgHex = '#fafbfc';
+      const sideTopHex = '#f6f8fa';
+      const sideBotHex = '#f2f5f8';
+      const sideBorderHex = '#e4e8ef';
       root.style.setProperty('--brand', brand);
       root.style.setProperty('--brand-deep', brandDeep);
       root.style.setProperty('--brand-soft', brandSoft);
+      root.style.setProperty('--atelier-accent-border', brandBorder);
       root.style.setProperty('--accent', accent);
       root.style.setProperty('--mist-a', mistA);
       root.style.setProperty('--mist-b', mistB);
@@ -214,7 +225,7 @@
       root.style.setProperty('--sidebar-bg-bottom', sideBotHex);
       root.style.setProperty('--sidebar-border', sideBorderHex);
       root.style.setProperty('--sidebar-brand-border', sideBorderHex);
-      root.style.setProperty('--studio-shadow-sm', '0 1px 2px rgba(15, 23, 42, .04)');
+      root.style.setProperty('--studio-shadow-sm', '0 1px 2px rgba(15, 23, 42, .05)');
       root.style.setProperty('--studio-shadow-md', '0 8px 20px -10px rgba(15, 23, 42, .10), 0 2px 6px -3px rgba(15, 23, 42, .05)');
     }
     const PERSONAL_DEVICE_DRAFT_KEY = 'carnet_notes_personal_draft_v1';
