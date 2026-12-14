@@ -496,7 +496,7 @@ function setIlssGradebookChrome(isIlss) {
   if (!isIlss && ilssLegendPopover) ilssLegendPopover.classList.add('hidden');
   const countMetric = document.getElementById('kpiAssignmentCount');
   const countLabel = countMetric && countMetric.previousElementSibling;
-  if (countLabel) countLabel.textContent = isIlss ? 'Évaluations consignées' : 'Travaux et traces observables';
+  if (countLabel) countLabel.textContent = isIlss ? 'Nombre d’évals :' : 'Nombre d’évals :';
 }
 
 function renderIlssGradebookView(subject) {
@@ -686,11 +686,13 @@ function renderIlssGradebookView(subject) {
     tdStudent.appendChild(studentName);
     if (!showGradeGroupLabels) {
       const studentMeta = document.createElement('div');
-      studentMeta.className = 'gb-student-meta text-[10px] text-indigo-700 leading-tight mt-0.5 flex flex-wrap items-center gap-1';
-      const cycle = getStudentCycle(gradeLevel);
-      studentMeta.textContent = cycle
-        ? `${GRADE_LEVEL_LABELS[gradeLevel]} • ${CYCLE_LABELS[cycle]}`
-        : 'Niveau à choisir';
+      studentMeta.className = 'gb-student-meta text-[10px] leading-tight flex flex-wrap items-center gap-1';
+      const shortLbl = gradeLevel === 'P' ? 'Présco' : gradeLevel === '1' ? '1re' : (['2', '3', '4', '5', '6'].includes(String(gradeLevel)) ? `${gradeLevel}e` : '');
+      const pill = document.createElement('span');
+      pill.className = 'gb-level-pill';
+      pill.textContent = shortLbl || 'Niveau à choisir';
+      if (GRADE_LEVEL_LABELS[gradeLevel]) pill.title = GRADE_LEVEL_LABELS[gradeLevel];
+      studentMeta.appendChild(pill);
       tdStudent.appendChild(studentMeta);
     }
     tr.appendChild(tdStudent);

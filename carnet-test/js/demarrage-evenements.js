@@ -2354,7 +2354,7 @@
         closeTopbarMoreMenu();
         backupHelpDialog.showModal();
       };
-      document.getElementById('btnBackupHelp').addEventListener('click', openBackupHelp);
+      document.getElementById('btnBackupHelp')?.addEventListener('click', openBackupHelp);
       document.getElementById('btnTopbarBackupHelp')?.addEventListener('click', openBackupHelp);
       document.getElementById('btnSettingsBackupHelp')?.addEventListener('click', openBackupHelp);
       document.getElementById('btnClearPersonalDraft')?.addEventListener('click', () => {
@@ -2518,9 +2518,12 @@
       };
       settingsBtn.addEventListener('click', e => {
         e.stopPropagation();
+        closeTopbarMoreMenu();
         const open = settingsPanel.classList.toggle('hidden') === false;
         settingsBtn.setAttribute('aria-expanded', String(open));
       });
+      document.getElementById('btnFullscreen')?.addEventListener('click', () => closeSettingsPanel());
+      document.getElementById('btnCloseCarnet')?.addEventListener('click', () => closeSettingsPanel());
       document.addEventListener('click', e => {
         if (!settingsPanel.contains(e.target) && e.target !== settingsBtn && !settingsBtn.contains(e.target)) closeSettingsPanel();
         if (topbarMoreMenu && topbarMoreBtn && !topbarMoreMenu.contains(e.target) && e.target !== topbarMoreBtn && !topbarMoreBtn.contains(e.target)) closeTopbarMoreMenu();

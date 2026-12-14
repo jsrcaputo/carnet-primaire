@@ -61,7 +61,7 @@
       if (avgMetricEl) avgMetricEl.classList.toggle('hidden', isPresco);
       const kpiCountEl = document.getElementById('kpiAssignmentCount');
       const countLblEl = kpiCountEl && kpiCountEl.previousElementSibling;
-      if (countLblEl) countLblEl.textContent = isPresco ? 'Traces observables' : 'Travaux et traces observables';
+      if (countLblEl) countLblEl.textContent = isPresco ? 'Nombre de traces :' : 'Nombre d’évals :';
 
       const displaySub = getSubjectContextDisplay(sub);
       const subjectTitle = isPresco
@@ -117,10 +117,11 @@
             { label: 'Note finale', sub: 'Modifiable', minW: 'min-w-[116px]', width: 116, colClass: 'gb-col-final' },
             { label: isGradingCompact ? 'Comm.' : 'Commentaires au bulletin', sub: isGradingCompact ? 'Banque' : 'Rédaction ou banque de choix', minW: '', width: isGradingCompact ? 68 : 300, colClass: 'gb-col-comment' }
           ];
-      const asgColWidth = 148;
+      const asgColWidth = 176;
       const extraColsWidth = extraHeaders.reduce((sum, eh) => sum + eh.width, 0);
       const gradebookTable = scrollContainerEl.querySelector('table');
-      gradebookTable.style.width = `calc(var(--gradebook-student-width) + ${extraColsWidth + visibleAssignments.length * asgColWidth}px)`;
+      gradebookTable.style.minWidth = `calc(var(--gradebook-student-width) + ${extraColsWidth + visibleAssignments.length * asgColWidth}px)`;
+      gradebookTable.style.width = '100%';
       const gbFrameEl = document.getElementById('gradebookFrame');
       if (gbFrameEl) {
         gbFrameEl.classList.toggle('is-grading-compact', isGradingCompact);
@@ -701,29 +702,30 @@
         studentName.className = 'gb-student-name font-bold text-slate-900';
         studentName.textContent = st.name;
         const studentLevel = document.createElement('div');
-        studentLevel.className = 'gb-student-meta text-[10px] text-indigo-700 leading-tight mt-0.5 flex flex-wrap items-center gap-1';
+        studentLevel.className = 'gb-student-meta text-[10px] leading-tight flex flex-wrap items-center gap-1';
         const effLevel = getEffectiveGradeLevel(st, sub);
         const isMod = isSubjectModifiedForStudent(st, sub);
         const studentCycle = getStudentCycle(effLevel);
+        const shortLevelLabel = (lvl) => {
+          if (lvl === 'P') return 'Présco';
+          if (lvl === '1') return '1re';
+          if (['2', '3', '4', '5', '6'].includes(String(lvl))) return `${lvl}e`;
+          return '';
+        };
         if (!showGradeGroupLabels) {
           const levelSpan = document.createElement('span');
-          if (studentCycle === 'P') {
-            const activeGrp = (appState.groups || []).find(g => g.id === appState.activeGroupId);
-            const variantLbl = activeGrp && activeGrp.prescoVariant && typeof PRESCHOOL_VARIANT_LABELS !== 'undefined'
-              ? PRESCHOOL_VARIANT_LABELS[activeGrp.prescoVariant]
-              : 'Préscolaire';
-            levelSpan.textContent = variantLbl || 'Préscolaire';
-          } else {
-            levelSpan.textContent = studentCycle
-              ? `${GRADE_LEVEL_LABELS[st.gradeLevel] || GRADE_LEVEL_LABELS[effLevel]} • ${CYCLE_LABELS[studentCycle]}`
-              : 'Niveau à choisir';
+          levelSpan.className = 'gb-level-pill';
+          const shortLbl = shortLevelLabel(st.gradeLevel || effLevel);
+          levelSpan.textContent = shortLbl || 'Niveau à choisir';
+          if (GRADE_LEVEL_LABELS[st.gradeLevel || effLevel]) {
+            levelSpan.title = GRADE_LEVEL_LABELS[st.gradeLevel || effLevel];
           }
           studentLevel.appendChild(levelSpan);
         }
         if (isMod) {
           const modBadge = document.createElement('span');
           modBadge.className = 'px-1.5 py-0.2 rounded bg-amber-100 text-amber-900 border border-amber-300 font-extrabold text-[9px] tracking-tight';
-          modBadge.textContent = `MOD. · ${GRADE_LEVEL_LABELS[effLevel]}`;
+          modBadge.textContent = `MOD. · ${shortLevelLabel(effLevel) || GRADE_LEVEL_LABELS[effLevel]}`;
           modBadge.title = `Bulletin modifié dans cette matière : évalué selon les attentes de ${GRADE_LEVEL_LABELS[effLevel]} (élève inscrit en ${GRADE_LEVEL_LABELS[st.gradeLevel] || 'autre niveau'})`;
           studentLevel.appendChild(modBadge);
         }

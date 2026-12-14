@@ -1330,12 +1330,8 @@
       const pendingActionable = pendingStatuses.filter(p => p.code !== 'JUST');
       const pendingJustified = pendingStatuses.filter(p => p.code === 'JUST');
       const quickSummaryBadges = [];
-      if (populatedSubjects.length > 0) {
-        if (isPrescoStudent) {
-          quickSummaryBadges.push(`<span class="gr-quick-stat">${populatedSubjects.length} domaine${populatedSubjects.length > 1 ? 's' : ''} observé${populatedSubjects.length > 1 ? 's' : ''}</span>`);
-        } else {
-          quickSummaryBadges.push(`<span class="gr-quick-stat">${populatedSubjects.length} matière${populatedSubjects.length > 1 ? 's' : ''} évaluée${populatedSubjects.length > 1 ? 's' : ''}</span>`);
-        }
+      if (isPrescoStudent && populatedSubjects.length > 0) {
+        quickSummaryBadges.push(`<span class="gr-quick-stat">${populatedSubjects.length} domaine${populatedSubjects.length > 1 ? 's' : ''} observé${populatedSubjects.length > 1 ? 's' : ''}</span>`);
       }
       if (!isPrescoStudent && pendingActionable.length > 0) {
         quickSummaryBadges.push(`<span class="gr-quick-stat is-warn">${pendingActionable.length} travail${pendingActionable.length > 1 ? 'aux' : ''} à récupérer</span>`);
@@ -1348,11 +1344,9 @@
         <!-- En-tête de portrait -->
         <div class="gr-card gr-identity-card">
           <div class="gr-identity-main min-w-0 flex-1">
-            <div class="gr-identity-eyebrow">Portrait annuel${groupNameText ? ` · ${escapeHtml(groupNameText)}` : ''} · 2026-2027</div>
             <div class="gr-identity-title-row">
               <h3 class="text-xl sm:text-2xl font-extrabold">${escapeHtml(st.name)}</h3>
-              <span class="gr-grade-meta">Niveau : <strong>${GRADE_LEVEL_LABELS[st.gradeLevel] || 'À choisir'}</strong>${studentCycle && studentCycle !== 'P' ? ` · ${escapeHtml(CYCLE_LABELS[studentCycle])}` : ''}</span>
-              <button type="button" id="btnGrEditProfile" class="gr-inline-action no-print" title="Modifier le niveau, le plan d’intervention ou le bulletin modifié">Profil →</button>
+              <span class="gr-grade-meta"><strong>${GRADE_LEVEL_LABELS[st.gradeLevel] || 'Niveau à choisir'}</strong></span>
             </div>
             ${(adaptationsHtml || quickSummaryBadges.length) ? `<div class="gr-adaptations-row" aria-label="Repères rapides et profil">${adaptationsHtml}${quickSummaryBadges.join('')}</div>` : ''}
           </div>

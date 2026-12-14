@@ -104,16 +104,16 @@
       }
     }
 
-    const DEFAULT_ACCENT_COLOR = '#1d4ed8';
+    const DEFAULT_ACCENT_COLOR = '#3b5866';
     const LEGACY_PALETTE_COLORS = {
-      ocean: '#1d4ed8',
-      foret: '#276749',
-      boreal: '#4338ca',
+      ocean: '#3b5866',
+      foret: '#2f6150',
+      boreal: '#3b5866',
       terracotta: '#b04332',
       prune: '#6b2f7a',
       ambre: '#a64d09',
       graphite: '#334155',
-      azur: '#0369a1'
+      azur: '#3b5866'
     };
     const VALID_PALETTES = ['ocean', 'foret', 'boreal', 'terracotta', 'prune', 'ambre', 'graphite'];
     const isValidHexColor = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value.trim());
@@ -186,22 +186,19 @@
           .forEach(prop => root.style.removeProperty(prop));
         return;
       }
-      // Thème clair : texte neutre net, surfaces propres légèrement vivifiées, accent franc et dégradés équilibrés
-      const lightBrandL = (h >= 42 && h <= 165) ? clamp(l, 32, 41) : clamp(l, 36, 47);
-      const brand = hslToHex(h, sBrand, lightBrandL);
-      const brandDeep = hslToHex(h, isNeutral ? s : clamp(sBrand + 6, 44, 82), clamp(lightBrandL - 13, 21, 30));
-      const brandSoft = hslToHex(h, isNeutral ? Math.min(s, 12) : clamp(sBrand + 6, 48, 86), 93);
-      const accent = hslToHex(compHue, isNeutral ? s : clamp(sBrand, 42, 78), 44);
-      const mistA = hslToHex(h, sMist, 58);
-      const mistB = hslToHex(compHue, isNeutral ? Math.min(s, 10) : clamp(sMist - 6, 42, 78), 64);
-      const bgSat = isNeutral ? Math.min(s, 8) : Math.min(26, Math.round(sBrand * 0.34));
-      const sideTopSat = isNeutral ? Math.min(s, 8) : Math.min(34, Math.round(sBrand * 0.44));
-      const sideBotSat = isNeutral ? Math.min(s, 10) : Math.min(38, Math.round(sBrand * 0.5));
-      const borderSat = isNeutral ? Math.min(s, 10) : Math.min(24, Math.round(sBrand * 0.32));
-      const bgHex = hslToHex(h, bgSat, 95.5);
-      const sideTopHex = hslToHex(h, sideTopSat, 97.4);
-      const sideBotHex = hslToHex(h, sideBotSat, 94.6);
-      const sideBorderHex = hslToHex(h, borderSat, 86.5);
+      // Thème clair : fond blanc épuré très net avec accent ardoise sobre (zéro voile saturé)
+      const isDefaultSlate = hex.trim().toLowerCase() === DEFAULT_ACCENT_COLOR;
+      const lightBrandL = (h >= 42 && h <= 175) ? clamp(l, 28, 37) : clamp(l, 30, 42);
+      const brand = isDefaultSlate ? '#3b5866' : hslToHex(h, clamp(s, 22, 56), lightBrandL);
+      const brandDeep = isDefaultSlate ? '#243a45' : hslToHex(h, isNeutral ? s : clamp(s, 26, 62), clamp(lightBrandL - 10, 18, 27));
+      const brandSoft = isDefaultSlate ? '#eef3f6' : hslToHex(h, isNeutral ? Math.min(s, 10) : clamp(Math.round(s * 0.52), 18, 42), 94);
+      const accent = isDefaultSlate ? '#2f4956' : hslToHex(compHue, isNeutral ? s : clamp(s, 22, 54), 38);
+      const mistA = hslToHex(h, Math.min(sMist, 26), 66);
+      const mistB = hslToHex(compHue, Math.min(sMist, 22), 70);
+      const bgHex = '#f9fafb';
+      const sideTopHex = '#f5f7f9';
+      const sideBotHex = '#f1f4f7';
+      const sideBorderHex = '#e2e6ec';
       root.style.setProperty('--brand', brand);
       root.style.setProperty('--brand-deep', brandDeep);
       root.style.setProperty('--brand-soft', brandSoft);
@@ -217,8 +214,8 @@
       root.style.setProperty('--sidebar-bg-bottom', sideBotHex);
       root.style.setProperty('--sidebar-border', sideBorderHex);
       root.style.setProperty('--sidebar-brand-border', sideBorderHex);
-      root.style.setProperty('--studio-shadow-sm', `0 2px 8px -2px color-mix(in srgb, ${brand} 9%, rgba(15, 23, 42, .05)), 0 1px 2px rgba(15, 23, 42, .04)`);
-      root.style.setProperty('--studio-shadow-md', `0 14px 32px -12px color-mix(in srgb, ${brand} 14%, rgba(15, 23, 42, .08)), 0 4px 12px -4px rgba(15, 23, 42, .05)`);
+      root.style.setProperty('--studio-shadow-sm', '0 1px 2px rgba(15, 23, 42, .04)');
+      root.style.setProperty('--studio-shadow-md', '0 8px 20px -10px rgba(15, 23, 42, .10), 0 2px 6px -3px rgba(15, 23, 42, .05)');
     }
     const PERSONAL_DEVICE_DRAFT_KEY = 'carnet_notes_personal_draft_v1';
     const prefs = {
@@ -233,7 +230,7 @@
       animations: true,
       summaryStudentListMode: 'auto',
       summaryStudentSort: 'lastName',
-      obsStudentListMode: 'single',
+      obsStudentListMode: 'grid',
       sidebarCollapsed: false,
       gradebookDensity: 'full',
       includeModifiedInAverage: false,
@@ -242,6 +239,7 @@
     try {
       const savedPrefs = JSON.parse(window.localStorage.getItem('carnet_notes_prefs_2026_v1') || 'null');
       if (savedPrefs && typeof savedPrefs === 'object') {
+        if (['light', 'dark'].includes(savedPrefs.theme)) prefs.theme = savedPrefs.theme;
         if (isValidHexColor(savedPrefs.accentColor)) prefs.accentColor = savedPrefs.accentColor.toLowerCase();
         else if (savedPrefs.palette && LEGACY_PALETTE_COLORS[savedPrefs.palette]) prefs.accentColor = LEGACY_PALETTE_COLORS[savedPrefs.palette];
         if (typeof savedPrefs.perTermAccent === 'boolean') prefs.perTermAccent = savedPrefs.perTermAccent;
@@ -257,9 +255,10 @@
         if (typeof savedPrefs.coloredColumns === 'boolean') prefs.coloredColumns = savedPrefs.coloredColumns;
         if (['select', 'grid', 'auto'].includes(savedPrefs.summaryStudentListMode)) prefs.summaryStudentListMode = savedPrefs.summaryStudentListMode;
         if (['firstName', 'lastName'].includes(savedPrefs.summaryStudentSort)) prefs.summaryStudentSort = savedPrefs.summaryStudentSort;
-        if (['single', 'grid', 'table'].includes(savedPrefs.obsStudentListMode)) prefs.obsStudentListMode = savedPrefs.obsStudentListMode;
+        if (['grid', 'table'].includes(savedPrefs.obsStudentListMode)) prefs.obsStudentListMode = savedPrefs.obsStudentListMode;
+        else if (savedPrefs.obsStudentListMode === 'single') prefs.obsStudentListMode = 'grid';
         if (typeof savedPrefs.sidebarCollapsed === 'boolean') prefs.sidebarCollapsed = savedPrefs.sidebarCollapsed;
-        if (['full', 'grading'].includes(savedPrefs.gradebookDensity)) prefs.gradebookDensity = savedPrefs.gradebookDensity;
+        prefs.gradebookDensity = 'full';
         if (typeof savedPrefs.includeModifiedInAverage === 'boolean') prefs.includeModifiedInAverage = savedPrefs.includeModifiedInAverage;
         if (typeof savedPrefs.personalDeviceDraft === 'boolean') prefs.personalDeviceDraft = savedPrefs.personalDeviceDraft;
       }
@@ -412,7 +411,8 @@
         btn.setAttribute('aria-pressed', String(isActive));
       });
       document.querySelectorAll('[data-qo-student-view]').forEach(btn => {
-        const isActive = btn.getAttribute('data-qo-student-view') === (prefs.obsStudentListMode || 'single');
+        const activeMode = prefs.obsStudentListMode === 'table' ? 'table' : 'grid';
+        const isActive = btn.getAttribute('data-qo-student-view') === activeMode;
         btn.classList.toggle('is-active', isActive);
         btn.setAttribute('aria-pressed', String(isActive));
       });
@@ -420,9 +420,13 @@
       const collapseBtn = document.getElementById('btnToggleSidebarCollapse');
       if (collapseBtn) {
         const collapsed = Boolean(prefs.sidebarCollapsed);
+        collapseBtn.classList.toggle('is-collapsed', collapsed);
         collapseBtn.setAttribute('aria-pressed', String(collapsed));
         collapseBtn.setAttribute('aria-label', collapsed ? 'Afficher le menu latéral' : 'Replier le menu latéral');
         collapseBtn.title = collapsed ? 'Afficher le menu latéral' : 'Replier le menu latéral pour gagner de la largeur';
+        collapseBtn.innerHTML = collapsed
+          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d="m13 9 3 3-3 3"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d="m16 9-3 3 3 3"/></svg>';
       }
       document.querySelectorAll('[data-gb-density]').forEach(btn => {
         const active = btn.getAttribute('data-gb-density') === (prefs.gradebookDensity || 'full');
@@ -603,11 +607,7 @@
         const changedView = appState.activeView !== viewId;
         const previousSubjectId = appState.activeSubjectId;
         const previousTerm = appState.activeTerm;
-        const flashStudentId = options.flashStudentId || (
-          appState.activeView === 'viewGlobalReport' && viewId === 'viewGradebook' && appState.selectedStudentId
-            ? appState.selectedStudentId
-            : null
-        );
+        const flashStudentId = options.flashStudentId || null;
         if (viewId === 'viewGlobalReport' && appState.activeView !== 'viewGlobalReport') {
           competencyPanelOpen = false;
         }
@@ -666,7 +666,7 @@
     let autosaveTimer = null;
 
     function setupLegacyModalAccessibility() {
-      const modalSelector = '#modalAddAssignment, #modalTargetLevels, #modalGroup, #modalDeleteLinked, #modalCommentBank, #modalUnsavedObservation';
+      const modalSelector = '#modalAddAssignment, #modalDeleteAssignmentConfirm, #modalTargetLevels, #modalGroup, #modalDeleteLinked, #modalCommentBank, #modalUnsavedObservation';
       const openers = new WeakMap();
       const getVisibleModal = () => [...document.querySelectorAll(modalSelector)]
         .find(modal => !modal.classList.contains('hidden'));

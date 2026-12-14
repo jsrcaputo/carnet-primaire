@@ -350,9 +350,9 @@ test('affiche le niveau sous chaque élève en accueil dans les carnets ILSS et 
     context.renderGradebookView();
     const rows = elements.get('gradebookBody').children;
     assert.deepEqual(rows.map(row => row.children[0].children.map(child => child.textContent)), [
-      ['Léa', '1re année • 1er cycle'],
-      ['Noé', '1re année • 1er cycle'],
-      ['Maya', '3e année • 2e cycle'],
+      ['Léa', '1re'],
+      ['Noé', '1re'],
+      ['Maya', '3e'],
       ['Alex', 'Niveau à choisir']
     ], subject.id);
     rows.forEach(row => assert.match(row.children[0].children[1].className, /\bgb-student-meta\b/));
@@ -360,7 +360,7 @@ test('affiche le niveau sous chaque élève en accueil dans les carnets ILSS et 
     filter = '3';
     context.renderGradebookView();
     assert.deepEqual(elements.get('gradebookBody').children.map(row =>
-      row.children[0].children.map(child => child.textContent)), [['Maya', '3e année • 2e cycle']], subject.id);
+      row.children[0].children.map(child => child.textContent)), [['Maya', '3e']], subject.id);
   }
 
   context.appState.groups[0].level = '';

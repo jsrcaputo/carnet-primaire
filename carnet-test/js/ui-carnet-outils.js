@@ -1007,19 +1007,19 @@
             .filter(lvl => pctsByLevel[lvl] && pctsByLevel[lvl].length > 0)
             .map(lvl => `${formatShortLevelTag(lvl)} : ${avgOf(pctsByLevel[lvl])} %`);
           if (perLevelParts.length > 1) {
-            kpiAvg.textContent = `${perLevelParts.join(' · ')}${excludedModAll > 0 ? ` (hors ${excludedModAll} MOD.)` : ''}`;
+            kpiAvg.textContent = `${perLevelParts.join(' · ')}${excludedModAll > 0 ? ` (Excluant ${excludedModAll} mod.)` : ''}`;
             kpiAvg.title = excludedModAll > 0
-              ? `Moyennes calculées par niveau scolaire, hors ${excludedModAll} élève${excludedModAll > 1 ? 's' : ''} en bulletin modifié (modifiable dans Options).`
+              ? `Moyennes calculées par niveau scolaire, excluant ${excludedModAll} élève${excludedModAll > 1 ? 's' : ''} en bulletin modifié (modifiable dans Options).`
               : 'Moyennes calculées séparément par niveau scolaire.';
           } else if (allFinalPcts.length > 0) {
             const avg = avgOf(allFinalPcts);
             const singleLvl = presentLevels.find(lvl => pctsByLevel[lvl] && pctsByLevel[lvl].length > 0);
-            kpiAvg.textContent = `${singleLvl ? `${formatShortLevelTag(singleLvl)} : ` : ''}${avg} % (${pctToClosestGradeCode(avg)})${excludedModAll > 0 ? ` · hors ${excludedModAll} MOD.` : ''}`;
+            kpiAvg.textContent = `${singleLvl ? `${formatShortLevelTag(singleLvl)} : ` : ''}${avg} % (${pctToClosestGradeCode(avg)})${excludedModAll > 0 ? ` · Excluant ${excludedModAll} mod.` : ''}`;
             kpiAvg.title = excludedModAll > 0
-              ? `Hors ${excludedModAll} élève${excludedModAll > 1 ? 's' : ''} en bulletin modifié (modifiable dans Options).`
+              ? `Excluant ${excludedModAll} élève${excludedModAll > 1 ? 's' : ''} en bulletin modifié (modifiable dans Options).`
               : '';
           } else {
-            kpiAvg.textContent = excludedModAll > 0 ? `— (hors ${excludedModAll} MOD.)` : '—';
+            kpiAvg.textContent = excludedModAll > 0 ? `— (Excluant ${excludedModAll} mod.)` : '—';
             kpiAvg.title = excludedModAll > 0 ? 'Seuls des élèves en bulletin modifié ont une note pour l’instant.' : '';
           }
         } else {
@@ -1031,12 +1031,12 @@
             : excludedModAll;
           if (targetList.length > 0) {
             const avg = avgOf(targetList);
-            kpiAvg.textContent = `${avg} % (${pctToClosestGradeCode(avg)})${isMulti && activeLvlFilter !== 'ALL' ? ` · ${formatShortLevelTag(activeLvlFilter)}` : ''}${modExclCount > 0 ? ` · hors ${modExclCount} MOD.` : ''}`;
+            kpiAvg.textContent = `${avg} % (${pctToClosestGradeCode(avg)})${isMulti && activeLvlFilter !== 'ALL' ? ` · ${formatShortLevelTag(activeLvlFilter)}` : ''}${modExclCount > 0 ? ` · Excluant ${modExclCount} mod.` : ''}`;
             kpiAvg.title = modExclCount > 0
-              ? `Moyenne calculée hors ${modExclCount} élève${modExclCount > 1 ? 's' : ''} en bulletin modifié (modifiable dans Options).`
+              ? `Moyenne calculée excluant ${modExclCount} élève${modExclCount > 1 ? 's' : ''} en bulletin modifié (modifiable dans Options).`
               : '';
           } else {
-            kpiAvg.textContent = modExclCount > 0 ? `— (hors ${modExclCount} MOD.)` : '—';
+            kpiAvg.textContent = modExclCount > 0 ? `— (Excluant ${modExclCount} mod.)` : '—';
             kpiAvg.title = modExclCount > 0 ? 'Seuls des élèves en bulletin modifié ont une note pour l’instant.' : '';
           }
         }

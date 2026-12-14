@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="carnet-test/css/fonctionnalites.css">
   <link rel="stylesheet" href="carnet-test/css/studio.css">
   <link rel="stylesheet" href="carnet-test/css/test.css">
+  <link rel="stylesheet" href="carnet-test/css/atelier.css">
   <link rel="stylesheet" href="carnet-test/css/tutoriel-erika.css">
   <script src="echelles-niveaux.js" defer></script>
   <script src="carnet-test/js/constantes.js" defer></script>
@@ -176,7 +177,7 @@
         <!-- ÉTAPE 1, 2, 3 + BULLETIN GLOBAL -->
         <div class="flex flex-wrap items-center gap-2 sm:mr-6">
           <button id="btnToggleSidebarCollapse" type="button" class="desktop-sidebar-toggle hdr-icobtn" aria-label="Replier le menu latéral" aria-pressed="false" aria-controls="appSidebar" title="Replier le menu latéral pour gagner de la largeur">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d="m16 9-3 3 3 3"/></svg>
           </button>
           <button id="btnMobileSidebarToggle" type="button" class="mobile-sidebar-toggle" aria-label="Ouvrir le menu de navigation" aria-expanded="false" aria-controls="appSidebar">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -279,18 +280,18 @@
               <div class="sp-color-block">
                 <div class="sp-color-block-head">
                   <span class="sp-toggle-label">Couleur du thème</span>
-                  <button id="btnResetAccentColor" type="button" class="sp-color-reset" title="Revenir au bleu par défaut" aria-label="Réinitialiser la couleur">↺</button>
+                  <button id="btnResetAccentColor" type="button" class="sp-color-reset" title="Revenir à la couleur ardoise par défaut" aria-label="Réinitialiser la couleur">↺</button>
                 </div>
                 <div id="spAccentSwatches" class="sp-color-swatches sp-color-swatches--row" role="group" aria-label="Couleurs prédéfinies du thème">
-                  <button type="button" class="sp-accent-swatch" data-accent-preset="#1d4ed8" style="--sw:#1d4ed8" title="Bleu royal" aria-label="Bleu royal"></button>
+                  <button type="button" class="sp-accent-swatch" data-accent-preset="#3b5866" style="--sw:#3b5866" title="Ardoise douce" aria-label="Ardoise douce"></button>
+                  <button type="button" class="sp-accent-swatch" data-accent-preset="#2f6150" style="--sw:#2f6150" title="Sauge douce" aria-label="Sauge douce"></button>
                   <button type="button" class="sp-accent-swatch" data-accent-preset="#0f766e" style="--sw:#0f766e" title="Sarcelle" aria-label="Sarcelle"></button>
-                  <button type="button" class="sp-accent-swatch" data-accent-preset="#15803d" style="--sw:#15803d" title="Vert forêt" aria-label="Vert forêt"></button>
                   <button type="button" class="sp-accent-swatch" data-accent-preset="#b45309" style="--sw:#b45309" title="Ambre" aria-label="Ambre"></button>
                   <button type="button" class="sp-accent-swatch" data-accent-preset="#b44c2e" style="--sw:#b44c2e" title="Terracotta" aria-label="Terracotta"></button>
                   <button type="button" class="sp-accent-swatch" data-accent-preset="#6d28d9" style="--sw:#6d28d9" title="Prune" aria-label="Prune"></button>
                   <label class="sp-accent-custom-btn" title="Autre couleur personnalisée">
                     <span aria-hidden="true">＋</span>
-                    <input id="spAccentColor" type="color" value="#1d4ed8" aria-label="Choisir une autre couleur du thème">
+                    <input id="spAccentColor" type="color" value="#3b5866" aria-label="Choisir une autre couleur du thème">
                   </label>
                 </div>
                 <label class="sp-row sp-color-columns-toggle sp-per-term-toggle">
@@ -330,7 +331,6 @@
                 <button id="btnSettingsEncryptedBackup" type="button" class="sort-btn">Sauvegarde avec mot de passe…</button>
                 <button id="btnUnlinkJSON" type="button" class="sort-btn" disabled hidden>Délier le fichier</button>
                 <button id="btnClearPersonalDraft" type="button" class="sort-btn" hidden>Effacer le brouillon local</button>
-                <button id="btnSettingsBackupHelp" type="button" class="sp-backup-help-link">Comment fonctionne la sauvegarde ?</button>
               </div>
               <p id="backupEncryptionNotice" class="sp-backup-notice" aria-live="polite">Vos données restent sur votre appareil : cliquez sur Sauvegarder avant de fermer la page.</p>
               <div id="legacyBrowserBackup" class="hidden">
@@ -340,26 +340,17 @@
                   <button id="btnDeleteLegacyBrowser" type="button" class="sort-btn">Effacer l’ancienne copie du navigateur</button>
                 </div>
               </div>
-            </div>
-          </div>
-          <div class="relative topbar-more-anchor">
-            <button id="btnTopbarMore" type="button" class="hdr-icobtn" title="Plus d’options (plein écran, aide, fermer le carnet)" aria-label="Plus d’options" aria-haspopup="menu" aria-expanded="false" aria-controls="topbarMoreMenu">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
-            </button>
-            <div id="topbarMoreMenu" class="topbar-more-menu hidden" role="menu" aria-label="Plus d’options">
-              <button id="btnFullscreen" type="button" class="topbar-more-item" role="menuitem" aria-label="Passer en plein écran">
-                <svg class="hdr-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
-                <span id="fullscreenBtnLabel">Plein écran</span>
-              </button>
-              <button id="btnBackupHelp" type="button" class="topbar-more-item" role="menuitem" aria-label="Comment sauvegarder mon carnet ?">
-                <svg class="hdr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.7 2.7 0 0 1 5.1.9c0 1.8-2.6 2.1-2.6 3.7"/><circle cx="12" cy="17.2" r=".7" fill="currentColor"/></svg>
-                <span>Aide à la sauvegarde</span>
-              </button>
-              <div class="topbar-more-sep" role="separator"></div>
-              <button id="btnCloseCarnet" type="button" class="topbar-more-item is-danger hdr-close-button" role="menuitem" aria-label="Fermer ce carnet et effacer les données de cet onglet" disabled>
-                <svg class="hdr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
-                <span>Fermer ce carnet (poste partagé)</span>
-              </button>
+              <div class="sp-title" style="margin-top:.65rem">Session</div>
+              <div class="sp-backup-actions sp-session-actions">
+                <button id="btnFullscreen" type="button" class="sort-btn sp-session-btn" aria-label="Passer en plein écran">
+                  <svg class="hdr-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+                  <span id="fullscreenBtnLabel">Plein écran</span>
+                </button>
+                <button id="btnCloseCarnet" type="button" class="sort-btn sp-session-btn is-danger hdr-close-button" aria-label="Fermer ce carnet et effacer les données de cet onglet" disabled>
+                  <svg class="hdr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+                  <span>Fermer ce carnet (poste partagé)</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -859,7 +850,7 @@
             </button></div>
           </div>
           <div class="gradebook-metrics">
-            <div class="gradebook-metric"><span>Travaux et traces observables</span><strong id="kpiAssignmentCount">0</strong></div>
+            <div class="gradebook-metric"><span>Nombre d’évals :</span><strong id="kpiAssignmentCount">0</strong></div>
             <div class="gradebook-metric"><span>Moyenne du groupe</span><strong id="kpiClassAverage">—</strong></div>
             <div id="kpiIlssPositionedMetric" class="gradebook-metric hidden"><span>Élèves situés</span><strong id="kpiIlssPositionedCount">0 / 0</strong></div>
             <div class="relative ilss-legend-anchor">
@@ -1119,8 +1110,7 @@
               <span id="qoEvaluatedCounter" class="qo-progress-text">0/0 coté(s)</span>
               <div class="qo-progress-track" aria-hidden="true"><div id="qoProgressFill" class="qo-progress-fill" style="width:0%"></div></div>
               <div class="gr-student-view-toggle qo-student-view-toggle" role="group" aria-label="Affichage des élèves">
-                <button type="button" data-qo-student-view="single" class="is-active" aria-pressed="true" aria-label="Afficher un élève à la fois" title="Afficher un élève à la fois">Un élève</button>
-                <button type="button" data-qo-student-view="grid" aria-pressed="false" aria-label="Afficher la barre d’élèves" title="Afficher la barre d’élèves au-dessus de la grille">Barre d’élèves</button>
+                <button type="button" data-qo-student-view="grid" class="is-active" aria-pressed="true" aria-label="Afficher la grille par élève" title="Évaluer un élève à la fois avec la liste à gauche">Par élève</button>
                 <button type="button" data-qo-student-view="table" aria-pressed="false" aria-label="Afficher la grille rapide en tableau" title="Coter toute la classe d’un coup (élèves × critères)">Tableau</button>
               </div>
               <button id="btnQoToggleRoster" type="button" class="qo-roster-toggle" aria-expanded="false" aria-controls="qoStudentBox">

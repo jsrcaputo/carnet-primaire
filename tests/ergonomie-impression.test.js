@@ -864,8 +864,8 @@ test('Correctifs ILSS forces/défis, note chiffrée, affichage tous les élèves
   // 3) Mode d'affichage des élèves : libellés intuitifs + grille permanente en mode 'grid'
   assert.match(html, /data-gr-student-view="select"[^>]*>Un élève<\/button>/);
   assert.match(html, /data-gr-student-view="grid"[^>]*>Tous les élèves<\/button>/);
-  assert.match(html, /data-qo-student-view="single"[^>]*>Un élève<\/button>/);
-  assert.match(html, /data-qo-student-view="grid"[^>]*>Barre d’élèves<\/button>/);
+  assert.doesNotMatch(html, /data-qo-student-view="single"/);
+  assert.match(html, /data-qo-student-view="grid"[^>]*>Par élève<\/button>/);
   assert.match(html, /data-qo-student-view="table"[^>]*>Tableau<\/button>/);
 
   const qoRosterBtn = makeMockElement('button', 'btnQoToggleRoster');
@@ -1555,7 +1555,7 @@ test('Vague P0 (#1 à #9) : fin d’Exempté par défaut, préscolaire 4 constat
   });
   vm.runInContext(uiCarnetOutilsSrc, avgCtx);
   avgCtx.updateGradebookRowSummaryOnly();
-  assert.match(kpiAvgEl.textContent, /90 %.*hors 1 MOD\./, 'La moyenne doit exclure Mathis (MOD.) par défaut');
+  assert.match(kpiAvgEl.textContent, /90 %.*Excluant 1 mod\./, 'La moyenne doit exclure Mathis (MOD.) par défaut');
 
   // #4, #7, #8, #9 : Éléments UI, accueil inclusif, aide sauvegarde ?, Exporter Excel, Erika étape 3, confidentialité nuancée
   assert.match(html, /id="btnToggleSidebarCollapse"/);
